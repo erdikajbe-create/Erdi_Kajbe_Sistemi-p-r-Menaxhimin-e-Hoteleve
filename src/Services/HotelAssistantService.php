@@ -41,7 +41,7 @@ final readonly class HotelAssistantService
             if ($calls === []) {
                 $text = $this->responseText($response);
                 if ($text === '') {
-                    break;
+                    throw new AppException('Modeli AI nuk ktheu përgjigje tekstuale. Provojeni përsëri.', 502, null, 'AI_EMPTY_RESPONSE');
                 }
                 return ['reply' => $text, 'actions' => $actions];
             }
@@ -63,7 +63,7 @@ final readonly class HotelAssistantService
             $input = array_merge($input, $response['output'] ?? [], $outputs);
         }
 
-        return ['reply' => 'Mund t’ju ndihmoj me disponueshmërinë, dhomat dhe shërbimet. A mund ta sqaroni pak kërkesën?', 'actions' => $actions];
+        throw new AppException('Modeli AI nuk e përfundoi përgjigjen. Provojeni përsëri.', 502, null, 'AI_TOOL_LIMIT');
     }
 
     /** @param array<string, mixed> $arguments @param list<array{label: string, url: string}> $actions */

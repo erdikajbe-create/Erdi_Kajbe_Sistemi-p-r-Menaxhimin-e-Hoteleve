@@ -33,15 +33,15 @@ $isNavActive = static fn (string $href): bool => $currentPath === $href || ($hre
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <title><?= e($title) ?> · HotelHub</title>
+    <title><?= e($title) ?> · Hotel Erdi</title>
     <link rel="stylesheet" href="/css/style.css">
 </head>
 <body class="page-<?= e(preg_replace('/[^a-z0-9-]/i', '-', $pageKey)) ?><?= $isStaffApp ? ' page--staff-app' : '' ?>">
 <?php if ($isStaffApp): ?>
     <div class="staff-shell">
         <aside class="staff-sidebar" aria-label="Navigimi i stafit">
-            <a class="brand brand--staff" href="<?= $currentUser['role'] === 'admin' ? '/dashboard' : '/reservations' ?>" aria-label="HotelHub">
-                <span class="brand__mark" aria-hidden="true">H</span><span class="brand__copy"><strong>HotelHub</strong><small>LUXURY STAY</small></span>
+            <a class="brand brand--staff" href="<?= $currentUser['role'] === 'admin' ? '/dashboard' : '/reservations' ?>" aria-label="Hotel Erdi">
+                <span class="brand__mark" aria-hidden="true">E</span><span class="brand__copy"><strong>Hotel Erdi</strong><small>LUXURY STAY</small></span>
             </a>
             <p class="staff-nav-label">MENUJA KRYESORE</p>
             <nav class="staff-nav">
@@ -56,11 +56,11 @@ $isNavActive = static fn (string $href): bool => $currentPath === $href || ($hre
             </div>
         </aside>
         <div class="staff-workspace">
-            <header class="staff-topbar"><div class="staff-topbar__mobile-brand"><span class="brand__mark" aria-hidden="true">H</span><strong>HotelHub</strong></div><p><?= e(tr($title)) ?></p><form method="post" action="/language" class="locale-switcher"><?= csrf_field() ?><input type="hidden" name="return_to" value="<?= e($_SERVER['REQUEST_URI'] ?? '/dashboard') ?>"><label class="sr-only" for="locale-choice">Language</label><select id="locale-choice" name="locale" onchange="this.form.submit()"><option value="sq" <?= \HotelHub\Core\Locale::current() === 'sq' ? 'selected' : '' ?>>SQ</option><option value="en" <?= \HotelHub\Core\Locale::current() === 'en' ? 'selected' : '' ?>>EN</option></select></form><div class="staff-topbar__user"><span class="staff-avatar"><?= e(mb_strtoupper(mb_substr($currentUser['name'], 0, 1))) ?></span><span><?= e($currentUser['name']) ?></span><span class="staff-topbar__role"><?= $currentUser['role'] === 'admin' ? 'Admin' : tr('Recepsionist') ?></span></div></header>
+            <header class="staff-topbar"><div class="staff-topbar__mobile-brand"><span class="brand__mark" aria-hidden="true">E</span><strong>Hotel Erdi</strong></div><p><?= e(tr($title)) ?></p><form method="post" action="/language" class="locale-switcher"><?= csrf_field() ?><input type="hidden" name="return_to" value="<?= e($_SERVER['REQUEST_URI'] ?? '/dashboard') ?>"><label class="sr-only" for="locale-choice">Language</label><select id="locale-choice" name="locale" onchange="this.form.submit()"><option value="sq" <?= \HotelHub\Core\Locale::current() === 'sq' ? 'selected' : '' ?>>SQ</option><option value="en" <?= \HotelHub\Core\Locale::current() === 'en' ? 'selected' : '' ?>>EN</option></select></form><div class="staff-topbar__user"><span class="staff-avatar"><?= e(mb_strtoupper(mb_substr($currentUser['name'], 0, 1))) ?></span><span><?= e($currentUser['name']) ?></span><span class="staff-topbar__role"><?= $currentUser['role'] === 'admin' ? 'Admin' : tr('Recepsionist') ?></span></div></header>
             <main class="staff-main" id="main-content">
                 <?php foreach (\HotelHub\Core\Flash::consumeAll() as $flash): ?><div class="flash flash--<?= e($flash['type']) ?>" role="status"><?= e(tr($flash['message'])) ?></div><?php endforeach; ?>
                 <?= $content ?>
-                <footer class="staff-footer">HotelHub <span>·</span> Menaxhimi i hotelit <span>·</span> <?= date('Y') ?></footer>
+                <footer class="staff-footer">Hotel Erdi <span>·</span> Menaxhimi i hotelit <span>·</span> <?= date('Y') ?></footer>
             </main>
         </div>
     </div>
@@ -85,8 +85,8 @@ $isNavActive = static fn (string $href): bool => $currentPath === $href || ($hre
         <?= $content ?>
     </main>
     <?php if ($currentPath === '/'): ?>
-        <footer class="bluejay-footer" id="contact"><div class="bluejay-footer__main"><div><a class="brand" href="/"><span class="brand__mark" aria-hidden="true">E</span><span class="brand__copy"><strong>Hotel Erdi</strong><small>LUXURY STAY</small></span></a><p>Elegancë, rehati dhe mikpritje me zemër.</p></div><div><h2>Na kontaktoni</h2><p><a href="tel:+38345957115">045 957 115</a><br>Rezervime dhe informata</p></div><div><h2>Orari</h2><p>Recepsioni · 24 orë<br>Çdo ditë të javës</p></div><div><h2>Lidhje të shpejta</h2><a href="/availability">Disponueshmëria</a><a href="/login">Hyr në llogari</a></div></div><small>© <?= date('Y') ?> Hotel Erdi · Menaxhim nga HotelHub</small></footer>
-    <?php else: ?><footer class="site-footer"><p>HotelHub <span>·</span> Sistem për menaxhimin e hotelit</p></footer><?php endif; ?>
+        <footer class="bluejay-footer" id="contact"><div class="bluejay-footer__main"><div><a class="brand" href="/"><span class="brand__mark" aria-hidden="true">E</span><span class="brand__copy"><strong>Hotel Erdi</strong><small>LUXURY STAY</small></span></a><p>Elegancë, rehati dhe mikpritje me zemër.</p></div><div><h2>Na kontaktoni</h2><p><a href="tel:+38345957115">045 957 115</a><br>Rezervime dhe informata</p></div><div><h2>Orari</h2><p>Recepsioni · 24 orë<br>Çdo ditë të javës</p></div><div><h2>Lidhje të shpejta</h2><a href="/availability">Disponueshmëria</a><a href="/login">Hyr në llogari</a></div></div><small>© <?= date('Y') ?> Hotel Erdi · Menaxhim nga Hotel Erdi</small></footer>
+    <?php else: ?><footer class="site-footer"><p>Hotel Erdi <span>·</span> Sistem për menaxhimin e hotelit</p></footer><?php endif; ?>
 <?php endif; ?>
 <?php if ($currentPath === '/'): ?><script src="/js/home.js" defer></script><?php endif; ?>
 <?php foreach (($scripts ?? []) as $script): ?><script src="<?= e($script) ?>" defer></script><?php endforeach; ?>

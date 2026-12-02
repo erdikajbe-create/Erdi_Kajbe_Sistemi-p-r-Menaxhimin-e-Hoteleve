@@ -43,7 +43,7 @@ Ndërtohet me PHP 8.3, PDO, MySQL 8 dhe pamje PHP/CSS pa build tools.
    dhe aktivizo `mod_rewrite`.
 
 Për asistentin AI, vendos çelësin tënd OpenAI lokalisht në `.env` dhe lëre jashtë
-Git-it. Modeli parazgjedhës është `gpt-6.2-astra`; mund ta ndryshosh me `OPENAI_MODEL`.
+Git-it. Modeli parazgjedhës është `gpt-4o-mini`; mund ta ndryshosh me `OPENAI_MODEL`.
 Asistenti nuk dërgon çelësin te shfletuesi dhe kontrollon disponueshmërinë nga databaza.
 
 ```dotenv

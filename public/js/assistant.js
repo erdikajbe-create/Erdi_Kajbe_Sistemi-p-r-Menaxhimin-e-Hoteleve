@@ -71,7 +71,7 @@ document.addEventListener('DOMContentLoaded', () => {
             typing.remove();
             if (!response.ok || payload.success === false) {
                 if (payload.error === 'AI_NOT_CONFIGURED') {
-                    addMessage('assistant', 'Asistenti AI nuk është aktivizuar ende. Ndërkohë, kontrolloni dhomat e lira ose shërbimet e hotelit.', [
+                    addMessage('assistant', 'Asistenti AI nuk është konfiguruar. Vendosni një çelës API të vlefshëm në skedarin .env dhe rifilloni serverin.', [
                         { label: 'Kontrollo disponueshmërinë', url: '/availability' },
                         { label: 'Shiko shërbimet', url: '/#services' },
                     ]);
@@ -79,7 +79,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 throw new Error(payload.message || 'Nuk u dërgua mesazhi. Provojeni përsëri.');
             }
-            const reply = payload.data?.reply || 'Nuk mora përgjigje. Ju lutem provoni përsëri.';
+            const reply = payload.data?.reply;
+            if (typeof reply !== 'string' || !reply.trim()) {
+                throw new Error('Modeli AI nuk ktheu përgjigje tekstuale. Provojeni përsëri.');
+            }
             conversation.push({ role: 'assistant', content: reply });
             addMessage('assistant', reply, payload.data?.actions || []);
         } catch (error) {

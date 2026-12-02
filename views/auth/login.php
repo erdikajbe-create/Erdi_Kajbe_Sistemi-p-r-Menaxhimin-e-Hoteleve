@@ -6,7 +6,7 @@
  */
 ?><section class="form-card">
     <p class="eyebrow">Llogaria juaj</p>
-    <h1>Hyr në HotelHub</h1>
+    <h1>Hyr në Hotel Erdi</h1>
     <?php if ($error !== null): ?>
         <p class="form-error" role="alert"><?= e($error) ?></p>
     <?php endif; ?>

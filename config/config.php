@@ -24,7 +24,7 @@ return [
     ],
     'openai' => [
         'api_key' => $_ENV['OPENAI_API_KEY'] ?? '',
-        'model' => $_ENV['OPENAI_MODEL'] ?? 'gpt-6.2-astra',
+        'model' => $_ENV['OPENAI_MODEL'] ?? 'gpt-4o-mini',
     ],
     'smtp' => [
         'host' => $_ENV['SMTP_HOST'] ?? '',
