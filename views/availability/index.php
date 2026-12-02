@@ -2,6 +2,7 @@
 /**
  * @var string $title
  * @var string $today
+ * @var array{check_in: string, check_out: string, guests: string} $search
  */
 ?><section class="page-heading">
     <p class="eyebrow">Disponueshmëria</p>
@@ -13,17 +14,17 @@
     <form class="form-grid" data-availability-form novalidate>
         <div>
             <label for="check-in">Data e mbërritjes</label>
-            <input id="check-in" name="check_in" type="date" min="<?= e($today) ?>" required>
+            <input id="check-in" name="check_in" type="date" min="<?= e($today) ?>" value="<?= e($search['check_in']) ?>" required>
             <small class="field-error" data-field-error="check_in"></small>
         </div>
         <div>
             <label for="check-out">Data e largimit</label>
-            <input id="check-out" name="check_out" type="date" min="<?= e($today) ?>" required>
+            <input id="check-out" name="check_out" type="date" min="<?= e($today) ?>" value="<?= e($search['check_out']) ?>" required>
             <small class="field-error" data-field-error="check_out"></small>
         </div>
         <div>
             <label for="guests">Mysafirë</label>
-            <input id="guests" name="guests" type="number" min="1" max="6" value="1" required>
+            <select id="guests" name="guests" required><?php for ($count = 1; $count <= 6; $count++): ?><option value="<?= $count ?>" <?= (int) $search['guests'] === $count ? 'selected' : '' ?>><?= $count ?> <?= $count === 1 ? 'mysafir' : 'mysafirë' ?></option><?php endfor; ?></select>
             <small class="field-error" data-field-error="guests"></small>
         </div>
         <div class="availability-actions">

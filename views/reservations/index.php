@@ -11,7 +11,7 @@ $thekso = static function (string $value, string $needle): string {
 ?>
 <section class="page-heading page-heading--split">
     <div><p class="eyebrow"><?= $isStaff ? 'Recepsioni' : 'Llogaria juaj' ?></p><h1><?= e($title) ?></h1></div>
-    <a class="button" href="<?= $isStaff ? '/reservations/create' : '/availability' ?>">+ Rezervim i ri</a>
+    <div class="page-heading__actions"><?php if ($isStaff): ?><a class="button button--light" href="/reservations/export.csv<?= $filters !== [] ? '?' . e(http_build_query($filters)) : '' ?>">Eksporto CSV ↓</a><?php endif; ?><a class="button" href="<?= $isStaff ? '/reservations/create' : '/availability' ?>">+ Rezervim i ri</a></div>
 </section>
 
 <section class="panel reservation-search-panel">

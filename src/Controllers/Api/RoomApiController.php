@@ -31,6 +31,11 @@ final readonly class RoomApiController
         Response::json(['success' => true, 'data' => $this->availability->search(Request::query(), date('Y-m-d'))]);
     }
 
+    public function availabilityRooms(): void
+    {
+        Response::json(['success' => true, 'data' => $this->availability->roomsForDates(Request::query(), date('Y-m-d'))]);
+    }
+
     /** GET /api/room-types (të gjithë) */
     public function types(): void
     {

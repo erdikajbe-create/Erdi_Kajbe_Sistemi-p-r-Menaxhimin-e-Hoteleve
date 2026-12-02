@@ -51,7 +51,7 @@ if (form) {
 
     const renderRooms = (rooms) => {
         if (rooms.length === 0) {
-            setState('Nuk ka dhoma të lira për këto data');
+            setState('Nuk u gjetën dhoma për kriteret e zgjedhura.');
             return;
         }
 
@@ -60,6 +60,7 @@ if (form) {
         rooms.forEach((room) => {
             const card = document.createElement('article');
             card.className = 'room-card';
+            card.classList.add(room.is_available ? 'room-card--available' : 'room-card--unavailable');
 
             const heading = document.createElement('h2');
             heading.textContent = `Dhoma ${room.number}`;
@@ -73,7 +74,25 @@ if (form) {
             const total = document.createElement('p');
             total.textContent = `${room.nights} netë · Gjithsej ${room.total_amount} €`;
 
-            card.append(heading, details, price, total);
+            const availability = document.createElement('p');
+            availability.className = 'room-card__availability';
+            availability.textContent = room.availability_message;
+
+            const bookingQuery = new URLSearchParams({
+                room_id: String(room.id),
+                check_in: form.elements.check_in.value,
+                check_out: form.elements.check_out.value,
+                guests: form.elements.guests.value,
+            });
+            if (room.is_available) {
+                const book = document.createElement('a');
+                book.className = 'button';
+                book.href = `/reservations/create?${bookingQuery}`;
+                book.textContent = 'Rezervo këtë dhomë';
+                card.append(heading, availability, details, price, total, book);
+            } else {
+                card.append(heading, availability, details, price, total);
+            }
             grid.append(card);
         });
 
@@ -89,7 +108,7 @@ if (form) {
 
         try {
             const query = new URLSearchParams(values);
-            const response = await fetch(`/api/availability?${query}`, {
+            const response = await fetch(`/api/availability/rooms?${query}`, {
                 headers: { Accept: 'application/json' },
             });
             const payload = await response.json();
@@ -146,4 +165,10 @@ if (form) {
             search(lastSearch);
         }
     });
+
+    const initialValues = Object.fromEntries(new FormData(form).entries());
+    if (initialValues.check_in && initialValues.check_out) {
+        lastSearch = initialValues;
+        search(initialValues);
+    }
 }

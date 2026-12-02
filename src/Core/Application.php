@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace HotelHub\Core;
 
 use HotelHub\Controllers\Api\AuthApiController;
+use HotelHub\Controllers\Api\AssistantApiController;
+use HotelHub\Controllers\Api\StripeWebhookController;
 use HotelHub\Controllers\Api\DashboardApiController;
 use HotelHub\Controllers\Api\ReservationApiController;
 use HotelHub\Controllers\Api\RoomApiController;
@@ -15,31 +17,36 @@ use HotelHub\Controllers\RoomController;
 use HotelHub\Controllers\RoomTypeController;
 use HotelHub\Controllers\ReservationController;
 use HotelHub\Controllers\ServiceController;
-use HotelHub\Controllers\Api\AuthApiController;
-use HotelHub\Controllers\Api\DashboardApiController;
-use HotelHub\Controllers\Api\ReservationApiController;
-use HotelHub\Controllers\Api\RoomApiController;
+use HotelHub\Controllers\AccountController;
+use HotelHub\Controllers\LocaleController;
+use HotelHub\Controllers\ReportController;
+use HotelHub\Controllers\ReviewController;
+use HotelHub\Controllers\StripePaymentController;
 use HotelHub\Repositories\DashboardRepository;
 use HotelHub\Repositories\ReservationRepository;
 use HotelHub\Repositories\ServiceRepository;
 use HotelHub\Repositories\AvailabilityRepository;
 use HotelHub\Repositories\GuestRepository;
-use HotelHub\Repositories\ReservationRepository;
 use HotelHub\Repositories\RoomRepository;
 use HotelHub\Repositories\RoomTypeRepository;
-use HotelHub\Repositories\ServiceRepository;
 use HotelHub\Repositories\UserRepository;
+use HotelHub\Repositories\ReportRepository;
+use HotelHub\Repositories\ReviewRepository;
+use HotelHub\Repositories\StripePaymentRepository;
 use HotelHub\Services\AuthService;
 use HotelHub\Services\AvailabilityService;
 use HotelHub\Services\RoomManagementService;
 use HotelHub\Services\ReservationService;
 use HotelHub\Services\InvoiceService;
 use HotelHub\Services\ServiceCatalogService;
+use HotelHub\Services\HotelAssistantService;
+use HotelHub\Services\ReservationNotificationService;
+use HotelHub\Services\SmtpMailer;
 use PDO;
 
 /**
- * Lidh rrugët me controller-ët dhe ndërton objektet (një container i vogël manual).
- * Objektet krijohen vetëm kur nevojiten, që faqet pa databazë të mos hapin lidhje.
+ * Lidh rrugÃ«t me controller-Ã«t dhe ndÃ«rton objektet (njÃ« container i vogÃ«l manual).
+ * Objektet krijohen vetÃ«m kur nevojiten, qÃ« faqet pa databazÃ« tÃ« mos hapin lidhje.
  */
 final class Application
 {
@@ -52,11 +59,19 @@ final class Application
     private ?AuthService $auth = null;
     private ?AvailabilityService $availability = null;
     private ?RoomManagementService $roomManagement = null;
+    /** @var array<class-string, object> */
+    private array $instances = [];
 
     /**
      * @param array{host: string, port: string, database: string, username: string, password: string} $databaseConfig
      */
-    public function __construct(private readonly array $databaseConfig)
+    public function __construct(
+        private readonly array $databaseConfig,
+        private readonly array $openAiConfig = [],
+        private readonly array $smtpConfig = [],
+        private readonly array $stripeConfig = [],
+        private readonly array $appConfig = [],
+    )
     {
     }
 
@@ -67,40 +82,13 @@ final class Application
             $config = require dirname(__DIR__, 2) . '/config/config.php';
             $pdo = Database::connect($config['database']);
             Response::html(View::render('home', [
-                'title' => 'HotelHub',
+                'title' => 'Hotel Erdi',
                 'user' => Auth::user(),
                 'roomTypes' => (new RoomTypeRepository($pdo))->all(),
                 'services' => (new ServiceRepository($pdo))->all(true),
+                'reviews' => (new ReviewRepository($pdo))->all(true, 6),
             ]));
         });
-        $router->get('/availability', function (): void {
-            $this->availabilityController()->index();
-        });
-        // API JSON me sesion dhe CSRF; Services janë të njëjta me faqet HTML.
-        $router->get('/api/availability', function (): void { $this->roomApiController()->availability(); });
-        $router->get('/api/auth/csrf', function (): void { $this->authApiController()->csrf(); });
-        $router->post('/api/auth/register', function (): void { $this->authApiController()->register(); });
-        $router->post('/api/auth/login', function (): void { $this->authApiController()->login(); });
-        $router->post('/api/auth/logout', function (): void { $this->authApiController()->logout(); });
-        $router->get('/api/auth/me', function (): void { $this->authApiController()->me(); });
-        $router->get('/api/room-types', function (): void { $this->roomApiController()->types(); });
-        $router->post('/api/room-types', function (): void { $this->roomApiController()->createType(); });
-        $router->patch('/api/room-types/{id}', function (string $id): void { $this->roomApiController()->updateType($id); });
-        $router->delete('/api/room-types/{id}', function (string $id): void { $this->roomApiController()->deleteType($id); });
-        $router->get('/api/rooms', function (): void { $this->roomApiController()->rooms(); });
-        $router->post('/api/rooms', function (): void { $this->roomApiController()->createRoom(); });
-        $router->patch('/api/rooms/{id}/status', function (string $id): void { $this->roomApiController()->updateStatus($id); });
-        $router->get('/api/reservations', function (): void { $this->reservationApiController()->index(); });
-        $router->post('/api/reservations', function (): void { $this->reservationApiController()->store(); });
-        $router->get('/api/reservations/{id}', function (string $id): void { $this->reservationApiController()->show($id); });
-        $router->post('/api/reservations/{id}/confirm', function (string $id): void { $this->reservationApiController()->confirm($id); });
-        $router->post('/api/reservations/{id}/cancel', function (string $id): void { $this->reservationApiController()->cancel($id); });
-        $router->post('/api/reservations/{id}/check-in', function (string $id): void { $this->reservationApiController()->checkIn($id); });
-        $router->post('/api/reservations/{id}/check-out', function (string $id): void { $this->reservationApiController()->checkOut($id); });
-        $router->post('/api/reservations/{id}/services', function (string $id): void { $this->reservationApiController()->addService($id); });
-        $router->post('/api/reservations/{id}/payments', function (string $id): void { $this->reservationApiController()->addPayment($id); });
-        $router->get('/api/reservations/{id}/invoice', function (string $id): void { $this->reservationApiController()->invoice($id); });
-        $router->get('/api/dashboard/stats', function (): void { $this->dashboardApiController()->stats(); });
 
         // ---------------------------------------------------------------- faqet HTML
         $this->routes($router, AuthController::class, [
@@ -133,9 +121,12 @@ final class Application
         ]);
         $this->routes($router, ReservationController::class, [
             ['GET', '/reservations', 'index'],
+            ['GET', '/reservations/export.csv', 'exportCsv'],
             ['GET', '/reservations/create', 'create'],
             ['POST', '/reservations', 'store'],
             ['GET', '/reservations/{id}', 'show'],
+            ['GET', '/reservations/{id}/edit', 'edit'],
+            ['POST', '/reservations/{id}/edit', 'update'],
             ['POST', '/reservations/{id}/confirm', 'confirm'],
             ['POST', '/reservations/{id}/cancel', 'cancel'],
             ['POST', '/reservations/{id}/check-in', 'checkIn'],
@@ -151,6 +142,16 @@ final class Application
         $this->routes($router, DashboardController::class, [
             ['GET', '/dashboard', 'index'],
         ]);
+        $this->routes($router, AccountController::class, [['GET', '/account', 'index']]);
+        $this->routes($router, ReportController::class, [
+            ['GET', '/admin/reports', 'index'], ['GET', '/admin/reports.csv', 'exportCsv'], ['GET', '/admin/reports.pdf', 'exportPdf'],
+        ]);
+        $this->routes($router, ReviewController::class, [
+            ['GET', '/admin/reviews', 'index'], ['POST', '/reservations/{id}/review', 'submit'],
+            ['POST', '/admin/reviews/{id}/approve', 'approve'],
+        ]);
+        $this->routes($router, LocaleController::class, [['POST', '/language', 'change']]);
+        $this->routes($router, StripePaymentController::class, [['POST', '/payments/stripe/checkout', 'checkout']]);
 
         // ---------------------------------------------------------------- JSON /api
         $this->routes($router, AuthApiController::class, [
@@ -160,8 +161,13 @@ final class Application
             ['POST', '/api/auth/logout', 'logout'],
             ['GET', '/api/auth/me', 'me'],
         ]);
+        $this->routes($router, StripeWebhookController::class, [['POST', '/webhooks/stripe', 'handle']]);
+        $this->routes($router, AssistantApiController::class, [
+            ['POST', '/api/assistant/chat', 'chat'],
+        ]);
         $this->routes($router, RoomApiController::class, [
             ['GET', '/api/availability', 'availability'],
+            ['GET', '/api/availability/rooms', 'availabilityRooms'],
             ['GET', '/api/room-types', 'types'],
             ['POST', '/api/room-types', 'createType'],
             ['PATCH', '/api/room-types/{id}', 'updateType'],
@@ -186,21 +192,6 @@ final class Application
             ['GET', '/api/dashboard/stats', 'stats'],
         ]);
 
-        $router->get('/reservations', function (): void { $this->reservationController()->index(); });
-        $router->get('/reservations/create', function (): void { $this->reservationController()->create(); });
-        $router->post('/reservations', function (): void { $this->reservationController()->store(); });
-        $router->get('/reservations/{id}', function (string $id): void { $this->reservationController()->show($id); });
-        $router->post('/reservations/{id}/confirm', function (string $id): void { $this->reservationController()->confirm($id); });
-        $router->post('/reservations/{id}/cancel', function (string $id): void { $this->reservationController()->cancel($id); });
-        $router->post('/reservations/{id}/check-in', function (string $id): void { $this->reservationController()->checkIn($id); });
-        $router->post('/reservations/{id}/check-out', function (string $id): void { $this->reservationController()->checkOut($id); });
-        $router->post('/reservations/{id}/services', function (string $id): void { $this->reservationController()->addService($id); });
-        $router->post('/reservations/{id}/payments', function (string $id): void { $this->reservationController()->addPayment($id); });
-
-        $router->get('/admin/services', function (): void { $this->serviceController()->index(); });
-        $router->post('/admin/services', function (): void { $this->serviceController()->create(); });
-        $router->post('/admin/services/{id}', function (string $id): void { $this->serviceController()->update($id); });
-        $router->get('/dashboard', function (): void { $this->dashboardController()->index(); });
 
         return $router;
     }
@@ -225,173 +216,90 @@ final class Application
         }
     }
 
-    private function availabilityController(): AvailabilityController
-    {
-        return new AvailabilityController($this->availabilityService());
-    }
-
-    private function roomController(): RoomController
+    private function controller(string $class): object
     {
         return match ($class) {
             AuthController::class => new AuthController($this->authService(), $this->get(UserRepository::class)),
-            RoomController::class => new RoomController(
-                $this->roomManagementService(),
-                $this->get(RoomRepository::class),
-            ),
-            RoomTypeController::class => new RoomTypeController(
-                $this->roomManagementService(),
-                $this->get(RoomTypeRepository::class),
-            ),
+            RoomController::class => new RoomController($this->roomManagementService(), $this->get(RoomRepository::class)),
+            RoomTypeController::class => new RoomTypeController($this->roomManagementService(), $this->get(RoomTypeRepository::class)),
             AvailabilityController::class => new AvailabilityController($this->availabilityService()),
             ReservationController::class => new ReservationController(
-                $this->reservationService(),
-                $this->invoiceService(),
-                $this->get(RoomRepository::class),
-                $this->get(GuestRepository::class),
-                $this->get(ServiceRepository::class),
+                $this->reservationService(), $this->invoiceService(), $this->get(RoomRepository::class),
+                $this->get(GuestRepository::class), $this->get(ServiceRepository::class),
+                $this->get(ReviewRepository::class),
             ),
             ServiceController::class => new ServiceController(
-                new ServiceCatalogService($this->get(ServiceRepository::class)),
-                $this->get(ServiceRepository::class),
+                new ServiceCatalogService($this->get(ServiceRepository::class)), $this->get(ServiceRepository::class),
             ),
             DashboardController::class => new DashboardController($this->get(DashboardRepository::class)),
             AuthApiController::class => new AuthApiController($this->authService()),
-            RoomApiController::class => new RoomApiController(
+            AssistantApiController::class => new AssistantApiController(new HotelAssistantService(
+                (string) ($this->openAiConfig['api_key'] ?? ''),
+                (string) ($this->openAiConfig['model'] ?? 'gpt-6.2-astra'),
                 $this->availabilityService(),
-                $this->roomManagementService(),
-                $this->get(RoomRepository::class),
+                $this->get(ServiceRepository::class),
                 $this->get(RoomTypeRepository::class),
+            )),
+            RoomApiController::class => new RoomApiController(
+                $this->availabilityService(), $this->roomManagementService(),
+                $this->get(RoomRepository::class), $this->get(RoomTypeRepository::class),
             ),
-            ReservationApiController::class => new ReservationApiController(
-                $this->reservationService(),
-                $this->invoiceService(),
-            ),
+            ReservationApiController::class => new ReservationApiController($this->reservationService(), $this->invoiceService()),
             DashboardApiController::class => new DashboardApiController($this->get(DashboardRepository::class)),
+            AccountController::class => new AccountController($this->reservationService(), $this->invoiceService()),
+            ReportController::class => new ReportController($this->get(ReportRepository::class)),
+            ReviewController::class => new ReviewController($this->get(ReviewRepository::class), $this->reservationService()),
+            LocaleController::class => new LocaleController(),
+            StripePaymentController::class => new StripePaymentController(
+                $this->stripeConfig, (string) ($this->appConfig['url'] ?? 'http://localhost'),
+                $this->reservationService(), $this->invoiceService(), $this->get(StripePaymentRepository::class),
+            ),
+            StripeWebhookController::class => new StripeWebhookController(
+                $this->stripeConfig, $this->get(StripePaymentRepository::class),
+                new ReservationNotificationService($this->get(ReservationRepository::class), new SmtpMailer($this->smtpConfig + [
+                    'host' => '', 'port' => 587, 'username' => '', 'password' => '', 'encryption' => 'tls', 'from' => '', 'from_name' => 'Hotel Erdi',
+                ])),
+            ),
+            default => throw new \LogicException('Controller i panjohur: ' . $class),
         };
-    }
-
-    private function reservationController(): ReservationController
-    {
-        return new ReservationController(
-            $this->reservationService(),
-            $this->invoiceService(),
-            $this->roomRepository(),
-            $this->guestRepository(),
-            new ServiceRepository($this->pdo()),
-        );
-    }
-
-    private function reservationService(): ReservationService
-    {
-        $pdo = $this->pdo();
-        $services = new ServiceRepository($pdo);
-
-        return new ReservationService(
-            $pdo,
-            new ReservationRepository($pdo),
-            $this->roomRepository(),
-            $this->guestRepository(),
-            $services,
-        );
-    }
-
-    private function invoiceService(): InvoiceService
-    {
-        return new InvoiceService(new ReservationRepository($this->pdo()));
-    }
-
-    private function serviceController(): ServiceController
-    {
-        $services = new ServiceRepository($this->pdo());
-        return new ServiceController(new ServiceCatalogService($services), $services);
-    }
-
-    private function dashboardController(): DashboardController
-    {
-        return new DashboardController(new DashboardRepository($this->pdo()));
-    }
-
-    private function authApiController(): AuthApiController
-    {
-        return new AuthApiController($this->authService());
-    }
-
-    private function reservationApiController(): ReservationApiController
-    {
-        return new ReservationApiController($this->reservationService(), $this->invoiceService());
-    }
-
-    private function roomApiController(): RoomApiController
-    {
-        return new RoomApiController(
-            $this->availabilityService(),
-            $this->roomManagementService(),
-            $this->roomRepository(),
-            $this->roomTypeRepository(),
-        );
-    }
-
-    private function dashboardApiController(): DashboardApiController
-    {
-        return new DashboardApiController(new DashboardRepository($this->pdo()));
     }
 
     private function authService(): AuthService
     {
-        return $this->instances[AuthService::class] ??= new AuthService(
-            $this->pdo(),
-            $this->get(UserRepository::class),
-            $this->get(GuestRepository::class),
+        return $this->auth ??= new AuthService(
+            $this->pdo(), $this->get(UserRepository::class), $this->get(GuestRepository::class),
         );
     }
 
     private function availabilityService(): AvailabilityService
     {
-        return $this->availability ??= new AvailabilityService($this->availabilityRepository());
+        return $this->availability ??= new AvailabilityService($this->get(AvailabilityRepository::class));
     }
 
     private function roomManagementService(): RoomManagementService
     {
-        return $this->instances[RoomManagementService::class] ??= new RoomManagementService(
-            $this->pdo(),
-            $this->get(RoomRepository::class),
-            $this->get(RoomTypeRepository::class),
+        return $this->roomManagement ??= new RoomManagementService(
+            $this->pdo(), $this->get(RoomRepository::class), $this->get(RoomTypeRepository::class),
         );
-    }
-
-    private function availabilityService(): AvailabilityService
-    {
-        return $this->instances[AvailabilityService::class] ??= new AvailabilityService($this->get(RoomRepository::class));
     }
 
     private function reservationService(): ReservationService
     {
         return $this->instances[ReservationService::class] ??= new ReservationService(
-            $this->pdo(),
-            $this->get(ReservationRepository::class),
-            $this->get(RoomRepository::class),
-            $this->get(GuestRepository::class),
-            $this->get(ServiceRepository::class),
+            $this->pdo(), $this->get(ReservationRepository::class), $this->get(RoomRepository::class),
+            $this->get(GuestRepository::class), $this->get(ServiceRepository::class), null,
+            new ReservationNotificationService($this->get(ReservationRepository::class), new SmtpMailer($this->smtpConfig + [
+                'host' => '', 'port' => 587, 'username' => '', 'password' => '', 'encryption' => 'tls', 'from' => '', 'from_name' => 'Hotel Erdi',
+            ])), $this->get(StripePaymentRepository::class),
         );
     }
 
-    private function availabilityRepository(): AvailabilityRepository
-    {
-        return $this->availabilityRepository ??= new AvailabilityRepository($this->pdo());
-    }
-
-    private function roomRepository(): RoomRepository
+    private function invoiceService(): InvoiceService
     {
         return $this->instances[InvoiceService::class] ??= new InvoiceService($this->get(ReservationRepository::class));
     }
 
-    /**
-     * Repository-t kanë vetëm PDO si varësi.
-     *
-     * @template T of object
-     * @param class-string<T> $repository
-     * @return T
-     */
+    /** @template T of object @param class-string<T> $repository @return T */
     private function get(string $repository): object
     {
         return $this->instances[$repository] ??= new $repository($this->pdo());

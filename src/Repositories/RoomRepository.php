@@ -120,21 +120,6 @@ final readonly class RoomRepository
         return $statement->fetchAll();
     }
 
-    /**
-     * Bllokon rreshtin e dhomës deri në fund të transaksionit (KJF08).
-     */
-    public function lockWithType(int $id): ?array
-    {
-        $statement = $this->pdo->prepare(
-            'SELECT r.id, r.number, r.status, rt.name AS room_type_name, rt.base_price, rt.capacity '
-            . 'FROM rooms r JOIN room_types rt ON rt.id = r.room_type_id WHERE r.id = :id FOR UPDATE',
-        );
-        $statement->execute(['id' => $id]);
-        $room = $statement->fetch();
-
-        return $room === false ? null : $room;
-    }
-
     public function hasActiveStay(int $id): bool
     {
         $statement = $this->pdo->prepare(

@@ -13,6 +13,13 @@ if (!function_exists('e')) {
     }
 }
 
+if (!function_exists('tr')) {
+    function tr(string $text): string
+    {
+        return \HotelHub\Core\Locale::translate($text);
+    }
+}
+
 if (!function_exists('money')) {
     function money(string|int|float|null $amount): string
     {

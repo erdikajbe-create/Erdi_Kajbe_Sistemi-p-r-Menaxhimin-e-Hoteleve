@@ -24,10 +24,5 @@
     },
     "scripts": {
         "test": "phpunit"
-    },
-    "autoload-dev": {
-        "psr-4": {
-            "HotelHub\\Tests\\": "tests/"
-        }
     }
 }

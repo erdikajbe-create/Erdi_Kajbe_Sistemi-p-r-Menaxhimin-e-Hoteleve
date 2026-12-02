@@ -11,6 +11,12 @@ $maxRevenue = max(array_map(static fn (array $row): float => (float) $row['reven
     <a class="button" href="/reservations/create">+ Rezervim i ri</a>
 </section>
 
+<section class="dashboard-shortcuts" aria-label="Veprime të shpejta">
+    <a href="/reservations?status=pending"><span>◷</span><strong><?= e($stats['pending_reservations']) ?> kërkesa në pritje</strong><small>Shiko dhe konfirmo rezervimet →</small></a>
+    <a href="/rooms"><span>▦</span><strong>Gjendja e dhomave</strong><small>Menaxho pastrimin dhe mirëmbajtjen →</small></a>
+    <a href="/availability"><span>⌕</span><strong>Kontrollo datat</strong><small>Gjej dhoma të lira për mysafirët →</small></a>
+</section>
+
 <section class="stat-grid">
     <article class="stat">
         <p class="stat__label">Dhoma të zëna</p>

@@ -22,4 +22,22 @@ return [
         'username' => $_ENV['DB_USERNAME'] ?? 'root',
         'password' => $_ENV['DB_PASSWORD'] ?? '',
     ],
+    'openai' => [
+        'api_key' => $_ENV['OPENAI_API_KEY'] ?? '',
+        'model' => $_ENV['OPENAI_MODEL'] ?? 'gpt-6.2-astra',
+    ],
+    'smtp' => [
+        'host' => $_ENV['SMTP_HOST'] ?? '',
+        'port' => (int) ($_ENV['SMTP_PORT'] ?? 587),
+        'username' => $_ENV['SMTP_USERNAME'] ?? '',
+        'password' => $_ENV['SMTP_PASSWORD'] ?? '',
+        'encryption' => $_ENV['SMTP_ENCRYPTION'] ?? 'tls',
+        'from' => $_ENV['SMTP_FROM'] ?? '',
+        'from_name' => $_ENV['SMTP_FROM_NAME'] ?? 'Hotel Erdi',
+    ],
+    'stripe' => [
+        'secret_key' => $_ENV['STRIPE_SECRET_KEY'] ?? '',
+        'webhook_secret' => $_ENV['STRIPE_WEBHOOK_SECRET'] ?? '',
+        'currency' => strtolower($_ENV['STRIPE_CURRENCY'] ?? 'eur'),
+    ],
 ];

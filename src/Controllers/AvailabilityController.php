@@ -20,6 +20,11 @@ final readonly class AvailabilityController
         Response::html(View::render('availability/index', [
             'title' => 'Kërko dhoma të lira',
             'today' => date('Y-m-d'),
+            'search' => [
+                'check_in' => is_string($_GET['check_in'] ?? null) ? $_GET['check_in'] : '',
+                'check_out' => is_string($_GET['check_out'] ?? null) ? $_GET['check_out'] : '',
+                'guests' => is_string($_GET['guests'] ?? null) ? $_GET['guests'] : '1',
+            ],
         ]));
     }
 

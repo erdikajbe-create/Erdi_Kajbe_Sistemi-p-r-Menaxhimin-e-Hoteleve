@@ -3,70 +3,103 @@
  * @var string $title
  * @var string $content
  */
-?><!doctype html>
-<html lang="sq">
+$currentUser = \HotelHub\Core\Auth::user();
+$currentPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+$pageKey = trim($currentPath, '/') ?: 'home';
+$isStaffApp = $currentUser !== null && in_array($currentUser['role'], ['admin', 'receptionist'], true) && $currentPath !== '/';
+$staffLinks = $currentUser !== null && $currentUser['role'] === 'admin'
+    ? [
+        ['/dashboard', 'Dashboard', '▦'],
+        ['/reservations', 'Rezervimet', '▤'],
+        ['/rooms', 'Dhomat', '▱'],
+        ['/admin/room-types', 'Llojet e dhomave', '◇'],
+        ['/admin/services', 'Shërbimet', '✧'],
+        ['/admin/staff', 'Stafi', '♙'],
+        ['/admin/reports', 'Raportet', '▥'],
+        ['/admin/reviews', 'Vlerësimet', '☆'],
+    ]
+    : [
+        ['/reservations', 'Rezervimet', '▤'],
+        ['/rooms', 'Dhomat', '▱'],
+    ];
+$isNavActive = static fn (string $href): bool => $currentPath === $href || ($href !== '/' && str_starts_with($currentPath, $href . '/'));
+?>
+<!doctype html>
+<html lang="<?= e(\HotelHub\Core\Locale::current()) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="<?= e(\HotelHub\Core\Csrf::token()) ?>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
     <title><?= e($title) ?> · HotelHub</title>
     <link rel="stylesheet" href="/css/style.css">
 </head>
-<?php $pageKey = trim((string) (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/'), '/') ?: 'home'; ?>
-<body class="page-<?= e(preg_replace('/[^a-z0-9-]/i', '-', $pageKey)) ?>">
-    <header class="site-header">
-        <a class="brand" href="/" aria-label="HotelHub — faqja kryesore">
-            <span class="brand__mark" aria-hidden="true">H</span>
-            <span class="brand__copy"><strong>HOTELHUB</strong><small>HOSPITALITY MANAGEMENT</small></span>
-        </a>
+<body class="page-<?= e(preg_replace('/[^a-z0-9-]/i', '-', $pageKey)) ?><?= $isStaffApp ? ' page--staff-app' : '' ?>">
+<?php if ($isStaffApp): ?>
+    <div class="staff-shell">
+        <aside class="staff-sidebar" aria-label="Navigimi i stafit">
+            <a class="brand brand--staff" href="<?= $currentUser['role'] === 'admin' ? '/dashboard' : '/reservations' ?>" aria-label="HotelHub">
+                <span class="brand__mark" aria-hidden="true">H</span><span class="brand__copy"><strong>HotelHub</strong><small>LUXURY STAY</small></span>
+            </a>
+            <p class="staff-nav-label">MENUJA KRYESORE</p>
+            <nav class="staff-nav">
+                <?php foreach ($staffLinks as [$href, $label, $icon]): ?>
+                    <a href="<?= e($href) ?>" class="<?= $isNavActive($href) ? 'is-active' : '' ?>" <?= $isNavActive($href) ? 'aria-current="page"' : '' ?>><span class="staff-nav__icon" aria-hidden="true"><?= e($icon) ?></span><?= e(tr($label)) ?></a>
+                <?php endforeach; ?>
+            </nav>
+            <div class="staff-sidebar__bottom">
+                <a href="/availability"><span class="staff-nav__icon" aria-hidden="true">⌕</span>Disponueshmëria</a>
+                <div class="staff-profile"><span class="staff-avatar"><?= e(mb_strtoupper(mb_substr($currentUser['name'], 0, 1))) ?></span><span><strong><?= e($currentUser['name']) ?></strong><small><?= $currentUser['role'] === 'admin' ? 'Administrator' : 'Recepsionist' ?></small></span></div>
+                <form method="post" action="/logout" class="staff-logout"><?= csrf_field() ?><button type="submit"><span class="staff-nav__icon" aria-hidden="true">↪</span>Dil nga llogaria</button></form>
+            </div>
+        </aside>
+        <div class="staff-workspace">
+            <header class="staff-topbar"><div class="staff-topbar__mobile-brand"><span class="brand__mark" aria-hidden="true">H</span><strong>HotelHub</strong></div><p><?= e(tr($title)) ?></p><form method="post" action="/language" class="locale-switcher"><?= csrf_field() ?><input type="hidden" name="return_to" value="<?= e($_SERVER['REQUEST_URI'] ?? '/dashboard') ?>"><label class="sr-only" for="locale-choice">Language</label><select id="locale-choice" name="locale" onchange="this.form.submit()"><option value="sq" <?= \HotelHub\Core\Locale::current() === 'sq' ? 'selected' : '' ?>>SQ</option><option value="en" <?= \HotelHub\Core\Locale::current() === 'en' ? 'selected' : '' ?>>EN</option></select></form><div class="staff-topbar__user"><span class="staff-avatar"><?= e(mb_strtoupper(mb_substr($currentUser['name'], 0, 1))) ?></span><span><?= e($currentUser['name']) ?></span><span class="staff-topbar__role"><?= $currentUser['role'] === 'admin' ? 'Admin' : tr('Recepsionist') ?></span></div></header>
+            <main class="staff-main" id="main-content">
+                <?php foreach (\HotelHub\Core\Flash::consumeAll() as $flash): ?><div class="flash flash--<?= e($flash['type']) ?>" role="status"><?= e(tr($flash['message'])) ?></div><?php endforeach; ?>
+                <?= $content ?>
+                <footer class="staff-footer">HotelHub <span>·</span> Menaxhimi i hotelit <span>·</span> <?= date('Y') ?></footer>
+            </main>
+        </div>
+    </div>
+<?php else: ?>
+    <header class="site-header<?= $currentPath === '/' ? ' site-header--home' : '' ?>">
+        <a class="brand" href="/" aria-label="Hotel Erdi — faqja kryesore"><span class="brand__mark" aria-hidden="true">E</span><span class="brand__copy"><strong>Hotel Erdi</strong><small>LUXURY STAY</small></span></a>
         <nav class="site-nav" aria-label="Navigimi kryesor">
-            <a href="/availability">Disponueshmëria</a>
-            <?php $currentUser = \HotelHub\Core\Auth::user(); ?>
-            <?php if ($currentUser !== null): ?>
-                <?php if (in_array($currentUser['role'], ['admin', 'receptionist'], true)): ?>
-                    <a href="/rooms">Dhomat</a>
-                    <a href="/reservations">Rezervimet</a>
-                <?php endif; ?>
-                <?php if ($currentUser['role'] === 'guest'): ?>
-                    <a href="/reservations">Rezervimet e mia</a>
-                <?php endif; ?>
-                <?php if ($currentUser['role'] === 'admin'): ?>
-                    <a href="/dashboard">Dashboard</a>
-                    <a href="/admin/room-types">Llojet e dhomave</a>
-                    <a href="/admin/services">Shërbimet</a>
-                    <a href="/admin/staff">Stafi</a>
-                <?php endif; ?>
-                <span><?= e($currentUser['name']) ?></span>
-                <form method="post" action="/logout" class="inline-form">
-                    <?= csrf_field() ?>
-                    <button class="link-button" type="submit">Dil</button>
-                </form>
+            <?php if ($currentPath === '/'): ?>
+                <a href="#home"><?= e(tr('Kryefaqja')) ?></a><a href="#rooms"><?= e(tr('Dhomat')) ?></a><a href="#services"><?= e(tr('Shërbimet')) ?></a><a href="#gallery"><?= e(tr('Galeria')) ?></a><a href="#faq"><?= e(tr('Pyetje')) ?></a><a href="#about"><?= e(tr('Rreth nesh')) ?></a><a href="#contact"><?= e(tr('Kontakt')) ?></a>
             <?php else: ?>
-                <?= $navLink('/login', 'Hyr') ?>
-                <?= $navLink('/register', 'Regjistrohu') ?>
+                <a href="/"><?= e(tr('Kryefaqja')) ?></a><a href="/availability" <?= $currentPath === '/availability' ? 'aria-current="page"' : '' ?>><?= e(tr('Disponueshmëria')) ?></a>
             <?php endif; ?>
+            <?php if ($currentUser !== null): ?>
+                <?php if ($currentUser['role'] === 'guest'): ?><a href="/account"><?= e(tr('Llogaria ime')) ?></a><span class="nav-user"><?= e($currentUser['name']) ?></span><form method="post" action="/logout" class="inline-form"><?= csrf_field() ?><button class="link-button" type="submit"><?= e(tr('Dil')) ?></button></form>
+                <?php else: ?><a class="button button--outline" href="<?= $currentUser['role'] === 'admin' ? '/dashboard' : '/reservations' ?>">Hap panelin <span aria-hidden="true">→</span></a><?php endif; ?>
+            <?php else: ?><a href="/login"><?= e(tr('Hyr')) ?></a><a class="button button--outline" href="/availability"><?= e(tr('Rezervo tani')) ?> <span aria-hidden="true">→</span></a><?php endif; ?>
+            <form method="post" action="/language" class="locale-switcher"><?= csrf_field() ?><input type="hidden" name="return_to" value="<?= e($_SERVER['REQUEST_URI'] ?? '/') ?>"><label class="sr-only" for="public-locale">Language</label><select id="public-locale" name="locale" aria-label="Language" onchange="this.form.submit()"><option value="sq" <?= \HotelHub\Core\Locale::current() === 'sq' ? 'selected' : '' ?>>SQ</option><option value="en" <?= \HotelHub\Core\Locale::current() === 'en' ? 'selected' : '' ?>>EN</option></select></form>
         </nav>
     </header>
-    <main class="container" id="main-content">
-        <?php foreach (\HotelHub\Core\Flash::consumeAll() as $flash): ?>
-            <div class="flash flash--<?= e($flash['type']) ?>" role="status">
-                <?= e($flash['message']) ?>
-            </div>
-        <?php endforeach; ?>
+    <main class="container<?= $currentPath === '/' ? ' container--home' : '' ?>" id="main-content">
+        <?php foreach (\HotelHub\Core\Flash::consumeAll() as $flash): ?><div class="flash flash--<?= e($flash['type']) ?>" role="status"><?= e(tr($flash['message'])) ?></div><?php endforeach; ?>
         <?= $content ?>
     </main>
-    <footer class="site-footer<?= $currentPath === '/' ? ' site-footer--home' : '' ?>">
-        <?php if ($currentPath === '/'): ?>
-            <div class="lux-footer"><div><a class="brand" href="/">HotelHub</a><p>Elegancë, rehati dhe mikpritje me zemër.</p></div><div><h2>Na kontaktoni</h2><p>+355 4 000 0000<br>mirëpritje@hotelhub.al</p></div><div><h2>Orari</h2><p>Recepsioni · 24 orë<br>Çdo ditë të javës</p></div><div><h2>Lidhje të shpejta</h2><a href="/availability">Disponueshmëria</a><a href="/login">Hyr në llogari</a></div><small>© <?= date('Y') ?> HotelHub · Të gjitha të drejtat e rezervuara</small></div>
-        <?php else: ?>
-            <p>HotelHub · Sistem për menaxhimin e hotelit</p>
-        <?php endif; ?>
-    </footer>
-    <?php foreach (($scripts ?? []) as $script): ?>
-        <script src="<?= e($script) ?>" defer></script>
-    <?php endforeach; ?>
+    <?php if ($currentPath === '/'): ?>
+        <footer class="bluejay-footer" id="contact"><div class="bluejay-footer__main"><div><a class="brand" href="/"><span class="brand__mark" aria-hidden="true">E</span><span class="brand__copy"><strong>Hotel Erdi</strong><small>LUXURY STAY</small></span></a><p>Elegancë, rehati dhe mikpritje me zemër.</p></div><div><h2>Na kontaktoni</h2><p><a href="tel:+38345957115">045 957 115</a><br>Rezervime dhe informata</p></div><div><h2>Orari</h2><p>Recepsioni · 24 orë<br>Çdo ditë të javës</p></div><div><h2>Lidhje të shpejta</h2><a href="/availability">Disponueshmëria</a><a href="/login">Hyr në llogari</a></div></div><small>© <?= date('Y') ?> Hotel Erdi · Menaxhim nga HotelHub</small></footer>
+    <?php else: ?><footer class="site-footer"><p>HotelHub <span>·</span> Sistem për menaxhimin e hotelit</p></footer><?php endif; ?>
+<?php endif; ?>
+<?php if ($currentPath === '/'): ?><script src="/js/home.js" defer></script><?php endif; ?>
+<?php foreach (($scripts ?? []) as $script): ?><script src="<?= e($script) ?>" defer></script><?php endforeach; ?>
+<aside class="hotel-assistant" data-hotel-assistant>
+    <section id="hotel-assistant-panel" class="hotel-assistant__panel" data-assistant-panel aria-label="Asistenti virtual i Hotel Erdi" hidden>
+        <header class="hotel-assistant__header"><span class="hotel-assistant__avatar" aria-hidden="true">E</span><div><strong>Asistenti Hotel Erdi</strong><small><span></span> Këtu për t’ju ndihmuar</small></div><button type="button" data-assistant-reset aria-label="Fillo bisedë të re" title="Bisedë e re">↻</button><button type="button" data-assistant-close aria-label="Mbyll asistentin">×</button></header>
+        <div class="hotel-assistant__messages" data-assistant-messages role="log" aria-live="polite" aria-relevant="additions text"><div class="hotel-assistant__bubble hotel-assistant__bubble--assistant">Përshëndetje! Jam asistenti i Hotel Erdi. Mund t’ju ndihmoj me dhomat, datat, çmimet dhe shërbimet.</div></div>
+        <div class="hotel-assistant__suggestions" data-assistant-suggestions><button type="button">Çfarë shërbimesh ofron hoteli?</button><button type="button">Cilat dhoma janë më të përshtatshme për familje?</button><button type="button">Dua të krahasoj dhomat dhe çmimet</button><button type="button">Kontrollo disponueshmërinë për datat e mia</button><button type="button">Cilat janë oraret e check-in dhe check-out?</button></div>
+        <form class="hotel-assistant__form" data-assistant-form><label class="sr-only" for="assistant-message">Mesazhi juaj</label><textarea id="assistant-message" name="message" rows="1" maxlength="1500" placeholder="Shkruani mesazhin…" required></textarea><button type="submit" aria-label="Dërgo mesazhin" data-assistant-send>↑</button></form>
+        <p class="hotel-assistant__note">Përgjigjet krijohen me AI dhe mund të gabojnë. Mesazhet përpunohen nga OpenAI; mos dërgoni të dhëna të ndjeshme. Konfirmoni rezervimin me recepsionin.</p>
+    </section>
+    <button class="hotel-assistant__launcher" type="button" data-assistant-open aria-expanded="false" aria-controls="hotel-assistant-panel"><span aria-hidden="true">✦</span><span>Asistent AI</span></button>
+</aside>
+<script src="/js/assistant.js" defer></script>
 </body>
 </html>

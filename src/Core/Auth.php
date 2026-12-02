@@ -69,6 +69,12 @@ final class Auth
             if (str_starts_with(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/', '/api/')) {
                 throw new AppException('Duhet të kyçeni për të vazhduar.', 401);
             }
+            if (strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
+                $requested = $_SERVER['REQUEST_URI'] ?? '/';
+                if (is_string($requested) && str_starts_with($requested, '/') && !str_starts_with($requested, '//')) {
+                    $_SESSION['_intended'] = $requested;
+                }
+            }
             Response::redirect('/login');
         }
 
@@ -101,13 +107,6 @@ final class Auth
     public static function id(): int
     {
         return (int) self::requireLogin()['id'];
-    }
-
-    public static function isStaff(): bool
-    {
-        $user = self::user();
-
-        return $user !== null && in_array($user['role'], ['admin', 'receptionist'], true);
     }
 
     public static function requireRole(string ...$roles): array

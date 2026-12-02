@@ -36,11 +36,46 @@ Ndërtohet me PHP 8.3, PDO, MySQL 8 dhe pamje PHP/CSS pa build tools.
 3. Nise aplikacionin nga rrënja:
 
    ```powershell
-   C:\xampp\php\php.exe -S localhost:8000 -t public
+   C:\xampp11\php\php.exe -S localhost:8765 -t public
    ```
 
-   Hape `http://localhost:8000`. Me Apache, vendos document root te dosja `public/`
+   Hape `http://localhost:8765`. Me Apache, vendos document root te dosja `public/`
    dhe aktivizo `mod_rewrite`.
+
+Për asistentin AI, vendos çelësin tënd OpenAI lokalisht në `.env` dhe lëre jashtë
+Git-it. Modeli parazgjedhës është `gpt-6.2-astra`; mund ta ndryshosh me `OPENAI_MODEL`.
+Asistenti nuk dërgon çelësin te shfletuesi dhe kontrollon disponueshmërinë nga databaza.
+
+```dotenv
+OPENAI_API_KEY=vendose_celesin_tend_ketu
+OPENAI_MODEL=gpt-6.2-astra
+```
+
+### Përditësime të sigurta të databazës
+
+Për projekt ekzistues, mos e ekzekuto `database/setup.php` (ai është për databazë bosh).
+Ekzekuto migrimet shtesë, të cilat ruajnë tabelat dhe rreshtat ekzistues:
+
+```powershell
+C:\xampp11\php\php.exe database\apply_updates.php
+```
+
+### Email dhe pagesa online
+
+Plotëso konfigurimin `SMTP_*` në `.env` për email-at e kërkesave, konfirmimeve dhe anulimeve.
+Nëse SMTP nuk është konfiguruar ose dërgimi dështon, rezervimi vazhdon të ruhet dhe gabimi regjistrohet në log.
+
+Për Stripe vendos `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` dhe valutën. Në Stripe Dashboard
+regjistro endpoint-in `https://domeni-yt/webhooks/stripe` për `checkout.session.completed`,
+`checkout.session.async_payment_succeeded` dhe `checkout.session.expired`. Vetëm webhook-u i
+verifikuar regjistron pagesën; çelësat dhe të dhënat e kartës nuk ruhen në aplikacion.
+Rezervimet e vjetra dhe pagesa në recepsion vazhdojnë të punojnë.
+
+Llogaria `/account` është për mysafirët e kyçur. Raportet dhe moderimi i vlerësimeve janë vetëm
+për administratorin (`/admin/reports`, `/admin/reviews`). Mysafiri mund të vlerësojë qëndrimin
+vetëm pas check-out; vlerësimi shfaqet publikisht pas miratimit.
+
+Ndërrimi SQ/EN mbahet në sesion dhe cookie. Tekstet e futura nga mysafirët nuk përkthehen.
 
 Për konfigurimin e përdoruesit të databazës me privilegje minimale, përshtat
 `database/create_app_user.sql` për serverin tënd dhe përdor atë llogari në `.env`.
@@ -80,6 +115,8 @@ Ndrysho kredencialet demo para përdorimit jashtë ambientit lokal.
   pjesshme/të plota dhe faturë me total e bilanc.
 - Dashboard administrativ me gjendjen e dhomave, mbërritjet/largimet dhe
   të ardhurat mujore.
+- Asistent AI në të gjitha faqet, me pyetje për hotelin dhe shërbimet, kontroll
+  real të dhomave për data të caktuara dhe lidhje për vazhdimin e rezervimit.
 - API JSON nën `/api` për autentikim, disponueshmëri, dhoma, rezervime, fatura
   dhe statistika. Për kërkesat me shkrim API kërkon sesion dhe token CSRF në
   `X-CSRF-Token`; shembujt gjenden te
@@ -111,6 +148,6 @@ composer test
 Demonstrim i rezervimeve paralele (KJF08), me aplikacionin të ndezur:
 
 ```powershell
-php tests/manual/concurrent_booking.php http://localhost:8000 10
+php tests/manual/concurrent_booking.php http://localhost:8765 10
 # HTTP 201 × 1, HTTP 409 × 9
 ```

@@ -21,6 +21,7 @@ use HotelHub\Repositories\GuestRepository;
 use HotelHub\Repositories\ReservationRepository;
 use HotelHub\Repositories\RoomRepository;
 use HotelHub\Repositories\ServiceRepository;
+use HotelHub\Repositories\StripePaymentRepository;
 use PDO;
 use PDOException;
 use Throwable;
@@ -48,6 +49,8 @@ final readonly class ReservationService
         private GuestRepository $guests,
         private ServiceRepository $services,
         ?Closure $clock = null,
+        private ?ReservationNotificationService $notifications = null,
+        private ?StripePaymentRepository $stripePayments = null,
     ) {
         $this->clock = $clock ?? static fn (): DateTimeImmutable => new DateTimeImmutable();
     }
@@ -67,11 +70,24 @@ final readonly class ReservationService
      */
     public function create(array $input, array $user): int
     {
-        $input = array_intersect_key($input, array_flip(self::ALLOWED_FIELDS));
-        $isStaff = self::isStaff($user);
-        $data = $this->validateCreate($input, $isStaff);
+        return $this->createFor($input, $user);
+    }
 
-        return $this->transaction(function () use ($data, $user, $isStaff): int {
+    /** @param array<string, mixed> $input */
+    public function createAnonymous(array $input): int
+    {
+        return $this->createFor($input, null);
+    }
+
+    /** @param array<string, mixed> $input @param User|null $user */
+    private function createFor(array $input, ?array $user): int
+    {
+        $input = array_intersect_key($input, array_flip(self::ALLOWED_FIELDS));
+        $isStaff = $user !== null && self::isStaff($user);
+        $anonymous = $user === null;
+        $data = $this->validateCreate($input, $isStaff, $anonymous);
+
+        $id = $this->transaction(function () use ($data, $user, $isStaff, $anonymous): int {
             $room = $this->rooms->lockWithType($data['room_id']);
             if ($room === null) {
                 throw new ValidationException(['room_id' => 'Dhoma e zgjedhur nuk ekziston.']);
@@ -86,17 +102,18 @@ final readonly class ReservationService
             }
             if ($this->reservations->countOverlaps($data['room_id'], $data['check_in'], $data['check_out']) > 0) {
                 throw new RoomNotAvailableException(
-                    sprintf('Dhoma %s është e zënë për datat e zgjedhura.', $room['number']),
+                    sprintf('Dhoma %s është e rezervuar për datat e zgjedhura.', $room['number']),
                 );
             }
 
-            $guestId = $isStaff ? $this->resolveStaffGuest($data) : $this->resolveOwnGuest($user);
+            $guestId = $isStaff ? $this->resolveStaffGuest($data)
+                : ($anonymous ? $this->resolveAnonymousGuest($data) : $this->resolveOwnGuest($user));
             $nights = StayRules::nights($data['check_in'], $data['check_out']);
 
             return $this->insertWithUniqueCode([
                 'guest_id' => $guestId,
                 'room_id' => $data['room_id'],
-                'created_by' => (int) $user['id'],
+                'created_by' => $user === null ? null : (int) $user['id'],
                 'check_in' => $data['check_in'],
                 'check_out' => $data['check_out'],
                 'adults' => $data['adults'],
@@ -107,6 +124,112 @@ final readonly class ReservationService
                 'notes' => $data['notes'],
             ]);
         });
+        $this->notifications?->reservationChanged($id, 'requested');
+        return $id;
+    }
+
+    // ------------------------------------------------------------------ ndryshimi
+
+    /**
+     * Ndryshon vetëm rezervimet që nuk janë check-in/check-out/anuluar.
+     * Fushat dhe çmimi llogariten nga serveri; mbivendosja kontrollohet me përjashtimin e rezervimit aktual.
+     */
+    public function update(int $id, array $input, array $user): void
+    {
+        $this->requireStaff($user);
+
+        $this->transaction(function () use ($id, $input): void {
+            $reservation = $this->reservations->lock($id);
+            if ($reservation === null) {
+                throw new NotFoundException('Rezervimi nuk u gjet.', 'RESERVATION_NOT_FOUND');
+            }
+
+            $status = ReservationStatus::tryFrom((string) $reservation['status']);
+            if ($status === null || !in_array($status, [ReservationStatus::Pending, ReservationStatus::Confirmed], true)) {
+                throw new AppException('Rezervimi mund të ndryshohet vetëm para check-in.', 422, null, 'RESERVATION_LOCKED');
+            }
+            $this->assertNoPendingOnlinePayment($id);
+
+            $data = $this->validateUpdate($input);
+            $room = $this->rooms->lockWithType($data['room_id']);
+            if ($room === null) {
+                throw new ValidationException(['room_id' => 'Dhoma e zgjedhur nuk ekziston.']);
+            }
+            if ($room['status'] === RoomStatus::Maintenance->value) {
+                throw new RoomNotAvailableException(sprintf('Dhoma %s është në mirëmbajtje.', $room['number']));
+            }
+            if ($data['adults'] + $data['children'] > (int) $room['capacity']) {
+                throw new ValidationException([
+                    'adults' => sprintf('Dhoma %s pranon deri në %d persona.', $room['number'], $room['capacity']),
+                ]);
+            }
+            if ($this->reservations->countOverlaps($data['room_id'], $data['check_in'], $data['check_out'], $id) > 0) {
+                throw new RoomNotAvailableException(
+                    sprintf('Dhoma %s është e zënë për datat e zgjedhura.', $room['number']),
+                );
+            }
+
+            $nights = StayRules::nights($data['check_in'], $data['check_out']);
+            $this->reservations->update(
+                $id,
+                $data['room_id'],
+                $data['check_in'],
+                $data['check_out'],
+                $data['adults'],
+                $data['children'],
+                Money::mul((string) $room['base_price'], $nights),
+                $data['notes'],
+            );
+        });
+    }
+
+    /** @return array{room_id: int, check_in: string, check_out: string, adults: int, children: int, notes: ?string} */
+    private function validateUpdate(array $input): array
+    {
+        $errors = [];
+
+        try {
+            $criteria = AvailabilityService::validateCriteria([
+                'check_in' => $input['check_in'] ?? '',
+                'check_out' => $input['check_out'] ?? '',
+                'guests' => '1',
+            ], $this->today());
+        } catch (ValidationException $exception) {
+            $errors = $exception->errors();
+            $criteria = null;
+        }
+
+        $roomId = Input::string($input, 'room_id');
+        if (filter_var($roomId, FILTER_VALIDATE_INT) === false || (int) $roomId < 1) {
+            $errors['room_id'] = 'Zgjidhni dhomën.';
+        }
+
+        $adults = trim(Input::string($input, 'adults'));
+        $children = trim(Input::string($input, 'children')) === '' ? '0' : trim(Input::string($input, 'children'));
+        if (filter_var($adults, FILTER_VALIDATE_INT) === false || (int) $adults < 1 || (int) $adults > 6) {
+            $errors['adults'] = 'Numri i të rriturve duhet të jetë 1–6.';
+        }
+        if (filter_var($children, FILTER_VALIDATE_INT) === false || (int) $children < 0 || (int) $children > 5) {
+            $errors['children'] = 'Numri i fëmijëve duhet të jetë 0–5.';
+        }
+
+        $notes = trim(Input::string($input, 'notes'));
+        if (mb_strlen($notes) > 1000) {
+            $errors['notes'] = 'Shënimet nuk mund të kalojnë 1000 karaktere.';
+        }
+
+        if ($errors !== []) {
+            throw new ValidationException($errors);
+        }
+
+        return [
+            'room_id' => (int) $roomId,
+            'check_in' => $criteria['check_in'],
+            'check_out' => $criteria['check_out'],
+            'adults' => (int) $adults,
+            'children' => (int) $children,
+            'notes' => $notes === '' ? null : $notes,
+        ];
     }
 
     // ------------------------------------------------------------------ leximi
@@ -157,8 +280,10 @@ final readonly class ReservationService
         $this->requireStaff($user);
         $this->transaction(function () use ($id): void {
             $reservation = $this->lockReservation($id);
+            $this->assertNoPendingOnlinePayment($id);
             $this->transition($reservation, ReservationStatus::Confirmed);
         });
+        $this->notifications?->reservationChanged($id, 'confirmed');
     }
 
     /**
@@ -170,6 +295,7 @@ final readonly class ReservationService
     {
         $this->transaction(function () use ($id, $user): void {
             $reservation = $this->lockReservation($id);
+            $this->assertNoPendingOnlinePayment($id);
 
             if (!self::isStaff($user)) {
                 if ((int) $reservation['guest_user_id'] !== (int) $user['id']) {
@@ -187,6 +313,7 @@ final readonly class ReservationService
 
             $this->transition($reservation, ReservationStatus::Cancelled);
         });
+        $this->notifications?->reservationChanged($id, 'cancelled');
     }
 
     /**
@@ -292,6 +419,7 @@ final readonly class ReservationService
 
         $this->transaction(function () use ($id, $serviceId, $quantity, $user): void {
             $reservation = $this->lockReservation($id);
+            $this->assertNoPendingOnlinePayment($id);
             $status = ReservationStatus::from($reservation['status']);
             if (!in_array($status, [ReservationStatus::Confirmed, ReservationStatus::CheckedIn], true)) {
                 throw new AppException(
@@ -345,6 +473,7 @@ final readonly class ReservationService
 
         return $this->transaction(function () use ($id, $amount, $method, $reference, $user): int {
             $reservation = $this->lockReservation($id);
+            $this->assertNoPendingOnlinePayment($id);
             if (!ReservationStatus::from($reservation['status'])->isOpen()) {
                 throw new AppException(
                     'Pagesat regjistrohen vetëm për rezervime aktive.',
@@ -380,7 +509,7 @@ final readonly class ReservationService
      * @return array{room_id: int, guest_id: ?int, check_in: string, check_out: string, adults: int,
      *     children: int, notes: ?string, new_guest: ?array<string, ?string>}
      */
-    private function validateCreate(array $input, bool $isStaff): array
+    private function validateCreate(array $input, bool $isStaff, bool $anonymous = false): array
     {
         $errors = [];
         $today = $this->today();
@@ -428,6 +557,8 @@ final readonly class ReservationService
             } else {
                 $newGuest = $this->validateNewGuest($input, $errors);
             }
+        } elseif ($anonymous) {
+            $newGuest = $this->validateNewGuest($input, $errors);
         }
 
         if ($errors !== []) {
@@ -502,6 +633,17 @@ final readonly class ReservationService
         );
     }
 
+    /** @param array{new_guest: ?array<string, ?string>} $data */
+    private function resolveAnonymousGuest(array $data): int
+    {
+        $guest = $data['new_guest'];
+        return $this->guests->createWalkIn(
+            (string) $guest['first_name'], (string) $guest['last_name'],
+            $guest['email'] !== null ? strtolower($guest['email']) : null,
+            $guest['phone'], null,
+        );
+    }
+
     /**
      * Mysafiri rezervon gjithmonë në emër të vet; guest_id nga klienti injorohet.
      *
@@ -567,6 +709,13 @@ final readonly class ReservationService
         }
 
         $this->reservations->updateStatus((int) $reservation['id'], $target->value);
+    }
+
+    private function assertNoPendingOnlinePayment(int $reservationId): void
+    {
+        if ($this->stripePayments?->hasPending($reservationId)) {
+            throw new AppException('Ka një pagesë online në proces. Prisni përfundimin ose skadimin e Checkout para ndryshimit.', 409, null, 'ONLINE_PAYMENT_PENDING');
+        }
     }
 
     /**

@@ -10,6 +10,7 @@ $balanceIsZero = \HotelHub\Core\Money::compare($balance, '0') === 0;
 $canCancel = $status->canTransitionTo(ReservationStatus::Cancelled) && ($isStaff || $guestCanCancel);
 $canAddCharges = $isStaff && in_array($status, [ReservationStatus::Confirmed, ReservationStatus::CheckedIn], true);
 $canPay = $isStaff && $status->isOpen() && \HotelHub\Core\Money::compare($balance, '0') > 0;
+$canGuestReview = !$isStaff && $status === ReservationStatus::CheckedOut && !$reviewExists;
 ?>
 <section class="page-heading page-heading--split">
     <div>
@@ -53,6 +54,10 @@ $canPay = $isStaff && $status->isOpen() && \HotelHub\Core\Money::compare($balanc
         </dl>
 
         <div class="actions">
+            <?php if ($isStaff && in_array($status, [ReservationStatus::Pending, ReservationStatus::Confirmed], true)): ?>
+                <a class="button button--light" href="/reservations/<?= e($id) ?>/edit">Ndrysho rezervimin</a>
+            <?php endif; ?>
+            <button class="button button--light no-print" type="button" onclick="window.print()">Printo faturën</button>
             <?php if ($isStaff && $status === ReservationStatus::Pending): ?>
                 <form method="post" action="/reservations/<?= e($id) ?>/confirm" class="inline-form">
                     <?= csrf_field() ?>
@@ -127,6 +132,12 @@ $canPay = $isStaff && $status->isOpen() && \HotelHub\Core\Money::compare($balanc
                 <?php endforeach; ?>
             </ul>
         <?php endif; ?>
+        <?php if (!$isStaff && $status->isOpen() && !$balanceIsZero && $stripeEnabled): ?>
+            <form method="post" action="/payments/stripe/checkout" class="stripe-checkout-form">
+                <?= csrf_field() ?><input type="hidden" name="reservation_id" value="<?= e($id) ?>">
+                <button class="button button--gold" type="submit">Paguaj online me Stripe · <?= e(money($balance)) ?></button>
+            </form>
+        <?php endif; ?>
     </section>
 </div>
 
@@ -190,4 +201,15 @@ $canPay = $isStaff && $status->isOpen() && \HotelHub\Core\Money::compare($balanc
         </section>
     <?php endif; ?>
 </div>
+<?php endif; ?>
+<?php if ($canGuestReview): ?>
+<section class="panel review-submit-panel">
+    <h2>Si ishte qëndrimi juaj?</h2><p class="muted">Vlerësimi publikohet vetëm pasi të miratohet nga administratori.</p>
+    <form method="post" action="/reservations/<?= e($id) ?>/review" class="form-grid">
+        <?= csrf_field() ?>
+        <div><label for="review-rating">Nota</label><select id="review-rating" name="rating" required><option value="">Zgjidhni notën</option><?php for ($rating = 5; $rating >= 1; $rating--): ?><option value="<?= $rating ?>"><?= $rating ?> / 5</option><?php endfor; ?></select></div>
+        <div class="form-grid__wide"><label for="review-comment">Komenti</label><textarea id="review-comment" name="comment" minlength="10" maxlength="1200" rows="4" required></textarea></div>
+        <button class="button" type="submit">Dërgo vlerësimin</button>
+    </form>
+</section>
 <?php endif; ?>

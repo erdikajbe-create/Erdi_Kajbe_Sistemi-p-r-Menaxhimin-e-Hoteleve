@@ -55,16 +55,13 @@
             <input id="check_out" name="check_out" type="date" min="<?= e($today) ?>" required value="<?= e($old['check_out'] ?? '') ?>">
             <?= field_error($errors, 'check_out') ?>
         </div>
-        <div>
-            <label for="adults">Të rritur</label>
-            <input id="adults" name="adults" type="number" min="1" max="6" required value="<?= e($old['adults'] ?? '1') ?>">
-            <?= field_error($errors, 'adults') ?>
-        </div>
-        <div>
-            <label for="children">Fëmijë</label>
-            <input id="children" name="children" type="number" min="0" max="5" value="<?= e($old['children'] ?? '0') ?>">
-            <?= field_error($errors, 'children') ?>
-        </div>
+        <?php if ($isStaff): ?>
+            <div><label for="adults">Të rritur</label><input id="adults" name="adults" type="number" min="1" max="6" required value="<?= e($old['adults'] ?? '1') ?>"><?= field_error($errors, 'adults') ?></div>
+            <div><label for="children">Fëmijë</label><input id="children" name="children" type="number" min="0" max="5" value="<?= e($old['children'] ?? '0') ?>"><?= field_error($errors, 'children') ?></div>
+        <?php else: ?>
+            <div><label for="adults">Mysafirë</label><select id="adults" name="adults" required><?php for ($count = 1; $count <= 6; $count++): ?><option value="<?= $count ?>" <?= (int) ($old['adults'] ?? $old['guests'] ?? 1) === $count ? 'selected' : '' ?>><?= $count ?> <?= $count === 1 ? 'mysafir' : 'mysafirë' ?></option><?php endfor; ?></select><?= field_error($errors, 'adults') ?></div>
+            <input type="hidden" name="children" value="0">
+        <?php endif; ?>
 
         <?php if ($isStaff): ?>
             <fieldset class="form-grid__wide guest-fieldset">
@@ -109,6 +106,16 @@
                     </div>
                 </div>
             </fieldset>
+        <?php elseif ($isAnonymous): ?>
+            <fieldset class="form-grid__wide guest-fieldset"><legend>Të dhënat tuaja</legend>
+                <div class="form-grid">
+                    <div><label for="first_name">Emri</label><input id="first_name" name="first_name" maxlength="80" required value="<?= e($old['first_name'] ?? '') ?>"><?= field_error($errors, 'first_name') ?></div>
+                    <div><label for="last_name">Mbiemri</label><input id="last_name" name="last_name" maxlength="80" required value="<?= e($old['last_name'] ?? '') ?>"><?= field_error($errors, 'last_name') ?></div>
+                    <div><label for="phone">Numri i telefonit</label><input id="phone" name="phone" type="tel" maxlength="30" required value="<?= e($old['phone'] ?? '') ?>"><?= field_error($errors, 'phone') ?></div>
+                    <div><label for="email">Email (opsional)</label><input id="email" name="email" type="email" maxlength="150" value="<?= e($old['email'] ?? '') ?>"><?= field_error($errors, 'email') ?></div>
+                </div>
+                <p class="muted">Nuk nevojitet llogari. Do t'ju kontaktojmë për konfirmimin e rezervimit.</p>
+            </fieldset>
         <?php endif; ?>
 
         <div class="form-grid__wide">
@@ -121,7 +128,7 @@
             <p class="muted">
                 <?= $isStaff
                     ? 'Rezervimi nga recepsioni krijohet direkt i konfirmuar.'
-                    : 'Rezervimi krijohet "Në pritje" dhe konfirmohet nga recepsioni. Mund ta anuloni vetë deri 24 orë para mbërritjes.' ?>
+                    : ($isAnonymous ? 'Rezervimi regjistrohet në pritje të konfirmimit nga recepsioni.' : 'Rezervimi krijohet "Në pritje" dhe konfirmohet nga recepsioni. Mund ta anuloni vetë deri 24 orë para mbërritjes.') ?>
             </p>
             <button class="button" type="submit" data-loading-text="Duke ruajtur...">Konfirmo rezervimin</button>
         </div>

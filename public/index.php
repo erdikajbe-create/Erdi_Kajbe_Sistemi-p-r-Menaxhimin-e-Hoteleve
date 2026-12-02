@@ -6,7 +6,6 @@ use HotelHub\Core\Application;
 use HotelHub\Core\ErrorHandler;
 use HotelHub\Core\Request;
 use HotelHub\Core\Response;
-use HotelHub\Core\Request;
 use HotelHub\Core\View;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
@@ -30,17 +29,12 @@ session_set_cookie_params([
 ]);
 session_start();
 
-$application = new Application($config['database']);
+$application = new Application($config['database'], $config['openai'], $config['smtp'] ?? [], $config['stripe'] ?? [], $config['app']);
 $router = $application->router();
 
 $method = Request::method() === 'HEAD' ? 'GET' : Request::method();
 
 if (!$router->dispatch($method, Request::path())) {
-    if (Request::isApi()) {
-        Response::json(['success' => false, 'error' => 'NOT_FOUND', 'message' => 'Endpoint-i nuk ekziston.'], 404);
-    }
-
-if (!is_string($path) || !$router->dispatch($method, $path)) {
     if (Request::isApi()) {
         Response::json(['success' => false, 'error' => 'NOT_FOUND', 'message' => 'Endpoint-i nuk u gjet.'], 404);
     }

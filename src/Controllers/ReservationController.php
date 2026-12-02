@@ -18,6 +18,7 @@ use HotelHub\Exceptions\ValidationException;
 use HotelHub\Repositories\GuestRepository;
 use HotelHub\Repositories\RoomRepository;
 use HotelHub\Repositories\ServiceRepository;
+use HotelHub\Repositories\ReviewRepository;
 use HotelHub\Services\InvoiceService;
 use HotelHub\Services\ReservationService;
 
@@ -33,6 +34,7 @@ final readonly class ReservationController
         private RoomRepository $rooms,
         private GuestRepository $guests,
         private ServiceRepository $services,
+        private ?ReviewRepository $reviews = null,
     ) {
     }
 
@@ -51,25 +53,68 @@ final readonly class ReservationController
         ]));
     }
 
+    public function exportCsv(): never
+    {
+        $user = Auth::requireRole('admin', 'receptionist');
+        $rows = $this->reservations->listFor(Input::safeValues($_GET), $user);
+        header('Content-Type: text/csv; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="hotel-erdi-rezervimet-' . date('Y-m-d') . '.csv"');
+        header('Cache-Control: no-store');
+        $output = fopen('php://output', 'wb');
+        if ($output === false) {
+            throw new AppException('Nuk u krijua skedari i eksportit.', 500);
+        }
+        fwrite($output, "\xEF\xBB\xBF");
+        fputcsv($output, ['Kodi', 'Mysafiri', 'Telefoni', 'Email', 'Dhoma', 'Mbërritja', 'Largimi', 'Persona', 'Statusi', 'Totali'], ',', '"', '');
+        foreach ($rows as $row) {
+            $values = [
+                $row['code'], $row['first_name'] . ' ' . $row['last_name'], $row['guest_phone'] ?? '',
+                $row['guest_email'] ?? '', $row['room_number'], $row['check_in'], $row['check_out'],
+                (int) $row['adults'] + (int) $row['children'], $row['status'], $row['total_amount'],
+            ];
+            fputcsv($output, array_map(static function (mixed $value): string {
+                $text = (string) $value;
+                return preg_match('/^[=+@\\-\\t\\r]/', $text) === 1 ? "'" . $text : $text;
+            }, $values), ',', '"', '');
+        }
+        fclose($output);
+        exit;
+    }
+
     public function create(): void
     {
-        Auth::requireRole('guest', 'receptionist', 'admin');
+        $user = Auth::user();
+        if ($user !== null && !in_array($user['role'], ['guest', 'receptionist', 'admin'], true)) {
+            Auth::requireRole('guest', 'receptionist', 'admin');
+        }
         $this->renderCreate(Input::safeValues($_GET), [], null, 200);
     }
 
     public function store(): void
     {
-        $user = Auth::requireRole('guest', 'receptionist', 'admin');
         Csrf::verifyRequest();
+        $user = Auth::user();
+        if ($user !== null && !in_array($user['role'], ['guest', 'receptionist', 'admin'], true)) {
+            Auth::requireRole('guest', 'receptionist', 'admin');
+        }
 
         try {
-            $id = $this->reservations->create($_POST, $user);
+            $id = $user === null
+                ? $this->reservations->createAnonymous($_POST)
+                : $this->reservations->create($_POST, $user);
         } catch (ValidationException $exception) {
             $this->renderCreate(Input::safeValues($_POST), $exception->errors(), null, 422);
         } catch (RoomNotAvailableException $exception) {
             $this->renderCreate(Input::safeValues($_POST), [], $exception->getMessage(), 409);
         }
 
+        if ($user === null) {
+            Flash::add('success', 'Kërkesa juaj u regjistrua. Recepsioni i Hotel Erdi do ta konfirmojë së shpejti.');
+            Response::redirect('/availability?' . http_build_query([
+                'check_in' => $_POST['check_in'] ?? '', 'check_out' => $_POST['check_out'] ?? '',
+                'guests' => $_POST['adults'] ?? '1',
+            ]));
+        }
         Flash::add('success', Auth::isStaff()
             ? 'Rezervimi u krijua dhe u konfirmua.'
             : 'Rezervimi u krijua. Recepsioni do ta konfirmojë së shpejti.');
@@ -79,6 +124,43 @@ final readonly class ReservationController
     public function show(string $id): void
     {
         $this->renderShow((int) $id, [], [], 200);
+    }
+
+    public function edit(string $id): void
+    {
+        Auth::requireRole('receptionist', 'admin');
+        $reservation = $this->reservations->findVisible((int) $id, Auth::requireLogin());
+        $status = ReservationStatus::tryFrom((string) $reservation['status']);
+        if ($status === null || !in_array($status, [ReservationStatus::Pending, ReservationStatus::Confirmed], true)) {
+            throw new AppException('Rezervimi mund të ndryshohet vetëm para check-in.', 422, null, 'RESERVATION_LOCKED');
+        }
+
+        Response::html(View::render('reservations/edit', [
+            'title' => 'Ndrysho rezervimin',
+            'reservation' => $reservation,
+            'rooms' => $this->rooms->all(),
+            'old' => [],
+            'errors' => [],
+            'today' => date('Y-m-d'),
+            'conflict' => null,
+        ]));
+    }
+
+    public function update(string $id): void
+    {
+        $user = Auth::requireRole('receptionist', 'admin');
+        Csrf::verifyRequest();
+
+        try {
+            $this->reservations->update((int) $id, $_POST, $user);
+        } catch (ValidationException $exception) {
+            $this->renderEdit((int) $id, Input::safeValues($_POST), $exception->errors(), null, 422);
+        } catch (RoomNotAvailableException $exception) {
+            $this->renderEdit((int) $id, Input::safeValues($_POST), [], $exception->getMessage(), 409);
+        }
+
+        Flash::add('success', 'Rezervimi u përditësua.');
+        Response::redirect('/reservations/' . (int) $id);
     }
 
     public function confirm(string $id): void
@@ -137,6 +219,26 @@ final readonly class ReservationController
     }
 
     /**
+     * @param array<string, mixed> $values
+     * @param array<string, string> $errors
+     */
+    private function renderEdit(int $id, array $values, array $errors, ?string $conflict, int $status): never
+    {
+        Auth::requireRole('receptionist', 'admin');
+        $reservation = $this->reservations->findVisible($id, Auth::requireLogin());
+
+        Response::html(View::render('reservations/edit', [
+            'title' => 'Ndrysho rezervimin',
+            'reservation' => $reservation,
+            'rooms' => $this->rooms->all(),
+            'old' => $values,
+            'errors' => $errors,
+            'today' => date('Y-m-d'),
+            'conflict' => $conflict,
+        ]), $status);
+    }
+
+    /**
      * @param array<string, string> $errors
      * @param array<string, mixed> $old
      */
@@ -157,6 +259,8 @@ final readonly class ReservationController
             'services' => $isStaff ? $this->services->all(true) : [],
             'errors' => $errors,
             'old' => $old,
+            'reviewExists' => $this->reviews?->existsForReservation($id) ?? false,
+            'stripeEnabled' => trim((string) ($_ENV['STRIPE_SECRET_KEY'] ?? '')) !== '',
         ]), $status);
     }
 
@@ -167,6 +271,7 @@ final readonly class ReservationController
     private function renderCreate(array $values, array $errors, ?string $conflict, int $status): never
     {
         $isStaff = Auth::isStaff();
+        $isAnonymous = Auth::user() === null;
         $roomId = (int) ($values['room_id'] ?? 0);
         $room = null;
         foreach ($this->rooms->all() as $candidate) {
@@ -186,6 +291,7 @@ final readonly class ReservationController
             'rooms' => $isStaff ? $this->rooms->all() : [],
             'guests' => $isStaff ? $this->guests->all() : [],
             'isStaff' => $isStaff,
+            'isAnonymous' => $isAnonymous,
             'old' => $values,
             'errors' => $errors,
             'conflict' => $conflict,

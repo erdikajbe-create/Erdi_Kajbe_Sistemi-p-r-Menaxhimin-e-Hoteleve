@@ -87,6 +87,24 @@ final readonly class ReservationRepository
         $statement->execute(['status' => $status, 'id' => $id]);
     }
 
+    public function update(int $id, int $roomId, string $checkIn, string $checkOut, int $adults, int $children, string $totalAmount, ?string $notes): void
+    {
+        $statement = $this->pdo->prepare(
+            'UPDATE reservations SET room_id = :room_id, check_in = :check_in, check_out = :check_out, '
+            . 'adults = :adults, children = :children, total_amount = :total_amount, notes = :notes WHERE id = :id',
+        );
+        $statement->execute([
+            'room_id' => $roomId,
+            'check_in' => $checkIn,
+            'check_out' => $checkOut,
+            'adults' => $adults,
+            'children' => $children,
+            'total_amount' => $totalAmount,
+            'notes' => $notes,
+            'id' => $id,
+        ]);
+    }
+
     /**
      * @param array{status?: string, date?: string, q?: string} $filters
      * @return list<array<string, mixed>>

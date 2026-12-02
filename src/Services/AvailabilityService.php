@@ -29,6 +29,14 @@ final readonly class AvailabilityService
         );
     }
 
+    public function roomsForDates(array $input): array
+    {
+        $validated = self::validateCriteria($input);
+        return $this->availability->roomsForDates(
+            $validated['check_in'], $validated['check_out'], (int) $validated['guests'],
+        );
+    }
+
     /**
      * Validon kriteret e kërkimit dhe rezervimit me të njëjtat rregulla.
      *

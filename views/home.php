@@ -1,44 +1,95 @@
 <?php
 /**
  * @var array{id: int, name: string, email: string, role: string}|null $user
+ * @var list<array<string, mixed>> $roomTypes
+ * @var list<array<string, mixed>> $services
+ * @var list<array<string, mixed>> $reviews
  */
-?><section class="hero">
-    <p class="eyebrow">Menaxhim hotelerie · i thjeshtë · i saktë</p>
-    <h1>Çdo qëndrim, nën kontroll.</h1>
-    <p>Rezervimet, dhomat dhe pagesat e hotelit tuaj në një hapësirë të vetme, të ndërtuar për punën e përditshme të recepsionit.</p>
-    <?php if ($user === null): ?>
-        <p><a class="button button--light" href="/register">Krijo llogari</a></p>
-    <?php elseif (in_array($user['role'], ['admin', 'receptionist'], true)): ?>
-        <p><a class="button button--light" href="/reservations">Hap rezervimet</a>
-            <?php if ($user['role'] === 'admin'): ?><a class="button button--light" href="/dashboard">Hap dashboard-in</a><?php endif; ?></p>
-    <?php else: ?>
-        <p><a class="button button--light" href="/reservations">Rezervimet e mia</a></p>
-    <?php endif; ?>
-</section>
-
-<section class="panel booking-panel">
-    <div>
-        <p class="eyebrow">Planifiko qëndrimin</p>
-        <h2>Gjej dhomën e duhur</h2>
-        <p class="muted">Kontrollo disponueshmërinë për datat e mysafirëve dhe vazhdo me rezervimin.</p>
+$roomImages = [
+    'photo-1611892440504-42a792e24d32',
+    'photo-1590490360182-c33d57733427',
+    'photo-1618773928121-c32242e63f39',
+];
+$serviceIcons = ['✦', '♨', '◌', '✧', '⌁'];
+?>
+<section class="bluejay-hero" id="home">
+    <div class="bluejay-hero__shade"></div>
+    <div class="bluejay-hero__content">
+        <p class="eyebrow">HOTEL ERDI · <?= e(tr('MIKPRITJE ME STIL')) ?></p>
+        <h1><?= e(tr('Zbuloni një vend përtej pritshmërive.')) ?></h1>
+        <p><?= e(tr('Rehati, elegancë dhe kujtime të bukura — mikpritje e menduar deri në detajin e fundit.')) ?></p>
+        <div class="bluejay-hero__actions">
+            <a class="button button--gold" href="#rooms"><?= e(tr('Eksploro dhomat')) ?> <span aria-hidden="true">→</span></a>
+            <a class="bluejay-text-link" href="#about"><span aria-hidden="true">▶</span> <?= e(tr('Zbulo Hotel Erdi')) ?></a>
+        </div>
     </div>
-    <a class="button" href="/availability">Kërko disponueshmërinë <span aria-hidden="true">→</span></a>
+
+    <form class="bluejay-search" action="/availability" method="get" aria-label="<?= e(tr('Kërko disponueshmërinë')) ?>">
+        <div class="bluejay-search__tabs"><span class="is-active">▱ &nbsp; <?= e(tr('Rezervo qëndrimin')) ?></span><a href="/availability">▦ &nbsp; <?= e(tr('Kontrollo datat')) ?></a></div>
+        <div class="bluejay-search__fields">
+            <label for="home-check-in"><?= e(tr('Mbërritja')) ?><input id="home-check-in" type="date" name="check_in" min="<?= e(date('Y-m-d')) ?>" required></label>
+            <label for="home-check-out"><?= e(tr('Largimi')) ?><input id="home-check-out" type="date" name="check_out" min="<?= e(date('Y-m-d')) ?>" required></label>
+            <label><?= e(tr('Mysafirë')) ?><select name="guests"><option value="1">1 <?= e(tr('mysafir')) ?></option><?php for ($guestCount = 2; $guestCount <= 6; $guestCount++): ?><option value="<?= $guestCount ?>"><?= $guestCount ?> <?= e(tr('mysafirë')) ?></option><?php endfor; ?></select></label>
+        </div>
+        <button class="button button--gold" type="submit"><?= e(tr('Kërko disponueshmërinë')) ?> <span aria-hidden="true">→</span></button>
+    </form>
+    <a class="bluejay-scroll" href="#rooms"><span aria-hidden="true">↓</span> <?= e(tr('Zbrit poshtë')) ?></a>
 </section>
 
-<section class="feature-grid" aria-label="Përparësitë e HotelHub">
-    <article class="feature-card">
-        <span class="feature-card__number">01</span>
-        <h2>Një pasqyrë e qartë</h2>
-        <p>Mbërritjet, largimet dhe gjendja e dhomave duken menjëherë në dashboard.</p>
-    </article>
-    <article class="feature-card">
-        <span class="feature-card__number">02</span>
-        <h2>Rezervime të sigurta</h2>
-        <p>Kontrolli i disponueshmërisë shmang përplasjet për të njëjtën dhomë dhe datë.</p>
-    </article>
-    <article class="feature-card">
-        <span class="feature-card__number">03</span>
-        <h2>Faturim i saktë</h2>
-        <p>Shërbimet dhe pagesat lidhen me qëndrimin, me bilancin e përditësuar në çdo hap.</p>
-    </article>
+<section class="bluejay-trust" aria-label="<?= e(tr('Përfitimet e Hotel Erdi')) ?>"><span>✦ <?= e(tr('Mikpritje personale')) ?></span><span>◷ <?= e(tr('Recepsion 24/7')) ?></span><span>✓ <?= e(tr('Rezervim i sigurt')) ?></span><a href="tel:+38345957115">☎ 045 957 115</a></section>
+
+<section class="bluejay-section" id="rooms">
+    <div class="bluejay-section__heading">
+        <div><p class="eyebrow"><?= e(tr('DHOMA LUKSOZE')) ?></p><h2><?= e(tr('Dhomat tona')) ?></h2><p><?= e(tr('Elegancë në çdo detaj.')) ?></p></div>
+        <a class="bluejay-text-link" href="/availability"><?= e(tr('Shiko disponueshmërinë')) ?> <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="bluejay-room-grid">
+        <?php foreach (array_slice($roomTypes, 0, 3) as $index => $roomType): ?>
+            <article class="bluejay-room-card">
+                <img src="https://images.unsplash.com/<?= e($roomImages[$index % count($roomImages)]) ?>?auto=format&amp;fit=crop&amp;w=900&amp;q=82" alt="<?= e($roomType['name']) ?> në Hotel Erdi" loading="lazy">
+                <div class="bluejay-room-card__body">
+                    <div class="bluejay-room-card__title"><h3><?= e($roomType['name']) ?></h3><strong><?= e(money($roomType['base_price'])) ?><small> / <?= e(tr('natë')) ?></small></strong></div>
+                    <p><?= e($roomType['description'] ?: 'Hapësirë e qetë dhe e rehatshme për qëndrimin tuaj.') ?></p>
+                    <div class="bluejay-room-card__meta"><span>♙ <?= e($roomType['capacity']) ?> <?= e(tr('persona')) ?></span><a href="/availability"><?= e(tr('Rezervo')) ?> <span aria-hidden="true">→</span></a></div>
+                </div>
+            </article>
+        <?php endforeach; ?>
+        <?php if ($roomTypes === []): ?><p class="bluejay-empty"><?= e(tr('Së shpejti do të publikojmë dhomat tona.')) ?></p><?php endif; ?>
+    </div>
 </section>
+
+<?php if ($reviews !== []): $averageRating = array_sum(array_column($reviews, 'rating')) / count($reviews); ?>
+<section class="bluejay-section bluejay-reviews" id="guest-reviews"><div class="bluejay-section__heading"><div><p class="eyebrow"><?= e(tr('PËRSHTYPJET E MYSAFIRËVE')) ?></p><h2><?= e(tr('Fjalë të mira, kujtime të bukura.')) ?></h2><p><?= e(number_format($averageRating, 1)) ?>/5 · <?= count($reviews) ?> <?= e(tr('vlerësime të miratuara')) ?></p></div></div><div class="bluejay-review-grid"><?php foreach ($reviews as $review): ?><article class="bluejay-review"><span class="review-stars" aria-label="<?= e($review['rating']) ?> nga 5 yje"><?= str_repeat('★', (int) $review['rating']) ?><?= str_repeat('☆', 5 - (int) $review['rating']) ?></span><blockquote>“<?= nl2br(e($review['comment'])) ?>”</blockquote><p><?= e($review['first_name'] . ' ' . mb_substr($review['last_name'], 0, 1) . '.') ?></p></article><?php endforeach; ?></div></section>
+<?php endif; ?>
+
+<section class="bluejay-experience" id="experience">
+    <div class="bluejay-experience__copy"><p class="eyebrow"><?= e(tr('PËRVOJË E PËRZGJEDHUR')) ?></p><h2><?= e(tr('Qëndrimi juaj, një kujtim për t’u kthyer.')) ?></h2><p><?= e(tr('Çdo hapësirë dhe shërbim është krijuar që udhëtimi juaj të ndihet i lehtë, i ngrohtë dhe i veçantë.')) ?></p><a class="bluejay-text-link" href="#services"><?= e(tr('Zbulo shërbimet')) ?> <span aria-hidden="true">→</span></a></div>
+    <div class="bluejay-experience__image" role="img" aria-label="Pishinë e hotelit në perëndim të diellit"></div>
+</section>
+
+<section class="bluejay-section bluejay-gallery" id="gallery">
+    <div class="bluejay-section__heading"><div><p class="eyebrow"><?= e(tr('GALERIA')) ?></p><h2><?= e(tr('Momente të Hotel Erdi.')) ?></h2><p><?= e(tr('Një vështrim i shkurtër në atmosferën tonë.')) ?></p></div></div>
+    <div class="bluejay-gallery__grid"><img src="https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&amp;fit=crop&amp;w=1200&amp;q=82" alt="Pishina e hotelit pranë bregdetit" loading="lazy"><img src="https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&amp;fit=crop&amp;w=900&amp;q=82" alt="Dhomë hoteli me ndriçim të ngrohtë" loading="lazy"><img src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&amp;fit=crop&amp;w=900&amp;q=82" alt="Tryezë e shtruar në restorant" loading="lazy"><img src="https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&amp;fit=crop&amp;w=900&amp;q=82" alt="Çaste relaksi pranë pishinës" loading="lazy"><img src="https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&amp;fit=crop&amp;w=900&amp;q=82" alt="Suitë komode e Hotel Erdi" loading="lazy"></div>
+</section>
+
+<section class="bluejay-section bluejay-section--warm" id="services">
+    <div class="bluejay-section__heading"><div><p class="eyebrow"><?= e(tr('SHËRBIME PREMIUM')) ?></p><h2><?= e(tr('Më shumë se një qëndrim.')) ?></h2><p><?= e(tr('Shërbime që plotësojnë përvojën tuaj.')) ?></p></div><a class="bluejay-text-link" href="/availability"><?= e(tr('Planifiko qëndrimin')) ?> <span aria-hidden="true">→</span></a></div>
+    <div class="bluejay-service-grid">
+        <?php foreach ($services as $index => $service): ?>
+            <article class="bluejay-service-card"><span aria-hidden="true"><?= $serviceIcons[$index % count($serviceIcons)] ?></span><div><h3><?= e($service['name']) ?></h3><p><?= e(money($service['price'])) ?> · <?= e(tr('shtohet gjatë qëndrimit')) ?></p></div></article>
+        <?php endforeach; ?>
+        <?php if ($services === []): ?><p class="bluejay-empty"><?= e(tr('Kontaktoni recepsionin për shërbimet tona.')) ?></p><?php endif; ?>
+    </div>
+</section>
+
+<section class="bluejay-section bluejay-faq" id="faq">
+    <div class="bluejay-section__heading"><div><p class="eyebrow"><?= e(tr('PYETJE TË SHPESHTA')) ?></p><h2><?= e(tr('Planifikoni me qetësi.')) ?></h2><p><?= e(tr('Përgjigje të shpejta për qëndrimin tuaj.')) ?></p></div></div>
+    <div class="bluejay-faq__items">
+        <details><summary><?= e(tr('Si mund ta rezervoj dhomën?')) ?></summary><p><?= e(tr('Zgjidhni datat dhe numrin e mysafirëve, pastaj rezervoni një dhomë të lirë. Mund të rezervoni edhe pa krijuar llogari.')) ?></p></details>
+        <details><summary><?= e(tr('Kur konfirmohet rezervimi?')) ?></summary><p><?= e(tr('Kërkesa regjistrohet në sistem dhe recepsioni ju kontakton për konfirmimin e qëndrimit.')) ?></p></details>
+        <details><summary><?= e(tr('Kur bëhet check-in dhe check-out?')) ?></summary><p><?= e(tr('Check-in fillon nga ora 14:00, ndërsa check-out bëhet deri në orën 11:00.')) ?></p></details>
+        <details><summary><?= e(tr('Si mund të kërkoj ndryshim ose anulim?')) ?></summary><p><?= e(tr('Telefononi recepsionin në')) ?> <a href="tel:+38345957115">045 957 115</a>. <?= e(tr('Anulimi online për llogaritë e regjistruara lejohet deri 24 orë para mbërritjes.')) ?></p></details>
+    </div>
+</section>
+
+<section class="bluejay-cta" id="about"><p class="eyebrow"><?= e(tr('MIRË SE VINI NË HOTEL ERDI')) ?></p><h2><?= e(tr('Ju mirëpresim me zemër — pushimi juaj fillon këtu.')) ?></h2><p class="bluejay-cta__welcome"><?= e(tr('Në Hotel Erdi, çdo mysafir pritet si mik. Ekipi ynë kujdeset për detajet që ju të shijoni qetësinë, rehatinë dhe kujtimet e bukura.')) ?></p><p><a class="bluejay-cta__phone" href="tel:+38345957115"><?= e(tr('Na telefononi:')) ?> 045 957 115</a></p><a class="button button--gold" href="/availability"><?= e(tr('Rezervo qëndrimin')) ?> <span aria-hidden="true">→</span></a></section>
