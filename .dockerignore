@@ -1,0 +1,14 @@
+.env*
+.git
+vendor
+node_modules
+.phpunit.cache
+.phpunit.result.cache
+cache
+caches
+logs
+archives
+archive
+dist
+.docker-data
+docker-data

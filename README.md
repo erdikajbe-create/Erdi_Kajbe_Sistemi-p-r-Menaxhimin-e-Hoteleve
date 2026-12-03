@@ -48,7 +48,7 @@ Asistenti nuk dërgon çelësin te shfletuesi dhe kontrollon disponueshmërinë 
 
 ```dotenv
 OPENAI_API_KEY=vendose_celesin_tend_ketu
-OPENAI_MODEL=gpt-6.2-astra
+OPENAI_MODEL=gpt-4o-mini
 ```
 
 ### Përditësime të sigurta të databazës
@@ -59,6 +59,53 @@ Ekzekuto migrimet shtesë, të cilat ruajnë tabelat dhe rreshtat ekzistues:
 ```powershell
 C:\xampp11\php\php.exe database\apply_updates.php
 ```
+
+
+## Phase 0: kontrolli i cilësisë dhe Docker
+
+### PHPStan
+
+PHPStan është i fiksuar në Composer dhe kontrollon `src/` në nivelin 5; nuk aplikohet
+baseline përpara se të maten gabimet ekzistuese:
+
+```powershell
+composer install
+composer analyse
+composer test
+```
+
+GitHub Actions ekzekuton të njëjtat kontrolle me PHP 8.3 dhe MySQL 8.0. Testet e
+integrimit përdorin veçmas `hotelhub_ci_test`; `DatabaseTestCase` kërkon emër që mbaron
+me `_test` para se të krijojë ose fshijë atë databazë.
+
+### Docker Compose
+
+Kopjo `.env.example` në `.env` (mos e shto `.env` në Git), pastaj nise mjedisin lokal:
+
+```powershell
+Copy-Item .env.example .env
+docker compose up --build -d
+docker compose exec app composer install
+docker compose exec app php database/setup.php
+```
+
+Aplikacioni hapet te `http://localhost:8080`. MySQL nuk publikohet në host dhe përdor
+volum të veçantë; vetëm porti web lidhet në loopback. Kredencialet e parazgjedhura të
+Compose janë vetëm për zhvillim lokal. Mos i përdor në prodhim. `database/setup.php`
+ndalon nëse databaza ka tabela. Për ta ndalur pa fshirë të dhënat përdor
+`docker compose down`; `docker compose down -v` fshin edhe vëllumat e MySQL-it dhe logjeve.
+
+### Paketimi
+
+Krijo arkiv shpërndarjeje nga PowerShell:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\package_project.ps1
+```
+
+Arkivi krijohet në `dist/` dhe nuk përfshin `.env*`, varësitë (`vendor`, `node_modules`),
+cache/logje, databaza testimi, arkiva ekzistuese, metadata të Git ose të dhënat e Docker-it.
+Për ta nisur paketën instalo varësitë me `composer install` dhe konfiguro `.env` lokalisht.
 
 ### Email dhe pagesa online
 

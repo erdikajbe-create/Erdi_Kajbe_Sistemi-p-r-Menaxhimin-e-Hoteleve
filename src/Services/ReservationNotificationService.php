@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace HotelHub\Services;
 
+use HotelHub\Core\Logger;
 use HotelHub\Repositories\ReservationRepository;
 use Throwable;
 
@@ -35,7 +36,11 @@ final readonly class ReservationNotificationService
             );
             $this->mailer->send($reservation['guest_email'], $subject, $body);
         } catch (Throwable $exception) {
-            error_log(sprintf('HotelHub email notification failed for reservation %d (%s): %s', $reservationId, $event, $exception->getMessage()));
+            Logger::instance()->error('Email notification failed.', [
+                'reservation_id' => $reservationId,
+                'event' => $event,
+                'exception' => $exception::class,
+            ]);
         }
     }
 }

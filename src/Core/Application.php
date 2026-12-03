@@ -56,11 +56,6 @@ use PDO;
 final class Application
 {
     private ?PDO $pdo = null;
-    private ?UserRepository $users = null;
-    private ?GuestRepository $guests = null;
-    private ?AvailabilityRepository $availabilityRepository = null;
-    private ?RoomRepository $rooms = null;
-    private ?RoomTypeRepository $roomTypes = null;
     private ?AuthService $auth = null;
     private ?AvailabilityService $availability = null;
     private ?RoomManagementService $roomManagement = null;
@@ -226,6 +221,7 @@ final class Application
                 'POST' => $router->post($path, $handler),
                 'PATCH' => $router->patch($path, $handler),
                 'DELETE' => $router->delete($path, $handler),
+                default => throw new \LogicException('Metodë HTTP e panjohur: ' . $method),
             };
         }
     }
@@ -258,7 +254,7 @@ final class Application
             AuthApiController::class => new AuthApiController($this->authService()),
             AssistantApiController::class => new AssistantApiController(new HotelAssistantService(
                 (string) ($this->openAiConfig['api_key'] ?? ''),
-                (string) ($this->openAiConfig['model'] ?? 'gpt-6.2-astra'),
+                (string) ($this->openAiConfig['model'] ?? 'gpt-4o-mini'),
                 $this->availabilityService(),
                 $this->get(ServiceRepository::class),
                 $this->get(RoomTypeRepository::class),
@@ -326,7 +322,11 @@ final class Application
         return $this->instances[InvoiceService::class] ??= new InvoiceService($this->get(ReservationRepository::class));
     }
 
-    /** @template T of object @param class-string<T> $repository @return T */
+    /**
+     * @template T of object
+     * @param class-string<T> $repository
+     * @return T
+     */
     private function get(string $repository): object
     {
         if ($repository === StripePaymentRepository::class) {

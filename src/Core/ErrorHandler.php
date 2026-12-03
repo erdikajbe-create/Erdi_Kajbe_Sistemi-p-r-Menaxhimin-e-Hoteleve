@@ -28,7 +28,11 @@ final class ErrorHandler
 
         set_exception_handler(static function (Throwable $exception) use ($debug): never {
             if (!$exception instanceof AppException || $exception->getStatusCode() >= 500) {
-                error_log((string) $exception);
+                Logger::instance()->error($exception->getMessage(), [
+                    'exception' => $exception::class,
+                    'file' => $exception->getFile(),
+                    'line' => $exception->getLine(),
+                ]);
             }
 
             if (Request::isApi()) {

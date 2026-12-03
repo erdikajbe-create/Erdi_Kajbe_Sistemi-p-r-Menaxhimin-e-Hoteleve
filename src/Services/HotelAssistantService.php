@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace HotelHub\Services;
 
+use HotelHub\Core\Logger;
 use HotelHub\Exceptions\AppException;
 use HotelHub\Exceptions\ValidationException;
 use HotelHub\Repositories\ServiceRepository;
@@ -175,8 +176,11 @@ final readonly class HotelAssistantService
         $status = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
         $curlError = curl_error($handle);
         curl_close($handle);
-        if (!\is_string($raw)) {
-            error_log('HotelHub OpenAI request failed (HTTP ' . $status . '): ' . substr($curlError, 0, 240));
+        if (!\is_string($raw) || $status < 200 || $status >= 300) {
+            Logger::instance()->error('OpenAI Responses request failed.', [
+                'http_status' => $status,
+                'transport_error' => $curlError === '' ? null : substr($curlError, 0, 240),
+            ]);
         }
         if (!\is_string($raw) || $status < 200 || $status >= 300) {
             if ($status === 401 || $status === 403) {

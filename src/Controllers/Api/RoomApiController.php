@@ -28,12 +28,12 @@ final readonly class RoomApiController
     /** GET /api/availability?check_in=&check_out=&guests= (publik) */
     public function availability(): void
     {
-        Response::json(['success' => true, 'data' => $this->availability->search(Request::query(), date('Y-m-d'))]);
+        Response::json(['success' => true, 'data' => $this->availability->search(Request::query())]);
     }
 
     public function availabilityRooms(): void
     {
-        Response::json(['success' => true, 'data' => $this->availability->roomsForDates(Request::query(), date('Y-m-d'))]);
+        Response::json(['success' => true, 'data' => $this->availability->roomsForDates(Request::query())]);
     }
 
     /** GET /api/room-types (të gjithë) */

@@ -303,8 +303,9 @@ final readonly class ReservationService
      */
     public function listFor(array $filters, array $user): array
     {
+        $status = ReservationStatus::tryFrom(Input::string($filters, 'status'));
         $clean = [
-            'status' => ReservationStatus::tryFrom(Input::string($filters, 'status'))?->value ?? '',
+            'status' => $status === null ? '' : $status->value,
             'date' => StayRules::isValidDate(Input::string($filters, 'date')) ? Input::string($filters, 'date') : '',
             'q' => mb_substr(trim(Input::string($filters, 'q')), 0, 60),
         ];

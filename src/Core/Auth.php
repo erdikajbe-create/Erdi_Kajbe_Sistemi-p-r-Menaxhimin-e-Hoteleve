@@ -37,7 +37,7 @@ final class Auth
                 'domain' => $parameters['domain'],
                 'secure' => $parameters['secure'],
                 'httponly' => $parameters['httponly'],
-                'samesite' => $parameters['samesite'] ?? 'Lax',
+                'samesite' => $parameters['samesite'],
             ]);
         }
 

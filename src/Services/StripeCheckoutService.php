@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace HotelHub\Services;
 
+use HotelHub\Core\Logger;
 use HotelHub\Core\Money;
 use HotelHub\Exceptions\AppException;
 use HotelHub\Repositories\StripePaymentRepository;
@@ -87,7 +88,7 @@ final readonly class StripeCheckoutService
         $status = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
         curl_close($handle);
         if (!is_string($raw) || $status < 200 || $status >= 300) {
-            error_log('HotelHub Stripe Checkout request failed (HTTP ' . $status . ').');
+            Logger::instance()->error('Stripe Checkout request failed.', ['http_status' => $status]);
             throw new AppException('Pagesa nuk mund të niset tani. Provojeni përsëri më vonë.', 502, null, 'STRIPE_CHECKOUT_FAILED');
         }
         $payload = json_decode($raw, true);
