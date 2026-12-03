@@ -100,6 +100,10 @@ Pas setup-it mund të hysh me llogaritë demo:
 
 Ndrysho kredencialet demo para përdorimit jashtë ambientit lokal.
 
+Instalimi i ri regjistron 30 dhoma fillestare në katër lloje. Administratori
+mund të shtojë dhoma të tjera te **Dhomat** (`/rooms`); numrat 109+, 209+,
+309+ dhe 407+ janë të lirë për inventarin që zgjerohet.
+
 ## Funksionalitetet
 
 - Autentikimi me role admin, recepsionist dhe mysafir; regjistrimi publik krijon

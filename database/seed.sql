@@ -20,11 +20,19 @@ INSERT INTO amenity_room_type (amenity_id, room_type_id) VALUES
 (3,2),(3,4),
 (4,3),(4,4);
 
+-- 30 dhoma fillestare; numerat pasues mbeten te lire per dhoma te reja ne panel.
 INSERT INTO rooms (room_type_id, number, floor, status) VALUES
 (1,'101',1,'available'),(1,'102',1,'available'),
 (2,'201',2,'available'),(2,'202',2,'available'),(2,'203',2,'available'),
 (3,'301',3,'available'),(3,'302',3,'maintenance'),
-(4,'401',4,'available'),(4,'402',4,'available');
+(4,'401',4,'available'),(4,'402',4,'available'),
+(1,'103',1,'available'),(1,'104',1,'available'),(1,'105',1,'available'),
+(1,'106',1,'available'),(1,'107',1,'available'),(1,'108',1,'available'),
+(2,'204',2,'available'),(2,'205',2,'available'),(2,'206',2,'available'),
+(2,'207',2,'available'),(2,'208',2,'available'),
+(3,'303',3,'available'),(3,'304',3,'available'),(3,'305',3,'available'),
+(3,'306',3,'available'),(3,'307',3,'available'),(3,'308',3,'available'),
+(4,'403',4,'available'),(4,'404',4,'available'),(4,'405',4,'available'),(4,'406',4,'available');
 
 INSERT INTO guests (user_id, first_name, last_name, email, phone, document_number) VALUES
 (3,    'Besa',  'Mysafire', 'besa@example.test',  '+38344000003', 'ID1234567'),

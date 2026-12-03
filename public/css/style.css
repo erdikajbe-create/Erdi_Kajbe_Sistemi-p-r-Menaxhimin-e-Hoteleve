@@ -1840,3 +1840,73 @@ body { background: #f5f6f8; }
     .operations-issue__heading { flex-direction: column; gap: .35rem; }
     .operations-issue .inline-form { align-items: stretch; flex-direction: column; }
 }
+
+/* Hotel Erdi: unified finish for every public and staff screen. */
+:root {
+    --ui-ink: #182b38;
+    --ui-muted: #71808b;
+    --ui-line: #e3e8eb;
+    --ui-paper: #fff;
+    --ui-gold: #c5a078;
+    --ui-focus: 0 0 0 4px rgb(197 160 120 / 18%);
+}
+
+body:not(.page-home) { color: var(--ui-ink); }
+.staff-main { max-width: 94rem; }
+.staff-sidebar { overflow-y: auto; scrollbar-color: #44515b transparent; scrollbar-width: thin; }
+.staff-nav a { min-height: 2.8rem; border: 1px solid transparent; }
+.staff-nav a.is-active { border-color: rgb(215 181 139 / 18%); background: linear-gradient(100deg, #594c40, #403d3b); }
+.staff-topbar { box-shadow: 0 4px 16px rgb(18 31 45 / 4%); }
+.page--staff-app .page-heading { border-color: #e8e2d6; background: linear-gradient(112deg, #fffefa, #f7f2e9 78%, #eee6d8); }
+.page--staff-app .panel,
+.page--staff-app .stat,
+.page--staff-app .room-card,
+.page--staff-app .management-item { border-color: var(--ui-line); background-color: var(--ui-paper); }
+.page--staff-app .panel { border-top: 3px solid #e2d3b8; }
+.page--staff-app .stat { border-top: 3px solid #e5d7be; }
+.page--staff-app .stat__label { color: #6d7a83; }
+.page--staff-app .room-card:hover,
+.page--staff-app .management-item:hover { border-color: #d7c09c; box-shadow: 0 14px 34px rgb(18 31 45 / 9%); }
+
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+    border-color: #d8e0e5;
+    border-radius: .6rem;
+    color: #263947;
+    transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+input:not([type="checkbox"]):not([type="radio"]):focus,
+select:focus,
+textarea:focus {
+    border-color: #b58c60;
+    outline: 0;
+    box-shadow: var(--ui-focus);
+}
+input::placeholder, textarea::placeholder { color: #929da5; }
+label { color: #354955; }
+.form-grid, .filter-form { row-gap: 1rem; }
+.button { box-shadow: 0 3px 9px rgb(120 86 52 / 10%); }
+.button--danger { color: #fff; }
+.table-wrap { border-color: var(--ui-line); border-radius: .85rem; box-shadow: 0 5px 20px rgb(18 31 45 / 4%); }
+table thead th { color: #52616b; background: #f7f8f8; }
+table tbody tr { transition: background-color .15s ease; }
+table tbody tr:hover { background: #fbf8f2; }
+.status-badge { border-radius: 999px; }
+.flash { border-radius: .75rem; box-shadow: 0 5px 18px rgb(18 31 45 / 5%); }
+.empty-state { border-style: dashed; color: var(--ui-muted); }
+.collection-toolbar--embedded { border-color: #e8e5dd; background: linear-gradient(110deg, #fbfaf7, #f7f8f8); }
+.site-footer { border-top: 1px solid #e1e5e6; }
+
+@media (max-width: 760px) {
+    .staff-sidebar { overflow: visible; }
+    .staff-main { padding-inline: .9rem; }
+    .page--staff-app .panel { padding: 1rem; }
+}
+
+@media (max-width: 560px) {
+    .staff-topbar { gap: .55rem; padding-inline: .75rem; }
+    .staff-main { padding-inline: .7rem; }
+    .button { min-height: 2.8rem; }
+    .hotel-assistant { right: .65rem; bottom: .65rem; }
+}
