@@ -1,14 +1,93 @@
 <?php
-/** @var array{reservations:int,pending:int,cancelled:int,revenue:string,occupied_nights:int,room_nights:int} $summary */
-?><section class="page-heading page-heading--split">
-    <div><p class="eyebrow">ANALITIKA E HOTELIT</p><h1>Raportet</h1><p class="muted">Pagesat bazohen në shumat e regjistruara realisht.</p></div>
-    <div class="page-heading__actions"><a class="button button--light" href="/admin/reports.csv?<?= e(http_build_query(['from' => $from, 'to' => $to])) ?>">Eksporto Excel (CSV)</a><a class="button" href="/admin/reports.pdf?<?= e(http_build_query(['from' => $from, 'to' => $to])) ?>">Shkarko PDF</a></div>
+/** @var array<string, mixed> $summary */
+$statusLabels = [
+    'pending' => 'Në pritje', 'confirmed' => 'E konfirmuar', 'checked_in' => 'Në hotel',
+    'checked_out' => 'E përfunduar', 'cancelled' => 'E anuluar', 'no_show' => 'Nuk u paraqit',
+];
+$paymentLabels = [
+    'cash' => 'Para në dorë', 'card' => 'Kartë', 'bank_transfer' => 'Transfer bankar',
+    'stripe' => 'Stripe', 'gift_voucher' => 'Kupon dhuratë',
+];
+$occupancyMeter = max(0, min(100, (float) $occupancy));
+?>
+<section class="page-heading page-heading--split report-heading">
+    <div>
+        <p class="eyebrow"><?= e(tr('ANALITIKA E HOTELIT')) ?></p>
+        <h1><?= e(tr('Raportet')) ?></h1>
+        <p class="muted"><?= e(tr('Raportet bazohen në pagesat dhe rezervimet e regjistruara.')) ?></p>
+    </div>
+    <div class="page-heading__actions report-exports">
+        <a class="button button--light" href="/admin/reports.csv?<?= e(http_build_query(['from' => $from, 'to' => $to])) ?>"><?= e(tr('Eksporto Excel (CSV)')) ?></a>
+        <a class="button" href="/admin/reports.pdf?<?= e(http_build_query(['from' => $from, 'to' => $to])) ?>"><?= e(tr('Shkarko PDF')) ?></a>
+    </div>
 </section>
-<section class="panel report-filter"><form method="get" action="/admin/reports" class="form-grid"><div><label for="report-from">Nga data</label><input id="report-from" name="from" type="date" value="<?= e($from) ?>" required></div><div><label for="report-to">Deri më</label><input id="report-to" name="to" type="date" value="<?= e($to) ?>" required></div><button class="button" type="submit">Përditëso</button></form></section>
-<section class="stat-grid report-stats">
-    <article class="stat"><p class="stat__label">Rezervime të nisura në periudhë</p><p class="stat__value"><?= e($summary['reservations']) ?></p><p class="stat__hint"><?= e($summary['pending']) ?> në pritje · <?= e($summary['cancelled']) ?> të anuluara</p></article>
-    <article class="stat"><p class="stat__label">Mosparaqitje</p><p class="stat__value"><?= e($summary['no_shows']) ?></p><p class="stat__hint"><?= e($summary['eligible'] > 0 ? round($summary['no_shows'] / $summary['eligible'] * 100, 1) : 0) ?>% e rezervimeve të vendosura</p></article>
-    <article class="stat"><p class="stat__label">Pagesa të pranuara</p><p class="stat__value stat__value--money"><?= e(money($summary['revenue'])) ?></p><p class="stat__hint">Përfshin pagesa të pjesshme</p></article>
-    <article class="stat"><p class="stat__label">Zënia e dhomave</p><p class="stat__value"><?= e($occupancy) ?><span>%</span></p><div class="meter"><span style="width:<?= e($occupancy) ?>%"></span></div><p class="stat__hint"><?= e($summary['occupied_nights']) ?> nga <?= e($summary['room_nights']) ?> netë të mundshme</p></article>
+
+<section class="panel report-filter">
+    <div class="section-heading">
+        <div><p class="eyebrow"><?= e(tr('PERIUDHA E RAPORTIT')) ?></p><h2><?= e(tr('Zgjidh periudhën')) ?></h2></div>
+        <p class="report-generated"><span><?= e(tr('Gjeneruar më')) ?></span><strong><?= e($generatedAt) ?></strong><small><?= e(tr('Valuta')) ?>: EUR</small></p>
+    </div>
+    <form method="get" action="/admin/reports" class="form-grid report-filter__form">
+        <div><label for="report-from"><?= e(tr('Nga data')) ?></label><input id="report-from" name="from" type="date" value="<?= e($from) ?>" required></div>
+        <div><label for="report-to"><?= e(tr('Deri më')) ?></label><input id="report-to" name="to" type="date" value="<?= e($to) ?>" required></div>
+        <button class="button" type="submit"><?= e(tr('Përditëso')) ?></button>
+    </form>
 </section>
-<section class="panel report-chart"><h2>Pagesat sipas muajit</h2><?php if ($months === []): ?><p class="muted">Nuk ka pagesa të regjistruara në këtë periudhë.</p><?php else: ?><ul class="bar-list"><?php foreach ($months as $month): ?><li><span class="bar-list__label"><?= e($month['month']) ?></span><span class="bar-list__bar"><span style="width:<?= e($maxRevenue > 0 ? max(2, round((float) $month['amount'] / $maxRevenue * 100)) : 0) ?>%"></span></span><span class="bar-list__value"><?= e(money($month['amount'])) ?></span></li><?php endforeach; ?></ul><?php endif; ?></section>
+
+<section class="stat-grid report-stats" aria-label="<?= e(tr('Përmbledhja')) ?>">
+    <article class="stat"><p class="stat__label"><?= e(tr('Rezervime gjithsej')) ?></p><p class="stat__value"><?= e($summary['reservations']) ?></p><p class="stat__hint"><?= e($summary['pending']) ?> <?= e(tr('në pritje')) ?> · <?= e($summary['cancelled']) ?> <?= e(tr('të anuluara')) ?></p></article>
+    <article class="stat"><p class="stat__label"><?= e(tr('Të ardhura të pranuara')) ?></p><p class="stat__value stat__value--money"><?= e(money($summary['revenue'])) ?></p><p class="stat__hint"><?= e(tr('Valuta')) ?>: EUR</p></article>
+    <article class="stat"><p class="stat__label"><?= e(tr('Pagesa gjithsej')) ?></p><p class="stat__value"><?= e($summary['payment_count']) ?></p><p class="stat__hint"><?= e(tr('Pagesa të regjistruara në periudhë')) ?></p></article>
+    <article class="stat"><p class="stat__label"><?= e(tr('Zënia e dhomave')) ?></p><p class="stat__value"><?= e($occupancy) ?><span>%</span></p><div class="meter"><span style="width:<?= e($occupancyMeter) ?>%"></span></div><p class="stat__hint"><?= e($summary['occupied_nights']) ?> / <?= e($summary['room_nights']) ?> <?= e(tr('netë dhome')) ?></p></article>
+</section>
+
+<section class="panel report-chart">
+    <div class="section-heading"><div><p class="eyebrow"><?= e(tr('TË ARDHURAT')) ?></p><h2><?= e(tr('Të ardhurat sipas muajit')) ?></h2></div><span class="report-unit">EUR</span></div>
+    <?php if ($months === []): ?>
+        <p class="muted"><?= e(tr('Nuk ka pagesa të regjistruara në këtë periudhë.')) ?></p>
+    <?php else: ?>
+        <ul class="bar-list">
+            <?php foreach ($months as $month): ?>
+                <li><span class="bar-list__label"><?= e($month['month']) ?></span><span class="bar-list__bar"><span style="width:<?= e($maxRevenue > 0 ? max(2, round((float) $month['amount'] / $maxRevenue * 100)) : 0) ?>%"></span></span><span class="bar-list__value"><?= e(money($month['amount'])) ?></span></li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+</section>
+
+<div class="report-grid">
+    <section class="panel report-table-panel">
+        <div class="section-heading"><div><p class="eyebrow"><?= e(tr('REZERVIMET')) ?></p><h2><?= e(tr('Rezervimet sipas statusit')) ?></h2></div></div>
+        <?php if ($statuses === []): ?>
+            <p class="muted"><?= e(tr('Nuk ka rezervime në këtë periudhë.')) ?></p>
+        <?php else: ?>
+            <div class="table-wrap"><table class="responsive-table">
+                <thead><tr><th scope="col"><?= e(tr('Statusi')) ?></th><th scope="col"><?= e(tr('Numri')) ?></th></tr></thead>
+                <tbody><?php foreach ($statuses as $row): ?><tr><td data-label="<?= e(tr('Statusi')) ?>"><span class="status-badge status-badge--<?= e($row['status']) ?>"><?= e(tr($statusLabels[$row['status']] ?? $row['status'])) ?></span></td><td data-label="<?= e(tr('Numri')) ?>"><?= e($row['count']) ?></td></tr><?php endforeach; ?></tbody>
+            </table></div>
+        <?php endif; ?>
+    </section>
+
+    <section class="panel report-table-panel">
+        <div class="section-heading"><div><p class="eyebrow"><?= e(tr('ARKËTIMET')) ?></p><h2><?= e(tr('Pagesat sipas mënyrës')) ?></h2></div><span class="report-unit">EUR</span></div>
+        <?php if ($paymentMethods === []): ?>
+            <p class="muted"><?= e(tr('Nuk ka pagesa të regjistruara në këtë periudhë.')) ?></p>
+        <?php else: ?>
+            <div class="table-wrap"><table class="responsive-table">
+                <thead><tr><th scope="col"><?= e(tr('Mënyra e pagesës')) ?></th><th scope="col"><?= e(tr('Shuma')) ?></th><th scope="col"><?= e(tr('Numri i pagesave')) ?></th></tr></thead>
+                <tbody><?php foreach ($paymentMethods as $row): ?><tr><td data-label="<?= e(tr('Mënyra e pagesës')) ?>"><?= e(tr($paymentLabels[$row['method']] ?? $row['method'])) ?></td><td data-label="<?= e(tr('Shuma')) ?>"><?= e(money($row['amount'])) ?></td><td data-label="<?= e(tr('Numri i pagesave')) ?>"><?= e($row['count']) ?></td></tr><?php endforeach; ?></tbody>
+            </table></div>
+        <?php endif; ?>
+    </section>
+
+    <section class="panel report-table-panel report-table-panel--wide">
+        <div class="section-heading"><div><p class="eyebrow"><?= e(tr('SHËRBIMET')) ?></p><h2><?= e(tr('Shërbimet më të përdorura')) ?></h2><p class="muted"><?= e(tr('Sipas datës kur shërbimi u shtua në faturë.')) ?></p></div><span class="report-unit">EUR</span></div>
+        <?php if ($services === []): ?>
+            <p class="muted"><?= e(tr('Nuk ka shërbime të regjistruara në këtë periudhë.')) ?></p>
+        <?php else: ?>
+            <div class="table-wrap"><table class="responsive-table">
+                <thead><tr><th scope="col"><?= e(tr('Shërbimi')) ?></th><th scope="col"><?= e(tr('Sasia')) ?></th><th scope="col"><?= e(tr('Të ardhura')) ?></th><th scope="col"><?= e(tr('Rreshta fature')) ?></th></tr></thead>
+                <tbody><?php foreach ($services as $row): ?><tr><td data-label="<?= e(tr('Shërbimi')) ?>"><strong><?= e($row['name']) ?></strong></td><td data-label="<?= e(tr('Sasia')) ?>"><?= e($row['quantity']) ?></td><td data-label="<?= e(tr('Të ardhura')) ?>"><?= e(money($row['revenue'])) ?></td><td data-label="<?= e(tr('Rreshta fature')) ?>"><?= e($row['line_items']) ?></td></tr><?php endforeach; ?></tbody>
+            </table></div>
+        <?php endif; ?>
+    </section>
+</div>

@@ -77,6 +77,18 @@ vetëm pas check-out; vlerësimi shfaqet publikisht pas miratimit.
 
 Ndërrimi SQ/EN mbahet në sesion dhe cookie. Tekstet e futura nga mysafirët nuk përkthehen.
 
+### Raportet mujore
+
+Administratori ose roli i financave hap `/admin/reports`, zgjedh datat dhe shkarkon raportin PDF ose CSV të hapshëm në Excel. Eksporti CSV përdor UTF-8 me BOM, ndarës pikëpresje dhe presje dhjetore për t'u hapur mirë në Excel me konfigurime rajonale evropiane; nuk kërkon paketë të jashtme.
+
+- Të ardhurat dhe mënyrat e pagesës llogariten nga pagesat reale sipas `paid_at`.
+- Rezervimet sipas statusit grupohen sipas datës së mbërritjes (`check_in`).
+- Shërbimet grupohen sipas datës kur u shtuan në faturë (`reservation_service.added_at`) dhe përdorin sasinë/çmimin e ruajtur në atë rresht.
+- Zënia llogaritet si netët e rezervuara të konfirmuara, në hotel ose të përfunduara, pjesëtuar me netët e mundshme të inventarit aktual. Për periudhat historike kur numri i dhomave ka ndryshuar, përqindja përdor numrin aktual të dhomave.
+- Periudha e filtrit mund të jetë deri në 366 ditë. Raporti shfaq kohën e krijimit dhe valutën EUR.
+
+Raportet dhe eksportet kërkojnë lejen `reports.financial` (administrator ose financë). Nuk nevojitet migrim databaze për këtë funksionalitet.
+
 Për konfigurimin e përdoruesit të databazës me privilegje minimale, përshtat
 `database/create_app_user.sql` për serverin tënd dhe përdor atë llogari në `.env`.
 Mos përdor `root` në instalim të publikuar.
