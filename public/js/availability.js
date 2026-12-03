@@ -1,4 +1,6 @@
 const form = document.querySelector('[data-availability-form]');
+const english = document.documentElement.lang === 'en';
+const text = (albanian, translated) => english ? translated : albanian;
 
 if (form) {
     const results = document.querySelector('[data-results]');
@@ -31,20 +33,20 @@ if (form) {
         ].join('-');
 
         if (!values.check_in) {
-            errors.check_in = 'Zgjidhni datën e mbërritjes.';
+            errors.check_in = text('Zgjidhni datën e mbërritjes.', 'Choose your check-in date.');
         } else if (values.check_in < todayValue) {
-            errors.check_in = 'Data e mbërritjes nuk mund të jetë në të kaluarën.';
+            errors.check_in = text('Data e mbërritjes nuk mund të jetë në të kaluarën.', 'Check-in cannot be in the past.');
         }
 
         if (!values.check_out) {
-            errors.check_out = 'Zgjidhni datën e largimit.';
+            errors.check_out = text('Zgjidhni datën e largimit.', 'Choose your check-out date.');
         } else if (values.check_in && values.check_out <= values.check_in) {
-            errors.check_out = 'Data e largimit duhet të jetë pas datës së mbërritjes.';
+            errors.check_out = text('Data e largimit duhet të jetë pas datës së mbërritjes.', 'Check-out must be after check-in.');
         }
 
         const guests = Number(values.guests);
         if (!Number.isInteger(guests) || guests < 1 || guests > 6) {
-            errors.guests = 'Numri i mysafirëve duhet të jetë nga 1 deri në 6.';
+            errors.guests = text('Numri i mysafirëve duhet të jetë nga 1 deri në 6.', 'Guests must be between 1 and 6.');
         }
 
         return errors;
@@ -59,7 +61,7 @@ if (form) {
             waitlistPanel.querySelector('[data-waitlist-guests]')?.setAttribute('value', lastSearch.guests);
         }
         if (rooms.length === 0) {
-            setState('Nuk u gjetën dhoma për kriteret e zgjedhura.');
+            setState(text('Nuk u gjetën dhoma për kriteret e zgjedhura.', 'No rooms match the selected criteria.'));
             return;
         }
 
@@ -70,19 +72,27 @@ if (form) {
             card.className = 'room-card';
             card.classList.add(room.is_available ? 'room-card--available' : 'room-card--unavailable');
 
+            const image = document.createElement('img');
+            image.className = 'room-card__image';
+            image.src = room.image_url || '/images/room-placeholder.svg';
+            const roomTypeName = english && room.room_type_name_en ? room.room_type_name_en : room.room_type_name;
+            image.alt = roomTypeName;
+            image.width = 900;
+            image.height = 600;
+            image.loading = 'lazy';
+            image.decoding = 'async';
             const heading = document.createElement('h2');
-            heading.textContent = `Dhoma ${room.number}`;
+            heading.textContent = roomTypeName;
 
             const details = document.createElement('p');
-            details.textContent = `${room.room_type_name} · Kati ${room.floor} · Kapaciteti ${room.capacity}`;
+            details.textContent = `${text('Deri në', 'Up to')} ${room.capacity} ${room.capacity === 1 ? text('mysafir', 'guest') : text('mysafirë', 'guests')}`;
 
             const price = document.createElement('p');
             const firstNightRate = room.nightly_rates?.[0]?.rate || room.base_price;
-            const english = document.documentElement.lang === 'en';
-            price.textContent = `${firstNightRate} € / ${english ? 'night' : 'natë'}`;
+            price.textContent = `${firstNightRate} € / ${text('natë', 'night')}`;
 
             const total = document.createElement('p');
-            total.textContent = `${room.nights} ${english ? 'nights' : 'netë'} · ${english ? 'Total' : 'Gjithsej'} ${room.total_amount} €${room.discount_label ? ` · ${english ? 'Discount' : 'Zbritje'}: ${room.discount_label}` : ''}`;
+            total.textContent = `${room.nights} ${text('netë', 'nights')} · ${text('Gjithsej', 'Total')} ${room.total_amount} €${room.discount_label ? ` · ${text('Zbritje', 'Discount')}: ${room.discount_label}` : ''}`;
 
             const rateBreakdown = document.createElement('p');
             rateBreakdown.className = 'muted room-card__price-breakdown';
@@ -93,10 +103,12 @@ if (form) {
 
             const availability = document.createElement('p');
             availability.className = 'room-card__availability';
-            availability.textContent = room.availability_message;
+            availability.textContent = room.is_available
+                ? `${room.available_count} ${text('dhoma të disponueshme', 'rooms available')}`
+                : text('Nuk disponohet për këto data', 'Not available for these dates');
 
             const bookingQuery = new URLSearchParams({
-                room_id: String(room.id),
+                room_type_id: String(room.room_type_id),
                 check_in: form.elements.check_in.value,
                 check_out: form.elements.check_out.value,
                 guests: form.elements.guests.value,
@@ -105,10 +117,10 @@ if (form) {
                 const book = document.createElement('a');
                 book.className = 'button';
                 book.href = `/reservations/create?${bookingQuery}`;
-                book.textContent = 'Rezervo këtë dhomë';
-                card.append(heading, availability, details, price, rateBreakdown, total, book);
+                book.textContent = text('Rezervo këtë lloj dhome', 'Book this room type');
+                card.append(image, heading, availability, details, price, rateBreakdown, total, book);
             } else {
-                card.append(heading, availability, details, price, rateBreakdown, total);
+                card.append(image, heading, availability, details, price, rateBreakdown, total);
             }
             grid.append(card);
         });
@@ -120,8 +132,8 @@ if (form) {
         clearErrors();
         retryButton.hidden = true;
         searchButton.disabled = true;
-        searchButton.textContent = 'Duke kërkuar…';
-        setState('Duke kërkuar…');
+        searchButton.textContent = text('Duke kërkuar…', 'Searching…');
+        setState(text('Duke kërkuar…', 'Searching…'));
 
         try {
             const query = new URLSearchParams(values);
@@ -137,21 +149,21 @@ if (form) {
                         error.textContent = message;
                     }
                 });
-                setState('Kontrolloni fushat e shënuara.');
+                setState(text('Kontrolloni fushat e shënuara.', 'Check the highlighted fields.'));
                 return;
             }
 
             if (!response.ok || !Array.isArray(payload.data)) {
-                throw new Error('Kërkimi dështoi.');
+                throw new Error(text('Kërkimi dështoi.', 'Availability search failed.'));
             }
 
             renderRooms(payload.data);
         } catch {
-            setState('Kërkimi dështoi. Provo përsëri.');
+            setState(text('Kërkimi dështoi. Provo përsëri.', 'Search failed. Please try again.'));
             retryButton.hidden = false;
         } finally {
             searchButton.disabled = false;
-            searchButton.textContent = 'Kërko';
+            searchButton.textContent = text('Kërko', 'Search');
         }
     };
 
@@ -168,7 +180,7 @@ if (form) {
                     error.textContent = message;
                 }
             });
-            setState('Kontrolloni fushat e shënuara.');
+            setState(text('Kontrolloni fushat e shënuara.', 'Check the highlighted fields.'));
             retryButton.hidden = true;
             return;
         }

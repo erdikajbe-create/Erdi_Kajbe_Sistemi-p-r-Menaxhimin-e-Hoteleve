@@ -1612,6 +1612,8 @@ body { background: #f5f6f8; }
 .bluejay-room-card__body { padding: 1.1rem 1.2rem 1.2rem; }
 .bluejay-room-card__title { display: flex; align-items: baseline; justify-content: space-between; gap: .8rem; }
 .bluejay-room-card h3 { margin: 0; color: #1d2935; font: 500 1.25rem "Playfair Display", Georgia, serif; }
+.bluejay-room-card h3 a { color: inherit; text-decoration: none; }
+.bluejay-room-card h3 a:hover, .bluejay-room-card h3 a:focus-visible { text-decoration: underline; }
 .bluejay-room-card__title strong { color: #966d48; font: 600 1rem "Playfair Display", Georgia, serif; white-space: nowrap; }
 .bluejay-room-card__title small { font: 400 .7rem "DM Sans", sans-serif; }
 .bluejay-room-card__body > p { min-height: 2.75rem; margin: .55rem 0 .9rem; color: #76808a; font-size: .81rem; }
@@ -1683,6 +1685,61 @@ body { background: #f5f6f8; }
 .bluejay-footer p, .bluejay-footer a:not(.brand) { color: rgb(255 255 255 / 67%); font-size: .82rem; }
 .bluejay-footer a:not(.brand) { display: block; margin: .4rem 0; text-decoration: none; }
 .bluejay-footer > small { display: block; padding-top: 1rem; border-top: 1px solid rgb(255 255 255 / 12%); color: rgb(255 255 255 / 47%); }
+
+.public-room-heading { max-width: 48rem; margin: 0 auto 2rem; text-align: center; }
+.public-room-heading h1 { margin: .35rem 0 .75rem; font: 500 clamp(2rem, 5vw, 3.2rem)/1.12 "Playfair Display", Georgia, serif; }
+.public-room-heading > p:last-child { color: var(--color-muted); }
+.public-room-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1.25rem; }
+.public-room-card { display: flex; min-width: 0; flex-direction: column; overflow: hidden; border: 1px solid var(--color-border); border-radius: 1rem; background: var(--color-surface); box-shadow: var(--shadow-panel); }
+.public-room-card__image-link { display: block; aspect-ratio: 3 / 2; overflow: hidden; background: var(--color-cream); }
+.public-room-card__image-link img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .25s ease; }
+.public-room-card__image-link:hover img { transform: scale(1.035); }
+.public-room-card__body { display: flex; height: 100%; flex-direction: column; padding: 1.2rem; }
+.public-room-card__heading { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; }
+.public-room-card__heading h2 { margin: 0; font: 500 1.35rem/1.2 "Playfair Display", Georgia, serif; }
+.public-room-card__heading strong { flex: 0 0 auto; color: var(--color-brand-dark); }
+.public-room-card__heading small { color: var(--color-muted); font-size: .75rem; font-weight: 500; }
+.public-room-card__body > p:not(.public-room-card__meta) { color: var(--color-muted); }
+.public-room-card__meta { display: flex; justify-content: space-between; gap: .75rem; margin-top: auto; padding: .8rem 0; border-top: 1px solid var(--color-border); color: var(--color-muted); font-size: .85rem; }
+.public-room-card__body > .button { align-self: flex-start; }
+.public-room-detail { max-width: 72rem; margin: 0 auto; }
+.public-room-breadcrumb { display: flex; flex-wrap: wrap; gap: .55rem; margin: 0 0 1rem; color: var(--color-muted); font-size: .9rem; }
+.public-room-breadcrumb a { text-decoration: none; }
+.public-room-detail__hero { position: relative; min-height: clamp(24rem, 55vw, 38rem); overflow: hidden; border-radius: 1rem; background: var(--color-cream); box-shadow: var(--shadow-panel); }
+.public-room-detail__hero > img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.public-room-detail__overlay { position: absolute; inset: auto 0 0; padding: clamp(1.5rem, 6vw, 3rem); color: #fff; background: linear-gradient(transparent, rgb(15 31 34 / 82%)); }
+.public-room-detail__overlay h1 { margin: .25rem 0 .5rem; color: #fff; font: 500 clamp(2.1rem, 6vw, 3.8rem)/1.1 "Playfair Display", Georgia, serif; }
+.public-room-detail__overlay p { margin: .25rem 0 0; }
+.public-room-detail__content { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(17rem, .8fr); gap: 1.5rem; align-items: start; margin: 1.5rem 0; }
+.public-room-detail__description { padding: clamp(1rem, 3vw, 2rem); }
+.public-room-detail__description h2, .public-room-amenities h2 { margin: .25rem 0 .75rem; font: 500 1.8rem/1.2 "Playfair Display", Georgia, serif; }
+.public-room-detail__description > p:last-child { white-space: normal; }
+.public-room-facts h2 { margin-top: 0; font: 500 1.45rem "Playfair Display", Georgia, serif; }
+.public-room-facts > p:not(.muted) { display: flex; justify-content: space-between; gap: 1rem; padding: .65rem 0; border-bottom: 1px solid var(--color-border); }
+.public-room-facts > p strong { flex: 0 0 auto; }
+.public-room-facts > p span { text-align: right; }
+.public-room-facts .button { width: 100%; margin-top: .5rem; text-align: center; }
+.public-room-amenities { padding: 1.5rem; border: 1px solid var(--color-border); border-radius: 1rem; background: var(--color-surface); }
+.public-room-amenities ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .75rem; margin: 1.2rem 0 0; padding: 0; list-style: none; }
+.public-room-amenities li { display: flex; align-items: center; gap: .6rem; padding: .7rem .8rem; border-radius: .65rem; background: var(--color-background); }
+.public-room-amenities li > span { color: var(--color-brand); font-weight: 800; }
+.availability-room-type { margin: .75rem 0 0; color: var(--color-muted); }
+
+@media (max-width: 760px) {
+    .public-room-detail__content { grid-template-columns: 1fr; gap: .75rem; }
+    .public-room-detail__description { padding: .5rem 0; }
+    .public-room-detail__hero { min-height: clamp(22rem, 80vw, 32rem); }
+}
+
+@media (max-width: 560px) {
+    .public-room-heading { margin-bottom: 1.25rem; text-align: left; }
+    .public-room-card__body { padding: 1rem; }
+    .public-room-card__heading { flex-direction: column; gap: .45rem; }
+    .public-room-card__meta { flex-wrap: wrap; }
+    .public-room-detail__hero { min-height: 23rem; border-radius: .75rem; }
+    .public-room-detail__overlay { padding: 1.25rem; }
+    .public-room-amenities { padding: 1rem; }
+}
 
 /* Back office: dark navigation and a bright, quiet workspace */
 .staff-shell { display: grid; min-height: 100vh; grid-template-columns: 15.5rem minmax(0, 1fr); }

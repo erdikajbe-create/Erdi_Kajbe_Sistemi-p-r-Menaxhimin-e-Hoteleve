@@ -148,6 +148,27 @@ mund të shtojë dhoma të tjera te **Dhomat** (`/rooms`); numrat 109+, 209+,
   dhe hyrja kufizohet në 5 tentativa/IP/minutë.
 - CRUD për llojet e dhomave, pajisjet dhe dhomat, me kontrolle që parandalojnë
   fshirjen e të dhënave të lidhura me rezervime.
+- Faqet publike të llojeve të dhomave gjenden te `/room-types` dhe
+  `/room-types/{id}`. ID-ja e pandryshueshme e llojit përdoret si identifikues i
+  qëndrueshëm; ID-të që nuk ekzistojnë japin 404. Faqet shfaqin vetëm emrin,
+  përshkrimin, fotografinë, kapacitetin, pajisjet dhe çmimin bazë, pa statusin
+  operativ, numrin e dhomës ose të dhënat e rezervimeve.
+- Admini mund të shtojë ose ndryshojë këto të dhëna te `/admin/room-types`,
+  përfshirë emrin/përshkrimin dhe emrat e pajisjeve në shqip e anglisht.
+  Fotografia është opsionale; mungesa ose mosvlefshmëria e saj përdor
+  `public/images/room-placeholder.svg`. Butoni i disponueshmërisë çon te
+  `/availability?room_type_id={id}` dhe filtri ruhet gjatë kërkimit deri te
+  lidhja e rezervimit.
+- Migrimi `035_room_type_english_names.sql` shton emrat anglisht për llojet
+  dhe pajisjet. Nuk është ekzekutuar gjatë këtij zhvillimi. Për databazë
+  ekzistuese, pasi të shqyrtosh migrimet e papërfunduara, komanda është:
+
+  ```powershell
+  C:\xampp11\php\php.exe database\apply_updates.php
+  ```
+
+  Komanda aplikon të gjitha migrimet e papërfunduara, përfshirë `034` nëse
+  ende mungon; mos e ekzekuto pa backup dhe pa shqyrtuar listën e migrimeve.
 - Operacione dhomash te `/operations`: statuset e pastrimit, historiku dhe
   raportimet/caktimet e mirëmbajtjes. Ekzekuto `database/apply_updates.php`
   për migrimet `017_room_operations.sql` dhe `018_roles_audit_log.sql`; janë shtesë
