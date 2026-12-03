@@ -78,6 +78,8 @@ final class Locale
             'Para në dorë' => 'Cash', 'Kartë' => 'Card', 'Transfer bankar' => 'Bank transfer', 'Kupon dhuratë' => 'Gift voucher',
             'pagesa' => 'payments', '6 të parat' => 'top 6',
             'Afati opsional; nese lihet bosh caktohet sipas urgjences' => 'Optional deadline; when left blank it is set by priority',
+            'Gjuha e email-eve të rezervimit' => 'Reservation email language',
+            'Shqip' => 'Albanian',
         ];
         return $dictionary[$text] ?? $text;
     }

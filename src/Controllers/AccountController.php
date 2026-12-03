@@ -58,9 +58,12 @@ final readonly class AccountController
         $consent = isset($_POST['celebration_opt_in']);
         $messagingConsent = isset($_POST['messaging_consent']);
         $channel = Input::string($_POST, 'messaging_channel');
+        $emailLanguage = Input::string($_POST, 'email_language');
+        if ($emailLanguage === '') $emailLanguage = 'sq';
         $errors = [];
         if (mb_strlen($food) > 1000) $errors[] = 'Preferencat nuk mund të kalojnë 1000 karaktere.';
         if ($messagingConsent && !in_array($channel, ['sms', 'whatsapp'], true)) $errors[] = 'Zgjidhni SMS ose WhatsApp.';
+        if (!in_array($emailLanguage, ['sq', 'en'], true)) $errors[] = 'Zgjidhni gjuhën e email-eve.';
         foreach (['Ditëlindja' => $birthday, 'Përvjetori' => $anniversary] as $label => $date) {
             if ($date !== '' && !\HotelHub\Core\StayRules::isValidDate($date)) $errors[] = $label . ' nuk është datë e vlefshme.';
         }
@@ -75,6 +78,7 @@ final readonly class AccountController
             $consent,
             $messagingConsent,
             $messagingConsent ? $channel : null,
+            $emailLanguage,
         );
         Flash::add('success', 'Preferencat u ruajtën.');
         Response::redirect('/account');

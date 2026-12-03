@@ -13,9 +13,19 @@ final readonly class SmtpMailer
     {
     }
 
+    public function isConfigured(): bool
+    {
+        return trim((string) ($this->config['host'] ?? '')) !== ''
+            && trim((string) ($this->config['from'] ?? '')) !== ''
+            && (int) ($this->config['port'] ?? 0) > 0;
+    }
+
     public function send(string $to, string $subject, string $body): void
     {
         $to = trim($to);
+        if (!$this->isConfigured()) {
+            throw new RuntimeException('SMTP is not configured.');
+        }
         $from = trim($this->config['from']);
         if (filter_var($to, FILTER_VALIDATE_EMAIL) === false || filter_var($from, FILTER_VALIDATE_EMAIL) === false) {
             throw new RuntimeException('SMTP recipient or sender address is invalid.');
@@ -25,7 +35,7 @@ final readonly class SmtpMailer
         $context = stream_context_create(['ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
         $socket = @stream_socket_client($transport . $host . ':' . $this->config['port'], $errorCode, $errorMessage, 12, STREAM_CLIENT_CONNECT, $context);
         if (!is_resource($socket)) {
-            throw new RuntimeException('Could not connect to SMTP server: ' . $errorMessage, $errorCode);
+            throw new RuntimeException('Could not connect to SMTP server (code ' . (int) $errorCode . ').', (int) $errorCode);
         }
         stream_set_timeout($socket, 12);
         try {

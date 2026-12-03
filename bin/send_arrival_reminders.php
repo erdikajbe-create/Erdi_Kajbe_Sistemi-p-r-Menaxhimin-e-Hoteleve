@@ -15,10 +15,15 @@ if (PHP_SAPI !== 'cli') {
 require dirname(__DIR__) . '/vendor/autoload.php';
 $config = require dirname(__DIR__) . '/config/config.php';
 date_default_timezone_set($config['app']['timezone']);
+$mailer = new SmtpMailer($config['smtp']);
+if (!$mailer->isConfigured()) {
+    fwrite(STDERR, "SMTP nuk është konfiguruar. Plotëso SMTP_HOST dhe SMTP_FROM në .env.\n");
+    exit(2);
+}
 $pdo = Database::connect($config['database']);
 $service = new ArrivalReminderService(
     new ArrivalReminderRepository($pdo),
-    new SmtpMailer($config['smtp']),
+    $mailer,
     (string) ($_ENV['HOTEL_ADDRESS'] ?? 'Hotel Erdi'),
 );
 $result = $service->sendDue();

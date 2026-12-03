@@ -65,6 +65,31 @@ C:\xampp11\php\php.exe database\apply_updates.php
 Plotëso konfigurimin `SMTP_*` në `.env` për email-at e kërkesave, konfirmimeve dhe anulimeve.
 Nëse SMTP nuk është konfiguruar ose dërgimi dështon, rezervimi vazhdon të ruhet dhe gabimi regjistrohet në log.
 
+Email-et e rezervimit regjistrohen në `email_delivery_logs` me ngjarjen, adresën, gjuhën,
+statusin, kohën dhe gabimin. Çelësi unik për rezervim/ngjarje parandalon dërgimin e dytë;
+dërgesa e dështuar nuk riprovohet automatikisht. Mysafiri zgjedh shqip ose anglisht te
+**Llogaria ime → Preferencat**. Kujtesa e mbërritjes dërgohet një ditë para check-in-it;
+`arrival_reminders` ruan marrësin, statusin, kohën dhe gabimin. Njoftimet nisen pas
+ruajtjes së rezervimit, prandaj dështimi i SMTP-së nuk e anulon rezervimin. Kredencialet
+SMTP mbaji vetëm në `.env`; mos i publiko ose regjistro në log.
+
+Migrimi `031_email_notification_delivery.sql` shton regjistrat e email-eve, marrësin dhe
+gjuhën. Për ta aplikuar, komanda është:
+
+```powershell
+C:\xampp11\php\php.exe database\apply_updates.php
+```
+
+Komanda aplikon të gjitha migrimet e papërfunduara; shqyrtoji para ekzekutimit. Migrimi
+nuk është ekzekutuar gjatë këtij zhvillimi.
+
+Per kujtesat, krijo detyre te **Windows Task Scheduler → Create Task → Triggers → Daily**.
+Te **Actions → Start a program** vendos programin `C:\xampp11\php\php.exe`, argumentet
+`bin\send_arrival_reminders.php` dhe **Start in** `C:\xampp11\htdocs\HotelHub`.
+Rekomandohet një herë në ditë, p.sh. në 09:00. Provoje fillimisht me SMTP testues dhe
+adresa testuese. Komanda ndalet me kod gabimi kur SMTP mungon; mos e ekzekuto gjatë
+zhvillimit kundrejt serverit real të email-it.
+
 Për Stripe vendos `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` dhe valutën. Në Stripe Dashboard
 regjistro endpoint-in `https://domeni-yt/webhooks/stripe` për `checkout.session.completed`,
 `checkout.session.async_payment_succeeded` dhe `checkout.session.expired`. Vetëm webhook-u i

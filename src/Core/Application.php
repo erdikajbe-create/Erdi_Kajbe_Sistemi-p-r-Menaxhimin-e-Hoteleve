@@ -58,6 +58,7 @@ use HotelHub\Repositories\HotelMapRepository;
 use HotelHub\Repositories\AppointmentRepository;
 use HotelHub\Repositories\GiftVoucherRepository;
 use HotelHub\Repositories\MessageDeliveryRepository;
+use HotelHub\Repositories\EmailDeliveryRepository;
 use HotelHub\Repositories\SurveyRepository;
 use HotelHub\Services\AuthService;
 use HotelHub\Services\AvailabilityService;
@@ -385,7 +386,7 @@ final class Application
                 $this->stripeConfig, $this->get(StripePaymentRepository::class),
                 new ReservationNotificationService($this->get(ReservationRepository::class), new SmtpMailer($this->smtpConfig + [
                     'host' => '', 'port' => 587, 'username' => '', 'password' => '', 'encryption' => 'tls', 'from' => '', 'from_name' => 'Hotel Erdi',
-                ]), $this->get(GuestPreferenceRepository::class), new TwilioMessagingService($this->messagingConfig), $this->get(MessageDeliveryRepository::class), $this->get(SurveyRepository::class), (string) ($this->appConfig['url'] ?? '')),
+                ]), $this->get(GuestPreferenceRepository::class), new TwilioMessagingService($this->messagingConfig), $this->get(MessageDeliveryRepository::class), $this->get(SurveyRepository::class), (string) ($this->appConfig['url'] ?? ''), $this->get(EmailDeliveryRepository::class)),
             ),
             default => throw new \LogicException('Controller i panjohur: ' . $class),
         };
@@ -419,7 +420,7 @@ final class Application
             $this->get(GuestRepository::class), $this->get(ServiceRepository::class), null,
             new ReservationNotificationService($this->get(ReservationRepository::class), new SmtpMailer($this->smtpConfig + [
                 'host' => '', 'port' => 587, 'username' => '', 'password' => '', 'encryption' => 'tls', 'from' => '', 'from_name' => 'Hotel Erdi',
-            ]), $this->get(GuestPreferenceRepository::class), new TwilioMessagingService($this->messagingConfig), $this->get(MessageDeliveryRepository::class), $this->get(SurveyRepository::class), (string) ($this->appConfig['url'] ?? '')), $this->get(StripePaymentRepository::class), $this->get(RoomOperationsRepository::class),
+            ]), $this->get(GuestPreferenceRepository::class), new TwilioMessagingService($this->messagingConfig), $this->get(MessageDeliveryRepository::class), $this->get(SurveyRepository::class), (string) ($this->appConfig['url'] ?? ''), $this->get(EmailDeliveryRepository::class)), $this->get(StripePaymentRepository::class), $this->get(RoomOperationsRepository::class),
             $this->get(AuditLogRepository::class),
             $this->get(PromotionRepository::class),
             new WaitlistNotificationService($this->get(WaitlistRepository::class), new SmtpMailer($this->smtpConfig + [
