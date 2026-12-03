@@ -117,9 +117,10 @@ $canGuestReview = $isGuest && $status === ReservationStatus::CheckedOut && !$rev
         <table>
             <tbody>
                 <tr>
-                    <td><?= e($invoice['nights']) ?> <?= $invoice['nights'] === 1 ? 'natë' : 'netë' ?> × <?= e(money($invoice['price_per_night'])) ?></td>
+                    <td><?= e($invoice['nights']) ?> <?= $invoice['nights'] === 1 ? 'natë' : 'netë' ?><?= $invoice['nightly_rates'] === [] ? ' × ' . e(money($invoice['price_per_night'])) : ' · tarifa sipas datës' ?></td>
                     <td class="num"><?= e(money($invoice['subtotal_amount'])) ?></td>
                 </tr>
+                <?php foreach ($invoice['nightly_rates'] as $night): ?><tr><td><?= e(date_al($night['date'])) ?><?= $night['rule_name'] ? ' · ' . e($night['rule_name']) : '' ?></td><td class="num"><?= e(money($night['rate'])) ?></td></tr><?php endforeach; ?>
                 <?php if (\HotelHub\Core\Money::compare($invoice['discount_amount'], '0') > 0): ?><tr><td><?= $invoice['promotion_name'] !== null ? 'Ofertë speciale: ' . e($invoice['promotion_name']) : 'Zbritje për mysafir të kthyer (' . e($invoice['discount_percent']) . '%)' ?></td><td class="num">−<?= e(money($invoice['discount_amount'])) ?></td></tr><?php endif; ?>
                 <?php foreach ($invoice['services'] as $line): ?>
                     <tr>

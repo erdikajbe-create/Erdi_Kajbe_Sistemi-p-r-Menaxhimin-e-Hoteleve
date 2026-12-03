@@ -878,6 +878,15 @@ mark { padding: 0 .08em; border-radius: .15em; color: #173b35; background: #f5e7
 
 .stay-event-form { width: 100%; margin-top: .8rem; padding: 1rem; border: 1px solid var(--color-border); border-radius: .8rem; background: #fbfaf8; }
 .stay-event-panel { margin-top: 1rem; }
+.pricing-rule-list { display: grid; gap: 1rem; }
+.pricing-rule-card { border: 1px solid var(--color-border); border-radius: .8rem; padding: 1rem; background: #fff; }
+.pricing-rule-card__heading { display: flex; align-items: start; justify-content: space-between; gap: 1rem; }
+.pricing-rule-card__heading h3 { margin: 0; }
+.pricing-weekdays { display: flex; flex-wrap: wrap; gap: .5rem 1rem; border: 1px solid var(--color-border); border-radius: .6rem; padding: .8rem; }
+.pricing-weekdays legend { padding: 0 .35rem; color: var(--color-muted); }
+.pricing-rule-edit { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--color-border); }
+.pricing-night-lines { margin: .5rem 0 1rem; }
+.pricing-night-lines td, .pricing-night-lines th { padding: .35rem .5rem; }
 .stay-event-panel td { vertical-align: top; }
 .stay-quick-action { margin-left: auto; white-space: nowrap; }
 .stay-list__row { flex-wrap: wrap; }

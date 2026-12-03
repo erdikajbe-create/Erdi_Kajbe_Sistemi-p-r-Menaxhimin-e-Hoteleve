@@ -10,7 +10,7 @@ use HotelHub\Repositories\AvailabilityRepository;
 
 final readonly class AvailabilityService
 {
-    public function __construct(private AvailabilityRepository $availability)
+    public function __construct(private AvailabilityRepository $availability, private ?PricingService $pricing = null)
     {
     }
 
@@ -22,19 +22,39 @@ final readonly class AvailabilityService
     {
         $validated = self::validateCriteria($input);
 
-        return $this->availability->search(
+        $rows = $this->availability->search(
             $validated['check_in'],
             $validated['check_out'],
             (int) $validated['guests'],
         );
+        return $this->addPricing($rows, $validated['check_in'], $validated['check_out']);
     }
 
     public function roomsForDates(array $input): array
     {
         $validated = self::validateCriteria($input);
-        return $this->availability->roomsForDates(
+        $rows = $this->availability->roomsForDates(
             $validated['check_in'], $validated['check_out'], (int) $validated['guests'],
         );
+        return $this->addPricing($rows, $validated['check_in'], $validated['check_out']);
+    }
+
+    /** @param list<array<string, mixed>> $rows @return list<array<string, mixed>> */
+    private function addPricing(array $rows, string $checkIn, string $checkOut): array
+    {
+        if ($this->pricing === null) return $rows;
+        $quotes = [];
+        foreach ($rows as &$row) {
+            $key = (int) $row['room_type_id'] . '|' . (string) $row['base_price'];
+            $quote = $quotes[$key] ??= $this->pricing->quote((int) $row['room_type_id'], (string) $row['base_price'], $checkIn, $checkOut);
+            $row['total_amount'] = $quote['total'];
+            $row['subtotal_amount'] = $quote['subtotal'];
+            $row['discount_amount'] = $quote['discount'];
+            $row['discount_label'] = $quote['discount_label'];
+            $row['nightly_rates'] = $quote['nightly_rates'];
+        }
+        unset($row);
+        return $rows;
     }
 
     /**

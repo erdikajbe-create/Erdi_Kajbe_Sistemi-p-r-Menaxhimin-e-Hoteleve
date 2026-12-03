@@ -8,13 +8,14 @@ use HotelHub\Core\Money;
 use HotelHub\Core\StayRules;
 use HotelHub\Enums\PaymentMethod;
 use HotelHub\Repositories\ReservationRepository;
+use HotelHub\Repositories\PricingRuleRepository;
 
 /**
  * KF19: fatura e rezervimit — netët, shërbimet, pagesat dhe bilanci.
  */
 final readonly class InvoiceService
 {
-    public function __construct(private ReservationRepository $reservations)
+    public function __construct(private ReservationRepository $reservations, private ?PricingRuleRepository $pricingRules = null)
     {
     }
 
@@ -50,11 +51,18 @@ final readonly class InvoiceService
         $servicesTotal = Money::add(...array_column($services, 'line_total'));
         $paidTotal = Money::add(...array_column($payments, 'amount'));
         $grandTotal = Money::add($nightsTotal, $servicesTotal);
+        $nightlyRates = array_map(static fn (array $line): array => [
+            'date' => $line['stay_date'],
+            'base_rate' => Money::normalize((string) $line['base_rate']),
+            'rate' => Money::normalize((string) $line['applied_rate']),
+            'rule_name' => $line['rule_name_snapshot'],
+        ], $this->pricingRules?->nightlyRates($id) ?? []);
 
         return [
             'reservation_id' => $id,
             'code' => $reservation['code'],
             'nights' => $nights,
+            'nightly_rates' => $nightlyRates,
             'price_per_night' => $nights > 0 ? bcdiv((string) ($reservation['subtotal_amount'] ?? $nightsTotal), (string) $nights, 2) : $nightsTotal,
             'subtotal_amount' => Money::normalize((string) ($reservation['subtotal_amount'] ?? $nightsTotal)),
             'discount_percent' => Money::normalize((string) ($reservation['discount_percent'] ?? '0')),

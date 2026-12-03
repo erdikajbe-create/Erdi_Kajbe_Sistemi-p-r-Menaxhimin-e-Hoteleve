@@ -18,6 +18,7 @@ $staffLinks = match ($currentUser['role'] ?? '') {
         ['/admin/room-types', 'Llojet e dhomave', '◇'],
         ['/admin/services', 'Shërbimet', '✧'],
         ['/admin/promotions', 'Ofertat speciale', '％'],
+        ['/admin/pricing', 'Rregullat e çmimeve', '€'],
         ['/admin/vouchers', 'Kuponët dhuratë', '▧'],
         ['/admin/waitlist', 'Lista e pritjes', '…'],
         ['/requests', 'Kërkesat e mysafirëve', '✉'],

@@ -17,12 +17,15 @@
 <?php endif; ?>
 
 <?php if ($quote !== null): ?>
-    <section class="panel invoice-summary" aria-label="Përmbledhja e çmimit">
-        <h2>Çmimi për <?= e($quote['nights']) ?> netë</h2>
-        <p>Çmimi fillestar: <strong><?= e(money($quote['subtotal'])) ?></strong></p>
-        <?php if ($quote['promotion_name'] !== null): ?><p>Oferta <?= e($quote['promotion_name']) ?>: <strong>−<?= e(money($quote['discount'])) ?></strong></p>
-        <?php elseif ($quote['percent'] !== '0.00'): ?><p>Zbritje për mysafir të kthyer (<?= e($quote['percent']) ?>%): <strong>−<?= e(money($quote['discount'])) ?></strong></p><?php endif; ?>
-        <p>Totali: <strong><?= e(money($quote['total'])) ?></strong></p>
+    <section class="panel invoice-summary" aria-label="<?= e(tr('Përmbledhja e çmimit')) ?>">
+        <h2><?= e(tr('Përllogaritja e qëndrimit')) ?> · <?= e($quote['nights']) ?> <?= e(tr('netë')) ?></h2>
+        <div class="table-wrap"><table class="responsive-table pricing-night-lines"><thead><tr><th><?= e(tr('Data')) ?></th><th><?= e(tr('Çmimi bazë')) ?></th><th><?= e(tr('Çmimi për natë')) ?></th><th><?= e(tr('Rregulli')) ?></th></tr></thead><tbody>
+        <?php foreach ($quote['nightly_rates'] as $night): ?><tr><td><?= e(date_al($night['date'])) ?></td><td><?= e(money($night['base_rate'])) ?></td><td><?= e(money($night['rate'])) ?></td><td><?= e($night['rule_name'] ?? '—') ?></td></tr><?php endforeach; ?>
+        </tbody></table></div>
+        <p><?= e(tr('Nëntotali para zbritjes')) ?>: <strong><?= e(money($quote['subtotal'])) ?></strong></p>
+        <?php if ($quote['discount'] !== '0.00'): ?><p><?= e(tr($quote['discount_label'] ?? 'Zbritja')) ?>: <strong>−<?= e(money($quote['discount'])) ?></strong></p><?php endif; ?>
+        <p><?= e(tr('Totali për dhomën')) ?>: <strong><?= e(money($quote['total'])) ?></strong></p>
+        <p class="muted"><?= e(tr('Aplikohet vetëm një zbritje: oferta ose zbritja e mysafirit të kthyer, cilado që është më e madhe.')) ?></p>
     </section>
 <?php elseif ($returningGuest): ?>
     <p class="muted">Llogaria juaj përfiton 10% zbritje për qëndrime të përfunduara më parë.</p>

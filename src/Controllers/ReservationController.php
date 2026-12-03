@@ -322,25 +322,7 @@ final readonly class ReservationController
         $checkOut = is_string($values['check_out'] ?? null) ? $values['check_out'] : '';
         if ($room !== null && \HotelHub\Core\StayRules::isValidDate($checkIn)
             && \HotelHub\Core\StayRules::isValidDate($checkOut) && $checkOut > $checkIn) {
-            $nights = \HotelHub\Core\StayRules::nights($checkIn, $checkOut);
-            $subtotal = \HotelHub\Core\Money::mul((string) $room['base_price'], $nights);
-            $percent = $returningGuest ? '10.00' : '0.00';
-            $discount = bcdiv(bcmul($subtotal, $percent, 2), '100', 2);
-            $promotion = $this->promotions?->bestForStay((int) $room['room_type_id'], $checkIn, $checkOut, $subtotal);
-            $promotionName = null;
-            if ($promotion !== null && \HotelHub\Core\Money::compare($promotion['discount_amount'], $discount) > 0) {
-                $percent = $promotion['discount_percent'];
-                $discount = $promotion['discount_amount'];
-                $promotionName = $promotion['name'];
-            }
-            $quote = [
-                'subtotal' => $subtotal,
-                'discount' => $discount,
-                'total' => \HotelHub\Core\Money::sub($subtotal, $discount),
-                'percent' => $percent,
-                'promotion_name' => $promotionName,
-                'nights' => $nights,
-            ];
+            $quote = $this->reservations->quote((int) $room['room_type_id'], (string) $room['base_price'], $checkIn, $checkOut, $returningGuest);
         }
 
         if (!isset($values['adults']) && isset($values['guests'])) {

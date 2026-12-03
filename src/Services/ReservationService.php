@@ -28,6 +28,7 @@ use HotelHub\Repositories\StripePaymentRepository;
 use HotelHub\Repositories\PromotionRepository;
 use HotelHub\Repositories\GiftVoucherRepository;
 use HotelHub\Repositories\StayEventRepository;
+use HotelHub\Services\PricingService;
 use PDO;
 use PDOException;
 use Throwable;
@@ -63,6 +64,7 @@ final readonly class ReservationService
         private ?WaitlistNotificationService $waitlistNotifications = null,
         private ?GiftVoucherRepository $giftVouchers = null,
         private ?StayEventRepository $stayEvents = null,
+        private ?PricingService $pricing = null,
     ) {
         $this->clock = $clock ?? static fn (): DateTimeImmutable => new DateTimeImmutable();
     }
@@ -82,6 +84,38 @@ final readonly class ReservationService
     public function today(): string
     {
         return ($this->clock)()->format('Y-m-d');
+    }
+
+    /** @return array<string, mixed> */
+    public function quote(int $roomTypeId, string $baseRate, string $checkIn, string $checkOut, bool $returningGuest = false): array
+    {
+        if ($this->pricing !== null) return $this->pricing->quote($roomTypeId, $baseRate, $checkIn, $checkOut, $returningGuest);
+        $nights = StayRules::nights($checkIn, $checkOut);
+        $subtotal = Money::mul(Money::normalize($baseRate), $nights);
+        $rates = [];
+        $date = new DateTimeImmutable($checkIn);
+        for ($i = 0; $i < $nights; $i++) {
+            $rates[] = ['date' => $date->format('Y-m-d'), 'base_rate' => Money::normalize($baseRate), 'rate' => Money::normalize($baseRate), 'rule_id' => null, 'rule_name' => null, 'rule_mode' => null, 'rule_value' => null, 'rule_priority' => null];
+            $date = $date->modify('+1 day');
+        }
+        $discount = $returningGuest ? bcdiv(bcmul($subtotal, '10.00', 2), '100.00', 2) : '0.00';
+        $discountPercent = $returningGuest ? '10.00' : '0.00';
+        $label = $returningGuest ? 'Zbritje për mysafir të kthyer (10%)' : null;
+        $promotion = $this->promotions?->bestForStay($roomTypeId, $checkIn, $checkOut, $subtotal);
+        if ($promotion !== null && Money::compare($promotion['discount_amount'], $discount) > 0) {
+            $discount = $promotion['discount_amount'];
+            $discountPercent = $promotion['discount_percent'];
+            $label = $promotion['name'];
+        } else {
+            $promotion = null;
+        }
+        return [
+            'nights' => $nights, 'base_subtotal' => $subtotal, 'subtotal' => $subtotal,
+            'discount' => Money::normalize($discount), 'percent' => Money::normalize($discountPercent),
+            'discount_label' => $label, 'promotion_id' => $promotion['id'] ?? null,
+            'promotion_name' => $promotion['name'] ?? null, 'total' => Money::sub($subtotal, $discount),
+            'nightly_rates' => $rates,
+        ];
     }
 
     // ------------------------------------------------------------------ krijimi
@@ -124,24 +158,14 @@ final readonly class ReservationService
             }
 
             $guestId = $isStaff ? $this->resolveStaffGuest($data) : $this->resolveOwnGuest($user);
-            $nights = StayRules::nights($data['check_in'], $data['check_out']);
-
-            $subtotalAmount = Money::mul((string) $room['base_price'], $nights);
-            $discountPercent = !$isStaff && $this->guests->hasCompletedReservationForUser((int) $user['id'])
-                ? '10.00' : '0.00';
-            $discountAmount = bcdiv(bcmul($subtotalAmount, $discountPercent, 2), '100', 2);
-            $promotionId = null;
-            $promotionName = null;
-            $promotion = $this->promotions?->bestForStay(
-                (int) $room['room_type_id'], $data['check_in'], $data['check_out'], $subtotalAmount,
-            );
-            if ($promotion !== null && Money::compare($promotion['discount_amount'], $discountAmount) > 0) {
-                $discountAmount = $promotion['discount_amount'];
-                $discountPercent = $promotion['discount_percent'];
-                $promotionId = $promotion['id'];
-                $promotionName = $promotion['name'];
-            }
-            $totalAmount = Money::sub($subtotalAmount, $discountAmount);
+            $returningGuest = !$isStaff && $this->guests->hasCompletedReservationForUser((int) $user['id']);
+            $quote = $this->quote((int) $room['room_type_id'], (string) $room['base_price'], $data['check_in'], $data['check_out'], $returningGuest);
+            $subtotalAmount = $quote['subtotal'];
+            $discountPercent = $quote['percent'];
+            $discountAmount = $quote['discount'];
+            $promotionId = $quote['promotion_id'];
+            $promotionName = $quote['promotion_name'];
+            $totalAmount = $quote['total'];
 
             $reservationId = $this->insertWithUniqueCode([
                 'guest_id' => $guestId,
@@ -161,6 +185,7 @@ final readonly class ReservationService
                 'total_amount' => $totalAmount,     // RB05
                 'notes' => $data['notes'],
             ]);
+            $this->pricing?->saveReservationRates($reservationId, $quote['nightly_rates']);
             $this->auditLogs?->record((int) $user['id'], 'reservation.created', 'reservation', $reservationId, null, [
                 'guest_id' => $guestId,
                 'room_id' => $data['room_id'],
@@ -222,7 +247,9 @@ final readonly class ReservationService
                 );
             }
 
-            $nights = StayRules::nights($data['check_in'], $data['check_out']);
+            $pricingChanged = (int) $reservation['room_id'] !== $data['room_id']
+                || $reservation['check_in'] !== $data['check_in']
+                || $reservation['check_out'] !== $data['check_out'];
             $before = [
                 'room_id' => (int) $reservation['room_id'],
                 'check_in' => $reservation['check_in'],
@@ -230,12 +257,28 @@ final readonly class ReservationService
                 'adults' => (int) $reservation['adults'],
                 'children' => (int) $reservation['children'],
                 'total_amount' => (string) $reservation['total_amount'],
+                'promotion_id' => $reservation['promotion_id'] ?? null,
+                'promotion_name' => $reservation['promotion_name'] ?? null,
             ];
-            $totalAmount = Money::mul((string) $room['base_price'], $nights);
-            $subtotalAmount = $totalAmount;
-            $discountPercent = (string) ($reservation['discount_percent'] ?? '0.00');
-            $discountAmount = bcdiv(bcmul($subtotalAmount, $discountPercent, 2), '100', 2);
-            $totalAmount = Money::sub($subtotalAmount, $discountAmount);
+            if ($pricingChanged) {
+                $guestUserId = (int) ($reservation['guest_user_id'] ?? 0);
+                $returningGuest = $guestUserId > 0 && $this->guests->hasCompletedReservationForUser($guestUserId);
+                $quote = $this->quote((int) $room['room_type_id'], (string) $room['base_price'], $data['check_in'], $data['check_out'], $returningGuest);
+                $subtotalAmount = $quote['subtotal'];
+                $discountPercent = $quote['percent'];
+                $discountAmount = $quote['discount'];
+                $totalAmount = $quote['total'];
+                $promotionId = $quote['promotion_id'];
+                $promotionName = $quote['promotion_name'];
+            } else {
+                $quote = null;
+                $subtotalAmount = (string) ($reservation['subtotal_amount'] ?? $reservation['total_amount']);
+                $discountPercent = (string) ($reservation['discount_percent'] ?? '0.00');
+                $discountAmount = (string) ($reservation['discount_amount'] ?? '0.00');
+                $totalAmount = (string) $reservation['total_amount'];
+                $promotionId = $reservation['promotion_id'] ?? null;
+                $promotionName = $reservation['promotion_name'] ?? null;
+            }
             $this->reservations->update(
                 $id,
                 $data['room_id'],
@@ -248,7 +291,10 @@ final readonly class ReservationService
                 $discountAmount,
                 $totalAmount,
                 $data['notes'],
+                $promotionId,
+                $promotionName,
             );
+            if ($pricingChanged && $quote !== null) $this->pricing?->saveReservationRates($id, $quote['nightly_rates']);
             $this->auditLogs?->record((int) $user['id'], 'reservation.updated', 'reservation', $id, $before, [
                 'room_id' => $data['room_id'],
                 'check_in' => $data['check_in'],
@@ -259,6 +305,9 @@ final readonly class ReservationService
                 'total_amount' => $totalAmount,
                 'discount_percent' => $discountPercent,
                 'discount_amount' => $discountAmount,
+                'promotion_id' => $promotionId,
+                'promotion_name' => $promotionName,
+                'repriced' => $pricingChanged,
             ]);
         });
     }

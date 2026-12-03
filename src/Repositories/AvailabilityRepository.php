@@ -46,7 +46,7 @@ final readonly class AvailabilityRepository
     public function roomsForDates(string $checkIn, string $checkOut, int $guests): array
     {
         $statement = $this->pdo->prepare(
-            'SELECT r.id, r.number, r.floor, r.status AS room_status, rt.name AS room_type_name, rt.capacity, '
+            'SELECT r.id, r.number, r.floor, r.room_type_id, r.status AS room_status, rt.name AS room_type_name, rt.capacity, '
             . 'rt.base_price, DATEDIFF(:nights_out, :nights_in) AS nights, '
             . 'CAST(rt.base_price * DATEDIFF(:total_out, :total_in) AS DECIMAL(10,2)) AS total_amount, '
             . 'EXISTS (SELECT 1 FROM reservations res WHERE res.room_id = r.id AND res.status NOT IN (\'cancelled\', \'no_show\') '

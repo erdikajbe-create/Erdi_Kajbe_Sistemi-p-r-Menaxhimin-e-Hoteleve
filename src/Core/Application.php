@@ -25,6 +25,7 @@ use HotelHub\Controllers\ReportController;
 use HotelHub\Controllers\ReviewController;
 use HotelHub\Controllers\StripePaymentController;
 use HotelHub\Controllers\PromotionController;
+use HotelHub\Controllers\PricingRuleController;
 use HotelHub\Controllers\WaitlistController;
 use HotelHub\Controllers\GuestRequestController;
 use HotelHub\Controllers\GuestHistoryController;
@@ -58,6 +59,7 @@ use HotelHub\Repositories\HotelMapRepository;
 use HotelHub\Repositories\AppointmentRepository;
 use HotelHub\Repositories\GiftVoucherRepository;
 use HotelHub\Repositories\StayEventRepository;
+use HotelHub\Repositories\PricingRuleRepository;
 use HotelHub\Repositories\MessageDeliveryRepository;
 use HotelHub\Repositories\EmailDeliveryRepository;
 use HotelHub\Repositories\SurveyRepository;
@@ -75,6 +77,8 @@ use HotelHub\Services\WaitlistNotificationService;
 use HotelHub\Services\StaffTaskService;
 use HotelHub\Services\SmtpMailer;
 use HotelHub\Services\TwilioMessagingService;
+use HotelHub\Services\PricingRuleService;
+use HotelHub\Services\PricingService;
 use PDO;
 
 /**
@@ -221,6 +225,12 @@ final class Application
             ['POST', '/admin/promotions', 'create'],
             ['POST', '/admin/promotions/{id}/toggle', 'toggle'],
         ]);
+        $this->routes($router, PricingRuleController::class, [
+            ['GET', '/admin/pricing', 'index'],
+            ['POST', '/admin/pricing', 'create'],
+            ['POST', '/admin/pricing/{id}', 'update'],
+            ['POST', '/admin/pricing/{id}/toggle', 'toggle'],
+        ]);
         $this->routes($router, GiftVoucherController::class, [
             ['GET', '/admin/vouchers', 'index'], ['POST', '/admin/vouchers', 'create'],
         ]);
@@ -357,6 +367,10 @@ final class Application
             PromotionController::class => new PromotionController(
                 $this->get(PromotionRepository::class), $this->get(RoomTypeRepository::class),
             ),
+            PricingRuleController::class => new PricingRuleController(
+                new PricingRuleService($this->pdo(), $this->get(PricingRuleRepository::class), $this->get(RoomTypeRepository::class), $this->get(AuditLogRepository::class)),
+                $this->get(PricingRuleRepository::class), $this->get(RoomTypeRepository::class),
+            ),
             GiftVoucherController::class => new GiftVoucherController($this->get(GiftVoucherRepository::class)),
             SurveyController::class => new SurveyController($this->pdo(), $this->get(SurveyRepository::class), $this->get(ReviewRepository::class)),
             DashboardController::class => new DashboardController($this->get(DashboardRepository::class)),
@@ -403,7 +417,12 @@ final class Application
 
     private function availabilityService(): AvailabilityService
     {
-        return $this->availability ??= new AvailabilityService($this->get(AvailabilityRepository::class));
+        return $this->availability ??= new AvailabilityService($this->get(AvailabilityRepository::class), $this->pricingService());
+    }
+
+    private function pricingService(): PricingService
+    {
+        return new PricingService($this->get(PricingRuleRepository::class), $this->get(PromotionRepository::class));
     }
 
     private function roomManagementService(): RoomManagementService
@@ -429,12 +448,13 @@ final class Application
             ]), $this->get(AvailabilityRepository::class)),
             $this->get(GiftVoucherRepository::class),
             $this->get(StayEventRepository::class),
+            $this->pricingService(),
         );
     }
 
     private function invoiceService(): InvoiceService
     {
-        return $this->instances[InvoiceService::class] ??= new InvoiceService($this->get(ReservationRepository::class));
+        return $this->instances[InvoiceService::class] ??= new InvoiceService($this->get(ReservationRepository::class), $this->get(PricingRuleRepository::class));
     }
 
     /** @template T of object @param class-string<T> $repository @return T */

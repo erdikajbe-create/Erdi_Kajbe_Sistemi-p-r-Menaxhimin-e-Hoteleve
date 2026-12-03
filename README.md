@@ -241,3 +241,38 @@ Komanda aplikon çdo migrim të papërfunduar; kontrollo listën para ekzekutimi
 Migrimi `030_maintenance_sla.sql` shton afatet, shenimet teknike, shenimin nese defekti bllokon dhomen dhe metadhenat e historikut. Ne databaze ekzistuese ekzekuto nga rrenja e projektit `C:\xampp11\php\php.exe database\apply_updates.php`; ky skript ruan raportimet dhe historikun.
 
 Afatet fillestare jane: urgjente 2 ore, e larte 8 ore, normale 24 ore dhe e ulet 72 ore. Administratori mund ta ndryshoje afatin dhe caktimin. Vonesat llogariten ne momentin e hapjes se faqes, ndersa koha mesatare matet nga krijimi deri te zgjidhja. Stafi i mirembajtjes sheh dhe perditeson vetem raportimet qe i jane caktuar.
+
+### Rregullat sezonale të çmimeve
+
+Administratori hap `/admin/pricing` për krijim, ndryshim dhe aktivizim/çaktivizim të
+rregullave. Periudha e fillimit/mbarimit modelon sezonin; zgjidh ditët e javës dhe llojin
+e dhomës sipas nevojës. Rregulli mund të vendosë çmim fiks për natë ose të rrisë/ulë
+çmimin bazë me përqindje. Për çdo natë zbatohet vetëm rregulli përkatës me përparësinë
+më të lartë; në barazi përdoret rregulli me ID më të madh.
+
+Shembull: çmimi bazë është 100 EUR. Rregulli "Fundjavë" rrit të premten dhe të shtunën
+me 20% (120 EUR/natë), ndërsa rregulli "Sezoni i verës" vendos 150 EUR/natë për datat e
+sezonit. Nëse të dy përputhen, fiton ai me përparësi më të lartë. Tarifa llogaritet veçmas
+për çdo natë. Pas mbledhjes së netëve, zbritja aplikohet vetëm një herë: krahasohet oferta
+me zbritjen 10% të mysafirit të kthyer dhe përdoret vetëm shuma më e madhe.
+
+Faqja e disponueshmërisë dhe formulari i rezervimit përdorin të njëjtin llogaritës; para
+dërgimit të kërkesës shfaqet data, çmimi bazë, tarifa e aplikuar dhe totali. Rezervimi ruan
+tarifat për natë, kopjen e emrit/vlerës/sezonit të rregullit, zbritjen dhe totalin. Ndryshimi
+i rregullave nuk prek rezervimet ekzistuese. Nëse stafi ndryshon dhomën ose datat e një
+rezervimi ende të hapur, çmimi rillogaritet sipas rregullave aktuale; ndryshimet e tjera
+ruajnë çmimin e regjistruar.
+
+Migrimi `033_pricing_rules_and_reservation_rates.sql` krijon rregullat dhe kopjet e
+tarifave për natë, pa ndryshuar rezervimet ekzistuese. Për ta aplikuar në databazën
+ekzistuese, komanda është:
+
+```powershell
+C:\xampp11\php\php.exe database\apply_updates.php
+```
+
+Komanda aplikon të gjitha migrimet e papërfunduara; shqyrtoji para ekzekutimit. Kontrolli
+manual: krijo dy rregulla që përputhen në disa data me përparësi të ndryshme, kërko dhomë,
+krahaso ndarjen e netëve, krijo rezervim testues, ndrysho/çaktivizo rregullat dhe verifiko
+që fatura ekzistuese ruan tarifat e ruajtura. Gjithashtu provo një ofertë dhe zbritjen e
+mysafirit të kthyer për të parë që aplikohet vetëm zbritja më e madhe.

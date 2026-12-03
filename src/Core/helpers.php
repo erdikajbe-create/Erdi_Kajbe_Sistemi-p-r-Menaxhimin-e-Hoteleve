@@ -75,7 +75,7 @@ if (!function_exists('field_error')) {
         $messages = is_array($errors[$field]) ? $errors[$field] : [$errors[$field]];
         $html = '';
         foreach ($messages as $message) {
-            $html .= '<small class="field-error" role="alert">' . e($message) . '</small>';
+            $html .= '<small class="field-error" role="alert">' . e(tr($message)) . '</small>';
         }
 
         return $html;

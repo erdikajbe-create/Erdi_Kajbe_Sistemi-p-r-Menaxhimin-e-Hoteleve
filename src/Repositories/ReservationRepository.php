@@ -101,13 +101,13 @@ final readonly class ReservationRepository
         $statement->execute(['status' => $status, 'reason' => $cancellationReason, 'id' => $id]);
     }
 
-    public function update(int $id, int $roomId, string $checkIn, string $checkOut, int $adults, int $children, string $subtotalAmount, string $discountPercent, string $discountAmount, string $totalAmount, ?string $notes): void
+    public function update(int $id, int $roomId, string $checkIn, string $checkOut, int $adults, int $children, string $subtotalAmount, string $discountPercent, string $discountAmount, string $totalAmount, ?string $notes, ?int $promotionId = null, ?string $promotionName = null): void
     {
         $statement = $this->pdo->prepare(
             'UPDATE reservations SET room_id = :room_id, check_in = :check_in, check_out = :check_out, '
             . 'adults = :adults, children = :children, subtotal_amount = :subtotal_amount, '
             . 'discount_percent = :discount_percent, discount_amount = :discount_amount, '
-            . 'total_amount = :total_amount, notes = :notes WHERE id = :id',
+            . 'total_amount = :total_amount, promotion_id = :promotion_id, promotion_name = :promotion_name, notes = :notes WHERE id = :id',
         );
         $statement->execute([
             'room_id' => $roomId,
@@ -120,6 +120,8 @@ final readonly class ReservationRepository
             'discount_amount' => $discountAmount,
             'total_amount' => $totalAmount,
             'notes' => $notes,
+            'promotion_id' => $promotionId,
+            'promotion_name' => $promotionName,
             'id' => $id,
         ]);
     }

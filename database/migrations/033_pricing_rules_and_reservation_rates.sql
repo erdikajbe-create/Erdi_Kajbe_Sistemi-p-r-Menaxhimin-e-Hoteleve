@@ -1,0 +1,43 @@
+CREATE TABLE IF NOT EXISTS pricing_rules (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name VARCHAR(120) NOT NULL,
+    room_type_id INT UNSIGNED NULL,
+    starts_on DATE NOT NULL,
+    ends_on DATE NOT NULL,
+    weekdays_mask TINYINT UNSIGNED NOT NULL DEFAULT 127 COMMENT 'bit 0=Mon ... bit 6=Sun',
+    pricing_mode ENUM('fixed','increase_percent','decrease_percent') NOT NULL,
+    price_value DECIMAL(10,2) NOT NULL,
+    priority SMALLINT UNSIGNED NOT NULL DEFAULT 100,
+    active TINYINT(1) NOT NULL DEFAULT 1,
+    created_by INT UNSIGNED NULL,
+    updated_by INT UNSIGNED NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_pricing_rule_match (active, room_type_id, starts_on, ends_on, priority),
+    CONSTRAINT fk_pricing_rule_room_type FOREIGN KEY (room_type_id) REFERENCES room_types (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_pricing_rule_creator FOREIGN KEY (created_by) REFERENCES users (id) ON DELETE SET NULL,
+    CONSTRAINT fk_pricing_rule_updater FOREIGN KEY (updated_by) REFERENCES users (id) ON DELETE SET NULL,
+    CONSTRAINT chk_pricing_rule_dates CHECK (ends_on >= starts_on),
+    CONSTRAINT chk_pricing_rule_weekdays CHECK (weekdays_mask BETWEEN 1 AND 127),
+    CONSTRAINT chk_pricing_rule_value CHECK (price_value >= 0),
+    CONSTRAINT chk_pricing_rule_percent CHECK (pricing_mode = 'fixed' OR price_value <= 500)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS reservation_nightly_prices (
+    reservation_id INT UNSIGNED NOT NULL,
+    stay_date DATE NOT NULL,
+    base_rate DECIMAL(10,2) NOT NULL,
+    applied_rate DECIMAL(10,2) NOT NULL,
+    pricing_rule_id INT UNSIGNED NULL,
+    rule_name_snapshot VARCHAR(120) NULL,
+    rule_mode_snapshot ENUM('fixed','increase_percent','decrease_percent') NULL,
+    rule_value_snapshot DECIMAL(10,2) NULL,
+    rule_priority_snapshot SMALLINT UNSIGNED NULL,
+    recorded_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (reservation_id, stay_date),
+    KEY idx_reservation_nightly_rule (pricing_rule_id),
+    CONSTRAINT fk_nightly_price_reservation FOREIGN KEY (reservation_id) REFERENCES reservations (id) ON DELETE CASCADE,
+    CONSTRAINT fk_nightly_price_rule FOREIGN KEY (pricing_rule_id) REFERENCES pricing_rules (id) ON DELETE SET NULL,
+    CONSTRAINT chk_nightly_rate_nonnegative CHECK (base_rate >= 0 AND applied_rate >= 0)
+) ENGINE=InnoDB;

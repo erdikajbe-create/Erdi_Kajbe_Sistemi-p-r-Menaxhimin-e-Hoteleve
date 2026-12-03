@@ -77,10 +77,19 @@ if (form) {
             details.textContent = `${room.room_type_name} · Kati ${room.floor} · Kapaciteti ${room.capacity}`;
 
             const price = document.createElement('p');
-            price.textContent = `${room.base_price} € / natë`;
+            const firstNightRate = room.nightly_rates?.[0]?.rate || room.base_price;
+            const english = document.documentElement.lang === 'en';
+            price.textContent = `${firstNightRate} € / ${english ? 'night' : 'natë'}`;
 
             const total = document.createElement('p');
-            total.textContent = `${room.nights} netë · Gjithsej ${room.total_amount} €`;
+            total.textContent = `${room.nights} ${english ? 'nights' : 'netë'} · ${english ? 'Total' : 'Gjithsej'} ${room.total_amount} €${room.discount_label ? ` · ${english ? 'Discount' : 'Zbritje'}: ${room.discount_label}` : ''}`;
+
+            const rateBreakdown = document.createElement('p');
+            rateBreakdown.className = 'muted room-card__price-breakdown';
+            rateBreakdown.textContent = (room.nightly_rates || []).map((night) => {
+                const rule = night.rule_name ? ` · ${night.rule_name}` : '';
+                return `${night.date}: ${night.rate} €${rule}`;
+            }).join(' | ');
 
             const availability = document.createElement('p');
             availability.className = 'room-card__availability';
@@ -97,9 +106,9 @@ if (form) {
                 book.className = 'button';
                 book.href = `/reservations/create?${bookingQuery}`;
                 book.textContent = 'Rezervo këtë dhomë';
-                card.append(heading, availability, details, price, total, book);
+                card.append(heading, availability, details, price, rateBreakdown, total, book);
             } else {
-                card.append(heading, availability, details, price, total);
+                card.append(heading, availability, details, price, rateBreakdown, total);
             }
             grid.append(card);
         });
