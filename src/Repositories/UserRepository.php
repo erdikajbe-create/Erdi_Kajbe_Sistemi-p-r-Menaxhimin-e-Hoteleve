@@ -43,9 +43,18 @@ final readonly class UserRepository
     {
         $statement = $this->pdo->query(
             "SELECT id, name, email, role, phone, created_at FROM users "
-            . "WHERE role IN ('admin', 'receptionist') ORDER BY role, name",
+            . "WHERE role IN ('admin', 'receptionist', 'housekeeping', 'maintenance', 'finance') "
+            . 'ORDER BY role, name',
         );
 
         return $statement->fetchAll();
+    }
+
+    public function listOperationalStaff(): array
+    {
+        return $this->pdo->query(
+            "SELECT id, name, role FROM users "
+            . "WHERE role IN ('admin', 'receptionist', 'housekeeping', 'maintenance') ORDER BY role, name",
+        )->fetchAll();
     }
 }

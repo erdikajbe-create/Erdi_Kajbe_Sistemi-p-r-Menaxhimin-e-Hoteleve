@@ -9,7 +9,9 @@ use HotelHub\Enums\RoomStatus;
 use HotelHub\Exceptions\AppException;
 use HotelHub\Exceptions\ValidationException;
 use HotelHub\Repositories\RoomRepository;
+use HotelHub\Repositories\RoomOperationsRepository;
 use HotelHub\Repositories\RoomTypeRepository;
+use HotelHub\Repositories\AuditLogRepository;
 use PDO;
 use PDOException;
 
@@ -18,7 +20,9 @@ final readonly class RoomManagementService
     public function __construct(
         private PDO $pdo,
         private RoomRepository $rooms,
+        private RoomOperationsRepository $operations,
         private RoomTypeRepository $types,
+        private ?AuditLogRepository $auditLogs = null,
     ) {
     }
 
@@ -141,9 +145,8 @@ final readonly class RoomManagementService
      * check-in/check-out (RB08), që statusi i dhomës të mos dalë nga sinkronizimi
      * me rezervimet.
      */
-    public function changeRoomStatus(int $id, string $status): void
+    public function changeRoomStatus(int $id, string $status, int $actorId): void
     {
-        $room = $this->requireRoom($id);
         $target = RoomStatus::tryFrom($status);
         if ($target === null) {
             throw new ValidationException(['status' => 'Zgjidhni një status të vlefshëm.']);
@@ -151,11 +154,55 @@ final readonly class RoomManagementService
         if ($target === RoomStatus::Occupied) {
             throw new ValidationException(['status' => 'Statusi "E zënë" vendoset automatikisht gjatë check-in.']);
         }
-        if ($room['status'] === RoomStatus::Occupied->value || $this->rooms->hasActiveStay($id)) {
-            throw new ValidationException(['status' => 'Dhoma ka mysafir brenda; statusi ndryshon me check-out.']);
-        }
+        $this->pdo->beginTransaction();
+        try {
+            $room = $this->operations->lockRoom($id);
+            if ($room === null) {
+                throw new AppException('Dhoma nuk u gjet.', 404);
+            }
+            if ($room['status'] === RoomStatus::Occupied->value || $this->rooms->hasActiveStay($id)) {
+                throw new ValidationException(['status' => 'Dhoma ka mysafir brenda; statusi ndryshon me check-out.']);
+            }
+            if ($target === RoomStatus::Available) {
+                if ($room['housekeeping_status'] !== 'ready') {
+                    throw new ValidationException(['status' => 'Përfundoni pastrimin para se dhoma të shënohet e lirë.']);
+                }
+                if ($this->operations->hasActiveMaintenance($id)) {
+                    throw new ValidationException(['status' => 'Zgjidhni raportimet aktive të mirëmbajtjes para hapjes së dhomës.']);
+                }
+            }
+            if ($target !== RoomStatus::Maintenance && $this->operations->hasActiveMaintenance($id)) {
+                throw new ValidationException(['status' => 'Zgjidhni raportimet aktive të mirëmbajtjes para ndryshimit të statusit.']);
+            }
+            $previousRoomStatus = (string) $room['status'];
+            $previousHousekeepingStatus = (string) $room['housekeeping_status'];
+            if ($target === RoomStatus::Cleaning && $room['housekeeping_status'] !== 'needs_cleaning') {
+                $this->operations->updateHousekeepingStatus($id, 'needs_cleaning');
+                $this->operations->recordHousekeepingChange(
+                    $id,
+                    (string) $room['number'],
+                    (string) $room['housekeeping_status'],
+                    'needs_cleaning',
+                    $actorId,
+                    'Statusi i dhomës u vendos në pastrim',
+                );
+            }
 
-        $this->rooms->updateStatus($id, $target->value);
+            $this->rooms->updateStatus($id, $target->value);
+            if ($previousRoomStatus !== $target->value || $previousHousekeepingStatus !== ($target === RoomStatus::Cleaning ? 'needs_cleaning' : $previousHousekeepingStatus)) {
+                $this->auditLogs?->record($actorId, 'room.status_changed', 'room', $id, [
+                    'status' => $previousRoomStatus,
+                    'housekeeping_status' => $previousHousekeepingStatus,
+                ], [
+                    'status' => $target->value,
+                    'housekeeping_status' => $target === RoomStatus::Cleaning ? 'needs_cleaning' : $previousHousekeepingStatus,
+                ]);
+            }
+            $this->pdo->commit();
+        } catch (\Throwable $exception) {
+            $this->rollback();
+            throw $exception;
+        }
     }
 
     public function createAmenity(array $input): void

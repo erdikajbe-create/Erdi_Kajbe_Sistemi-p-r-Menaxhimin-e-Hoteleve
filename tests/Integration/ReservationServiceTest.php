@@ -175,8 +175,11 @@ final class ReservationServiceTest extends DatabaseTestCase
         $onArrival->checkOut($id, self::STAFF);
         self::assertSame('checked_out', self::value('SELECT status FROM reservations WHERE id = ?', [$id]));
         self::assertSame('cleaning', self::value('SELECT status FROM rooms WHERE id = 9'));
+        self::assertSame('needs_cleaning', self::value('SELECT status FROM room_housekeeping WHERE room_id = 9'));
+        self::assertSame(1, (int) self::value('SELECT COUNT(*) FROM housekeeping_history WHERE room_id = 9 AND reason = ?', ['Check-out']));
 
         self::$pdo->exec("UPDATE rooms SET status = 'available' WHERE id = 9");
+        self::$pdo->exec("UPDATE room_housekeeping SET status = 'ready' WHERE room_id = 9");
     }
 
     public function testGuestCannotPerformStaffActions(): void

@@ -93,9 +93,9 @@ final readonly class RoomApiController
 
     public function updateStatus(string $id): void
     {
-        Auth::requireRole('admin', 'receptionist');
+        $user = Auth::requireRole('admin', 'receptionist');
         Csrf::verifyRequest();
-        $this->management->changeRoomStatus((int) $id, Input::string(Request::input(), 'status'));
+        $this->management->changeRoomStatus((int) $id, Input::string(Request::input(), 'status'), (int) $user['id']);
         Response::json(['success' => true, 'data' => $this->rooms->find((int) $id)]);
     }
 }

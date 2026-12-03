@@ -10,7 +10,7 @@
     <h1>Menaxhimi i stafit</h1>
 </section>
 <section class="panel">
-    <h2>Krijo llogari recepsionisti</h2>
+    <h2>Krijo llogari stafi</h2>
     <form method="post" action="/admin/staff" class="form-grid">
         <input type="hidden" name="_csrf" value="<?= e(\HotelHub\Core\Csrf::token()) ?>">
         <div>
@@ -24,6 +24,16 @@
             <?php if (isset($errors['email'])): ?><small class="field-error"><?= e($errors['email']) ?></small><?php endif; ?>
         </div>
         <div>
+            <label for="role">Roli</label>
+            <select id="role" name="role" required>
+                <option value="">Zgjidh rolin</option>
+                <?php foreach ($roles as $role): ?>
+                    <option value="<?= e($role->value) ?>" <?= ($old['role'] ?? '') === $role->value ? 'selected' : '' ?>><?= e($role->label()) ?></option>
+                <?php endforeach; ?>
+            </select>
+            <?php if (isset($errors['role'])): ?><small class="field-error"><?= e($errors['role']) ?></small><?php endif; ?>
+        </div>
+        <div>
             <label for="password">Fjalëkalimi (të paktën 8 karaktere)</label>
             <input id="password" name="password" type="password" minlength="8" required autocomplete="new-password">
             <?php if (isset($errors['password'])): ?><small class="field-error"><?= e($errors['password']) ?></small><?php endif; ?>
@@ -35,7 +45,7 @@
                 <small class="field-error"><?= e($errors['password_confirmation']) ?></small>
             <?php endif; ?>
         </div>
-        <button class="button" type="submit">Krijo recepsionistin</button>
+        <button class="button" type="submit">Krijo llogarinë</button>
     </form>
 </section>
 <section class="panel">
@@ -48,7 +58,7 @@
                 <tr>
                     <td><?= e($member['name']) ?></td>
                     <td><?= e($member['email']) ?></td>
-                    <td><?= e($member['role'] === 'admin' ? 'Administrator' : 'Recepsionist') ?></td>
+                    <td><?= e(\HotelHub\Enums\UserRole::from($member['role'])->label()) ?></td>
                 </tr>
             <?php endforeach; ?>
             </tbody>

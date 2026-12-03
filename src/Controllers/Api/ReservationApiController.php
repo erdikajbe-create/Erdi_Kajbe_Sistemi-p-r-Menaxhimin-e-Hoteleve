@@ -26,9 +26,18 @@ final readonly class ReservationApiController
     {
         $user = Auth::requireLogin();
         $rows = $this->reservations->listFor(Request::query(), $user);
-        Response::json(['success' => true, 'data' => array_map(static fn (array $row): array => self::present($row) + [
-            'guest_name' => trim($row['first_name'] . ' ' . $row['last_name']),
-        ], $rows)]);
+        $includePrivate = $user['role'] !== 'finance';
+        Response::json(['success' => true, 'data' => array_map(
+            static function (array $row) use ($includePrivate): array {
+                $data = self::present($row, $includePrivate);
+                if ($includePrivate) {
+                    $data['guest_name'] = trim($row['first_name'] . ' ' . $row['last_name']);
+                }
+
+                return $data;
+            },
+            $rows,
+        )]);
     }
 
     public function store(): void
@@ -44,7 +53,7 @@ final readonly class ReservationApiController
     {
         $user = Auth::requireLogin();
         $reservation = $this->reservations->findVisible((int) $id, $user);
-        Response::json(['success' => true, 'data' => self::present($reservation)]);
+        Response::json(['success' => true, 'data' => self::present($reservation, $user['role'] !== 'finance')]);
     }
 
     public function confirm(string $id): void
@@ -93,7 +102,7 @@ final readonly class ReservationApiController
         Csrf::verifyRequest();
         $operation($user);
         $reservation = $this->reservations->findVisible((int) $id, $user);
-        $data = self::present($reservation);
+        $data = self::present($reservation, $user['role'] !== 'finance');
         if ($withInvoice) {
             $data['invoice'] = $this->invoices->forReservation($reservation);
         }
@@ -105,9 +114,9 @@ final readonly class ReservationApiController
      * @param array<string, mixed> $row
      * @return array<string, mixed>
      */
-    private static function present(array $row): array
+    private static function present(array $row, bool $includePrivate = true): array
     {
-        return [
+        $data = [
             'id' => (int) $row['id'],
             'code' => $row['code'],
             'status' => $row['status'],
@@ -116,13 +125,6 @@ final readonly class ReservationApiController
             'adults' => (int) $row['adults'],
             'children' => (int) $row['children'],
             'total_amount' => $row['total_amount'],
-            'notes' => $row['notes'],
-            'guest' => [
-                'id' => (int) $row['guest_id'],
-                'name' => trim($row['first_name'] . ' ' . $row['last_name']),
-                'email' => $row['guest_email'],
-                'phone' => $row['guest_phone'],
-            ],
             'room' => [
                 'id' => (int) $row['room_id'],
                 'number' => $row['room_number'],
@@ -130,5 +132,16 @@ final readonly class ReservationApiController
             ],
             'created_at' => $row['created_at'],
         ];
+        if ($includePrivate) {
+            $data['notes'] = $row['notes'];
+            $data['guest'] = [
+                'id' => (int) $row['guest_id'],
+                'name' => trim($row['first_name'] . ' ' . $row['last_name']),
+                'email' => $row['guest_email'],
+                'phone' => $row['guest_phone'],
+            ];
+        }
+
+        return $data;
     }
 }

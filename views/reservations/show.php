@@ -9,14 +9,14 @@ $balance = $invoice['balance'];
 $balanceIsZero = \HotelHub\Core\Money::compare($balance, '0') === 0;
 $canCancel = $status->canTransitionTo(ReservationStatus::Cancelled) && ($isStaff || $guestCanCancel);
 $canAddCharges = $isStaff && in_array($status, [ReservationStatus::Confirmed, ReservationStatus::CheckedIn], true);
-$canPay = $isStaff && $status->isOpen() && \HotelHub\Core\Money::compare($balance, '0') > 0;
-$canGuestReview = !$isStaff && $status === ReservationStatus::CheckedOut && !$reviewExists;
+$canPay = $canPay && $status->isOpen() && \HotelHub\Core\Money::compare($balance, '0') > 0;
+$canGuestReview = $isGuest && $status === ReservationStatus::CheckedOut && !$reviewExists;
 ?>
 <section class="page-heading page-heading--split">
     <div>
         <p class="eyebrow">Rezervimi</p>
         <h1 class="reservation-code"><?= e($reservation['code']) ?> <?= reservation_badge($reservation['status']) ?></h1>
-        <p class="muted">Krijuar më <?= e(date_al($reservation['created_at'], true)) ?><?= $reservation['created_by_name'] ? ' nga ' . e($reservation['created_by_name']) : '' ?></p>
+        <p class="muted">Krijuar më <?= e(date_al($reservation['created_at'], true)) ?><?= $isStaff && $reservation['created_by_name'] ? ' nga ' . e($reservation['created_by_name']) : '' ?></p>
     </div>
     <a class="link-button" href="/reservations">← Të gjitha rezervimet</a>
 </section>
@@ -30,7 +30,7 @@ $canGuestReview = !$isStaff && $status === ReservationStatus::CheckedOut && !$re
         <h2>Qëndrimi</h2>
         <dl class="detail-list">
             <dt>Mysafiri</dt>
-            <dd><?= e($reservation['first_name'] . ' ' . $reservation['last_name']) ?>
+            <dd><?= e($isFinance ? 'Mysafir' : $reservation['first_name'] . ' ' . $reservation['last_name']) ?>
                 <?php if ($isStaff): ?>
                     <span class="muted"><?= e(implode(' · ', array_filter([$reservation['guest_phone'], $reservation['guest_email'], $reservation['document_number']]))) ?></span>
                 <?php endif; ?>
@@ -88,7 +88,7 @@ $canGuestReview = !$isStaff && $status === ReservationStatus::CheckedOut && !$re
                     <?= csrf_field() ?>
                     <button class="button button--danger" type="submit">Anulo rezervimin</button>
                 </form>
-            <?php elseif (!$isStaff && $status->canTransitionTo(ReservationStatus::Cancelled)): ?>
+            <?php elseif ($isGuest && $status->canTransitionTo(ReservationStatus::Cancelled)): ?>
                 <p class="muted">Anulimi online mbyllet 24 orë para mbërritjes. Për ndryshime kontaktoni recepsionin.</p>
             <?php endif; ?>
         </div>
@@ -132,7 +132,7 @@ $canGuestReview = !$isStaff && $status === ReservationStatus::CheckedOut && !$re
                 <?php endforeach; ?>
             </ul>
         <?php endif; ?>
-        <?php if (!$isStaff && $status->isOpen() && !$balanceIsZero && $stripeEnabled): ?>
+        <?php if ($isGuest && $status->isOpen() && !$balanceIsZero && $stripeEnabled): ?>
             <form method="post" action="/payments/stripe/checkout" class="stripe-checkout-form">
                 <?= csrf_field() ?><input type="hidden" name="reservation_id" value="<?= e($id) ?>">
                 <button class="button button--gold" type="submit">Paguaj online me Stripe · <?= e(money($balance)) ?></button>

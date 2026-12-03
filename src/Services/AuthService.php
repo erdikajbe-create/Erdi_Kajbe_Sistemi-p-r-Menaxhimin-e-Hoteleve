@@ -10,6 +10,7 @@ use HotelHub\Enums\UserRole;
 use HotelHub\Exceptions\AppException;
 use HotelHub\Exceptions\ValidationException;
 use HotelHub\Repositories\GuestRepository;
+use HotelHub\Repositories\AuditLogRepository;
 use HotelHub\Repositories\UserRepository;
 use PDO;
 use PDOException;
@@ -20,6 +21,7 @@ final readonly class AuthService
         private PDO $pdo,
         private UserRepository $users,
         private GuestRepository $guests,
+        private ?AuditLogRepository $auditLogs = null,
     ) {
     }
 
@@ -66,22 +68,41 @@ final readonly class AuthService
         }
     }
 
-    public function createReceptionist(array $input): void
+    public function createStaff(array $input, int $actorId): void
     {
         $validated = $this->validateUser($input);
+        $role = UserRole::tryFrom(Input::string($input, 'role'));
+        if ($role === null || in_array($role, [UserRole::Admin, UserRole::Guest], true)) {
+            throw new ValidationException(['role' => 'Zgjidhni një rol të vlefshëm të stafit.']);
+        }
 
+        $this->pdo->beginTransaction();
         try {
-            $this->users->create(
+            $userId = $this->users->create(
                 $validated['name'],
                 strtolower($validated['email']),
                 password_hash($validated['password'], PASSWORD_DEFAULT),
-                UserRole::Receptionist->value,
+                $role->value,
             );
+            $this->auditLogs?->record($actorId, 'user.created', 'user', $userId, null, [
+                'name' => $validated['name'],
+                'email' => strtolower($validated['email']),
+                'role' => $role->value,
+            ]);
+            $this->pdo->commit();
         } catch (PDOException $exception) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
             if ($exception->getCode() === '23000') {
                 throw new AppException('Kjo adresë email është regjistruar tashmë.', 409, $exception);
             }
 
+            throw $exception;
+        } catch (\Throwable $exception) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
             throw $exception;
         }
     }

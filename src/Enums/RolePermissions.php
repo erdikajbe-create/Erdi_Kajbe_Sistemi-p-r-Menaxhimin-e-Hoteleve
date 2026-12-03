@@ -1,0 +1,54 @@
+<?php
+
+declare(strict_types=1);
+
+namespace HotelHub\Enums;
+
+final class RolePermissions
+{
+    private const PERMISSIONS = [
+        'admin' => ['*'],
+        'receptionist' => [
+            'reservations.view_all',
+            'reservations.manage',
+            'payments.record',
+            'housekeeping.view',
+            'housekeeping.manage',
+            'maintenance.view',
+            'maintenance.report',
+            'operations.view',
+        ],
+        'housekeeping' => [
+            'housekeeping.view',
+            'housekeeping.manage',
+            'operations.view',
+        ],
+        'maintenance' => [
+            'maintenance.view',
+            'maintenance.report',
+            'maintenance.manage',
+            'operations.view',
+        ],
+        'finance' => [
+            'reservations.view_all',
+            'payments.view',
+            'payments.record',
+            'reports.financial',
+        ],
+    ];
+
+    public static function allows(string $role, string $permission): bool
+    {
+        $permissions = self::PERMISSIONS[$role] ?? [];
+
+        return in_array('*', $permissions, true) || in_array($permission, $permissions, true);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function roles(): array
+    {
+        return array_keys(self::PERMISSIONS);
+    }
+}

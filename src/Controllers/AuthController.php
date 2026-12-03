@@ -99,6 +99,7 @@ final readonly class AuthController
         Response::html(View::render('auth/staff', [
             'title' => 'Menaxhimi i stafit',
             'staff' => $this->users->listStaff(),
+            'roles' => $this->staffRoles(),
             'errors' => [],
             'old' => [],
         ]));
@@ -106,18 +107,18 @@ final readonly class AuthController
 
     public function createStaff(): void
     {
-        Auth::requireRole('admin');
+        $actor = Auth::requireRole('admin');
         Csrf::verify($_POST['_csrf'] ?? null);
 
         try {
-            $this->auth->createReceptionist($_POST);
+            $this->auth->createStaff($_POST, (int) $actor['id']);
         } catch (ValidationException $exception) {
             $this->renderStaffForm($exception->errors(), $_POST, 422);
         } catch (AppException $exception) {
             $this->renderStaffForm(['email' => $exception->getMessage()], $_POST, $exception->getStatusCode());
         }
 
-        Flash::add('success', 'Llogaria e recepsionistit u krijua.');
+        Flash::add('success', 'Llogaria e stafit u krijua.');
         Response::redirect('/admin/staff');
     }
 
@@ -126,8 +127,21 @@ final readonly class AuthController
         Response::html(View::render('auth/staff', [
             'title' => 'Menaxhimi i stafit',
             'staff' => $this->users->listStaff(),
+            'roles' => $this->staffRoles(),
             'errors' => $errors,
             'old' => Input::safeValues($input),
         ]), $status);
+    }
+
+    private function staffRoles(): array
+    {
+        return array_values(array_filter(
+            \HotelHub\Enums\UserRole::cases(),
+            static fn (\HotelHub\Enums\UserRole $role): bool => !in_array(
+                $role,
+                [\HotelHub\Enums\UserRole::Admin, \HotelHub\Enums\UserRole::Guest],
+                true,
+            ),
+        ));
     }
 }

@@ -8,8 +8,10 @@ use Closure;
 use DateTimeImmutable;
 use HotelHub\Core\SqlScript;
 use HotelHub\Repositories\GuestRepository;
+use HotelHub\Repositories\AuditLogRepository;
 use HotelHub\Repositories\ReservationRepository;
 use HotelHub\Repositories\RoomRepository;
+use HotelHub\Repositories\RoomOperationsRepository;
 use HotelHub\Repositories\ServiceRepository;
 use HotelHub\Services\InvoiceService;
 use HotelHub\Services\ReservationService;
@@ -70,6 +72,8 @@ abstract class DatabaseTestCase extends TestCase
             new GuestRepository(self::$pdo),
             new ServiceRepository(self::$pdo),
             $clock instanceof Closure ? $clock : null,
+            roomOperations: new RoomOperationsRepository(self::$pdo),
+            auditLogs: new AuditLogRepository(self::$pdo),
         );
     }
 

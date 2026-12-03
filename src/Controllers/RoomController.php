@@ -82,10 +82,10 @@ final readonly class RoomController
 
     public function updateStatus(string $id): void
     {
-        Auth::requireRole('admin', 'receptionist');
+        $user = Auth::requireRole('admin', 'receptionist');
         Csrf::verify($_POST['_csrf'] ?? null);
         try {
-            $this->management->changeRoomStatus((int) $id, Input::string($_POST, 'status'));
+            $this->management->changeRoomStatus((int) $id, Input::string($_POST, 'status'), (int) $user['id']);
         } catch (ValidationException $exception) {
             Flash::add('error', $exception->errors()['status'] ?? $exception->getMessage());
             Response::redirect('/rooms');

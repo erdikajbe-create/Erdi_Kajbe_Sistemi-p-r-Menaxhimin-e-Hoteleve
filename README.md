@@ -107,6 +107,15 @@ Ndrysho kredencialet demo para përdorimit jashtë ambientit lokal.
   dhe hyrja kufizohet në 5 tentativa/IP/minutë.
 - CRUD për llojet e dhomave, pajisjet dhe dhomat, me kontrolle që parandalojnë
   fshirjen e të dhënave të lidhura me rezervime.
+- Operacione dhomash te `/operations`: statuset e pastrimit, historiku dhe
+  raportimet/caktimet e mirëmbajtjes. Ekzekuto `database/apply_updates.php`
+  për migrimet `017_room_operations.sql` dhe `018_roles_audit_log.sql`; janë shtesë
+  dhe ruajnë të dhënat ekzistuese.
+- Role të ndara për recepsionin, pastrimin, mirëmbajtjen dhe financat; krijimi i
+  llogarive të stafit bëhet nga administratori te `/admin/staff`.
+- Audit log te `/admin/audit-logs`, vetëm për administratorin; regjistron
+  ndryshimet kryesore të rezervimeve, pagesave, pastrimit, mirëmbajtjes dhe
+  llogarive të stafit brenda transaksioneve, pa ruajtur të dhëna karte ose sekrete.
 - Kërkim publik i dhomave të lira sipas datave dhe kapacitetit.
 - Rezervime me kode unike, parandalim të mbivendosjes në transaksion, role dhe
   kontroll pronësie; recepsioni mund të regjistrojë mysafirë pa llogari.

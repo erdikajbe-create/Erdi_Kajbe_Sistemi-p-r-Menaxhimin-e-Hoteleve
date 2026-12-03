@@ -42,14 +42,18 @@ final readonly class ReservationController
     {
         $user = Auth::requireLogin();
         $filters = Input::safeValues($_GET);
+        $isStaff = Auth::isStaff();
+        $canViewAll = Auth::can('reservations.view_all');
 
         Response::html(View::render('reservations/index', [
-            'title' => Auth::isStaff() ? 'Rezervimet' : 'Rezervimet e mia',
+            'title' => $isStaff ? 'Rezervimet' : ($canViewAll ? 'Rezervime për financa' : 'Rezervimet e mia'),
             'reservations' => $this->reservations->listFor($filters, $user),
             'filters' => $filters,
-            'isStaff' => Auth::isStaff(),
+            'isStaff' => $isStaff,
+            'isFinance' => $user['role'] === 'finance',
+            'canViewAll' => $canViewAll,
             'statuses' => ReservationStatus::cases(),
-            'scripts' => ['/js/reservations-search.js'],
+            'scripts' => $isStaff ? ['/js/reservations-search.js'] : [],
         ]));
     }
 
@@ -254,7 +258,10 @@ final readonly class ReservationController
             'invoice' => $this->invoices->forReservation($reservation),
             'status' => ReservationStatus::from($reservation['status']),
             'isStaff' => $isStaff,
-            'guestCanCancel' => StayRules::guestCanCancel($reservation['check_in'], new \DateTimeImmutable()),
+            'guestCanCancel' => $user['role'] === 'guest'
+                && StayRules::guestCanCancel($reservation['check_in'], new \DateTimeImmutable()),
+            'isGuest' => $user['role'] === 'guest',
+            'canPay' => Auth::can('payments.record'),
             'canCheckInToday' => StayRules::canCheckInOn($reservation['check_in'], $reservation['check_out'], date('Y-m-d')),
             'services' => $isStaff ? $this->services->all(true) : [],
             'errors' => $errors,

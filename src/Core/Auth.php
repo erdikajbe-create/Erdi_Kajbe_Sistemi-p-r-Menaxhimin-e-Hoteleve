@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace HotelHub\Core;
 
 use HotelHub\Exceptions\AppException;
+use HotelHub\Enums\RolePermissions;
 use RuntimeException;
 
 final class Auth
@@ -61,6 +62,13 @@ final class Auth
         return $user !== null && in_array($user['role'], ['admin', 'receptionist'], true);
     }
 
+    public static function can(string $permission): bool
+    {
+        $user = self::user();
+
+        return $user !== null && RolePermissions::allows($user['role'], $permission);
+    }
+
     public static function requireLogin(): array
     {
         $user = self::user();
@@ -100,6 +108,8 @@ final class Auth
         return match ($role) {
             'admin' => '/dashboard',
             'receptionist' => '/reservations',
+            'housekeeping', 'maintenance' => '/operations',
+            'finance' => '/admin/reports',
             default => '/availability',
         };
     }
@@ -114,6 +124,16 @@ final class Auth
         $user = self::requireLogin();
 
         if (!in_array($user['role'], $roles, true)) {
+            throw new AppException('Nuk keni leje për këtë veprim.', 403);
+        }
+
+        return $user;
+    }
+
+    public static function requirePermission(string $permission): array
+    {
+        $user = self::requireLogin();
+        if (!RolePermissions::allows($user['role'], $permission)) {
             throw new AppException('Nuk keni leje për këtë veprim.', 403);
         }
 

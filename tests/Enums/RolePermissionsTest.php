@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+namespace HotelHub\Tests\Enums;
+
+use HotelHub\Enums\RolePermissions;
+use PHPUnit\Framework\TestCase;
+
+final class RolePermissionsTest extends TestCase
+{
+    public function testHousekeepingCanOnlyManageHousekeepingOperations(): void
+    {
+        self::assertTrue(RolePermissions::allows('housekeeping', 'housekeeping.manage'));
+        self::assertTrue(RolePermissions::allows('housekeeping', 'operations.view'));
+        self::assertFalse(RolePermissions::allows('housekeeping', 'maintenance.manage'));
+        self::assertFalse(RolePermissions::allows('housekeeping', 'reservations.manage'));
+    }
+
+    public function testMaintenanceCanManageIssuesButNotRoomCleaningOrReservations(): void
+    {
+        self::assertTrue(RolePermissions::allows('maintenance', 'maintenance.manage'));
+        self::assertFalse(RolePermissions::allows('maintenance', 'housekeeping.manage'));
+        self::assertFalse(RolePermissions::allows('maintenance', 'reservations.manage'));
+    }
+
+    public function testFinanceCanViewReportsAndRecordPaymentsWithoutManagingReservations(): void
+    {
+        self::assertTrue(RolePermissions::allows('finance', 'reports.financial'));
+        self::assertTrue(RolePermissions::allows('finance', 'payments.record'));
+        self::assertTrue(RolePermissions::allows('finance', 'reservations.view_all'));
+        self::assertFalse(RolePermissions::allows('finance', 'reservations.manage'));
+    }
+
+    public function testReceptionCanReportMaintenanceButCannotResolveIssues(): void
+    {
+        self::assertTrue(RolePermissions::allows('receptionist', 'maintenance.report'));
+        self::assertTrue(RolePermissions::allows('receptionist', 'housekeeping.manage'));
+        self::assertFalse(RolePermissions::allows('receptionist', 'maintenance.manage'));
+        self::assertFalse(RolePermissions::allows('guest', 'payments.record'));
+    }
+}

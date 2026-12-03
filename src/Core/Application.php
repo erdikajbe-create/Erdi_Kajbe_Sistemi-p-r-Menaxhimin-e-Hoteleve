@@ -14,20 +14,24 @@ use HotelHub\Controllers\AuthController;
 use HotelHub\Controllers\AvailabilityController;
 use HotelHub\Controllers\DashboardController;
 use HotelHub\Controllers\RoomController;
+use HotelHub\Controllers\RoomOperationsController;
 use HotelHub\Controllers\RoomTypeController;
 use HotelHub\Controllers\ReservationController;
 use HotelHub\Controllers\ServiceController;
 use HotelHub\Controllers\AccountController;
+use HotelHub\Controllers\AuditLogController;
 use HotelHub\Controllers\LocaleController;
 use HotelHub\Controllers\ReportController;
 use HotelHub\Controllers\ReviewController;
 use HotelHub\Controllers\StripePaymentController;
 use HotelHub\Repositories\DashboardRepository;
+use HotelHub\Repositories\AuditLogRepository;
 use HotelHub\Repositories\ReservationRepository;
 use HotelHub\Repositories\ServiceRepository;
 use HotelHub\Repositories\AvailabilityRepository;
 use HotelHub\Repositories\GuestRepository;
 use HotelHub\Repositories\RoomRepository;
+use HotelHub\Repositories\RoomOperationsRepository;
 use HotelHub\Repositories\RoomTypeRepository;
 use HotelHub\Repositories\UserRepository;
 use HotelHub\Repositories\ReportRepository;
@@ -36,6 +40,7 @@ use HotelHub\Repositories\StripePaymentRepository;
 use HotelHub\Services\AuthService;
 use HotelHub\Services\AvailabilityService;
 use HotelHub\Services\RoomManagementService;
+use HotelHub\Services\RoomOperationsService;
 use HotelHub\Services\ReservationService;
 use HotelHub\Services\InvoiceService;
 use HotelHub\Services\ServiceCatalogService;
@@ -116,6 +121,12 @@ final class Application
             ['POST', '/rooms/{id}/status', 'updateStatus'],
             ['POST', '/rooms/{id}/delete', 'delete'],
         ]);
+        $this->routes($router, RoomOperationsController::class, [
+            ['GET', '/operations', 'index'],
+            ['POST', '/rooms/{id}/housekeeping', 'changeHousekeepingStatus'],
+            ['POST', '/maintenance', 'createMaintenanceIssue'],
+            ['POST', '/maintenance/{id}/status', 'changeMaintenanceStatus'],
+        ]);
         $this->routes($router, AvailabilityController::class, [
             ['GET', '/availability', 'index'],
         ]);
@@ -145,6 +156,9 @@ final class Application
         $this->routes($router, AccountController::class, [['GET', '/account', 'index']]);
         $this->routes($router, ReportController::class, [
             ['GET', '/admin/reports', 'index'], ['GET', '/admin/reports.csv', 'exportCsv'], ['GET', '/admin/reports.pdf', 'exportPdf'],
+        ]);
+        $this->routes($router, AuditLogController::class, [
+            ['GET', '/admin/audit-logs', 'index'],
         ]);
         $this->routes($router, ReviewController::class, [
             ['GET', '/admin/reviews', 'index'], ['POST', '/reservations/{id}/review', 'submit'],
@@ -221,6 +235,15 @@ final class Application
         return match ($class) {
             AuthController::class => new AuthController($this->authService(), $this->get(UserRepository::class)),
             RoomController::class => new RoomController($this->roomManagementService(), $this->get(RoomRepository::class)),
+            RoomOperationsController::class => new RoomOperationsController(
+                new RoomOperationsService(
+                    $this->pdo(),
+                    $this->get(RoomOperationsRepository::class),
+                    $this->get(AuditLogRepository::class),
+                ),
+                $this->get(RoomOperationsRepository::class),
+                $this->get(UserRepository::class),
+            ),
             RoomTypeController::class => new RoomTypeController($this->roomManagementService(), $this->get(RoomTypeRepository::class)),
             AvailabilityController::class => new AvailabilityController($this->availabilityService()),
             ReservationController::class => new ReservationController(
@@ -248,6 +271,7 @@ final class Application
             DashboardApiController::class => new DashboardApiController($this->get(DashboardRepository::class)),
             AccountController::class => new AccountController($this->reservationService(), $this->invoiceService()),
             ReportController::class => new ReportController($this->get(ReportRepository::class)),
+            AuditLogController::class => new AuditLogController($this->get(AuditLogRepository::class)),
             ReviewController::class => new ReviewController($this->get(ReviewRepository::class), $this->reservationService()),
             LocaleController::class => new LocaleController(),
             StripePaymentController::class => new StripePaymentController(
@@ -268,6 +292,7 @@ final class Application
     {
         return $this->auth ??= new AuthService(
             $this->pdo(), $this->get(UserRepository::class), $this->get(GuestRepository::class),
+            $this->get(AuditLogRepository::class),
         );
     }
 
@@ -279,7 +304,8 @@ final class Application
     private function roomManagementService(): RoomManagementService
     {
         return $this->roomManagement ??= new RoomManagementService(
-            $this->pdo(), $this->get(RoomRepository::class), $this->get(RoomTypeRepository::class),
+            $this->pdo(), $this->get(RoomRepository::class), $this->get(RoomOperationsRepository::class),
+            $this->get(RoomTypeRepository::class), $this->get(AuditLogRepository::class),
         );
     }
 
@@ -290,7 +316,8 @@ final class Application
             $this->get(GuestRepository::class), $this->get(ServiceRepository::class), null,
             new ReservationNotificationService($this->get(ReservationRepository::class), new SmtpMailer($this->smtpConfig + [
                 'host' => '', 'port' => 587, 'username' => '', 'password' => '', 'encryption' => 'tls', 'from' => '', 'from_name' => 'Hotel Erdi',
-            ])), $this->get(StripePaymentRepository::class),
+            ])), $this->get(StripePaymentRepository::class), $this->get(RoomOperationsRepository::class),
+            $this->get(AuditLogRepository::class),
         );
     }
 
@@ -302,6 +329,13 @@ final class Application
     /** @template T of object @param class-string<T> $repository @return T */
     private function get(string $repository): object
     {
+        if ($repository === StripePaymentRepository::class) {
+            return $this->instances[$repository] ??= new StripePaymentRepository(
+                $this->pdo(),
+                $this->get(AuditLogRepository::class),
+            );
+        }
+
         return $this->instances[$repository] ??= new $repository($this->pdo());
     }
 

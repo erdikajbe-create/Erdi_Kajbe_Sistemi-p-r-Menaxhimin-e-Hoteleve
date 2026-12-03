@@ -15,15 +15,20 @@ final readonly class RoomRepository
     public function all(): array
     {
         return $this->pdo->query(
-            'SELECT r.id, r.number, r.floor, r.status, rt.id AS room_type_id, '
+            'SELECT r.id, r.number, r.floor, r.status, COALESCE(h.status, \'ready\') AS housekeeping_status, rt.id AS room_type_id, '
             . 'rt.name AS room_type_name, rt.capacity '
-            . 'FROM rooms r JOIN room_types rt ON rt.id = r.room_type_id ORDER BY r.number',
+            . 'FROM rooms r JOIN room_types rt ON rt.id = r.room_type_id '
+            . 'LEFT JOIN room_housekeeping h ON h.room_id = r.id ORDER BY r.number',
         )->fetchAll();
     }
 
     public function find(int $id): ?array
     {
-        $statement = $this->pdo->prepare('SELECT id, room_type_id, number, status FROM rooms WHERE id = :id');
+        $statement = $this->pdo->prepare(
+            'SELECT r.id, r.room_type_id, r.number, r.status, '
+            . 'COALESCE(h.status, \'ready\') AS housekeeping_status '
+            . 'FROM rooms r LEFT JOIN room_housekeeping h ON h.room_id = r.id WHERE r.id = :id',
+        );
         $statement->execute(['id' => $id]);
         $room = $statement->fetch();
 
@@ -110,7 +115,7 @@ final readonly class RoomRepository
             . "(SELECT GROUP_CONCAT(a.name ORDER BY a.name SEPARATOR ', ') FROM amenity_room_type art "
             . " JOIN amenities a ON a.id = art.amenity_id WHERE art.room_type_id = rt.id) AS amenities "
             . "FROM rooms r JOIN room_types rt ON rt.id = r.room_type_id "
-            . "WHERE r.status <> 'maintenance' AND rt.capacity >= :guests "
+            . "WHERE r.status NOT IN ('maintenance','cleaning') AND rt.capacity >= :guests "
             . "AND NOT EXISTS (SELECT 1 FROM reservations x WHERE x.room_id = r.id "
             . "  AND x.status <> 'cancelled' AND x.check_in < :check_out AND x.check_out > :check_in) "
             . "ORDER BY rt.base_price, r.number",

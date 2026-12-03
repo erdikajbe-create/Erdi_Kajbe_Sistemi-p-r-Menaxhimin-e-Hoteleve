@@ -1,5 +1,6 @@
 <?php
 $q = (string) ($filters['q'] ?? '');
+$canViewAll = $canViewAll ?? $isStaff;
 $thekso = static function (string $value, string $needle): string {
     $safe = e($value);
     if ($needle === '') {
@@ -10,12 +11,12 @@ $thekso = static function (string $value, string $needle): string {
 };
 ?>
 <section class="page-heading page-heading--split">
-    <div><p class="eyebrow"><?= $isStaff ? 'Recepsioni' : 'Llogaria juaj' ?></p><h1><?= e($title) ?></h1></div>
+    <div><p class="eyebrow"><?= $isStaff ? 'Recepsioni' : ($canViewAll ? 'Financat' : 'Llogaria juaj') ?></p><h1><?= e($title) ?></h1></div>
     <div class="page-heading__actions"><?php if ($isStaff): ?><a class="button button--light" href="/reservations/export.csv<?= $filters !== [] ? '?' . e(http_build_query($filters)) : '' ?>">Eksporto CSV ↓</a><?php endif; ?><a class="button" href="<?= $isStaff ? '/reservations/create' : '/availability' ?>">+ Rezervim i ri</a></div>
 </section>
 
 <section class="panel reservation-search-panel">
-    <form method="get" action="/reservations" class="reservation-filters" id="reservation-search" data-api="/api/reservations" data-staff="<?= $isStaff ? '1' : '0' ?>">
+    <form method="get" action="/reservations" class="reservation-filters" id="reservation-search" <?= $isStaff ? 'data-api="/api/reservations" data-staff="1"' : '' ?>>
         <div class="reservation-search-box"><label class="sr-only" for="q">Kërko rezervime</label><span aria-hidden="true">⌕</span><input id="q" name="q" maxlength="60" autocomplete="off" value="<?= e($q) ?>" placeholder="Kërko me emër, ID ose kod rezervimi…"><button type="button" class="clear-search" aria-label="Pastro kërkimin" <?= $q === '' ? 'hidden' : '' ?>>×</button></div>
         <div><label for="status">Statusi</label><select id="status" name="status"><option value="">Të gjitha</option><?php foreach ($statuses as $status): ?><option value="<?= e($status->value) ?>" <?= ($filters['status'] ?? '') === $status->value ? 'selected' : '' ?>><?= e($status->label()) ?></option><?php endforeach; ?></select></div>
         <div><label for="date">Data e qëndrimit</label><input id="date" name="date" type="date" value="<?= e($filters['date'] ?? '') ?>"></div>

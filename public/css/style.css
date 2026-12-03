@@ -1262,6 +1262,21 @@ body {
 .room-card .inline-form { display: flex; align-items: center; gap: .55rem; flex-wrap: wrap; }
 .room-card .inline-form label { color: var(--color-muted); font-size: .78rem; }
 .room-card .inline-form select { width: auto; min-width: 8rem; flex: 1 1 8rem; }
+.operations-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 1.25rem; }
+.operations-stats .stat { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.operations-stats .stat strong { color: var(--color-brand-dark); font: 600 1.7rem Georgia, serif; }
+.operations-room-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.operations-room-card { min-width: 0; }
+.operations-room-card h3, .operations-issue h3 { margin: 0; font-size: 1rem; }
+.operations-room-card .operations-status-form { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .65rem; }
+.operations-issue-list { display: grid; gap: .8rem; }
+.operations-issue { min-width: 0; padding: 1rem; border: 1px solid var(--color-border); border-radius: .7rem; background: #fffefa; }
+.operations-issue__heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.operations-issue__heading small, .operations-issue > small { color: var(--color-muted); font-size: .78rem; }
+.operations-issue > p { overflow-wrap: anywhere; }
+.status-badge--needs_cleaning { color: #91463f; background: #f8e9e6; }
+.status-badge--in_cleaning { color: #896624; background: #fbf1d7; }
+.status-badge--ready { color: #2d694e; background: #e6f2e9; }
 .search-status { min-height: 1.25rem; color: var(--color-muted); font-size: .8rem; }
 .clear-search { border: 0; color: var(--color-muted); background: transparent; font-size: 1.15rem; cursor: pointer; }
 .reservation-search-box { position: relative; }
@@ -1806,4 +1821,13 @@ body { background: #f5f6f8; }
 @media (max-width: 600px) {
     .hotel-assistant { right: .75rem; bottom: .75rem; }
     .hotel-assistant__panel { width: calc(100vw - 1.5rem); height: min(38rem, calc(100dvh - 5.5rem)); }
+}
+@media (max-width: 760px) {
+    .operations-room-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+    .operations-stats, .operations-room-grid { grid-template-columns: 1fr; }
+    .operations-room-card .operations-status-form { grid-template-columns: 1fr; }
+    .operations-issue__heading { flex-direction: column; gap: .35rem; }
+    .operations-issue .inline-form { align-items: stretch; flex-direction: column; }
 }

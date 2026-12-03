@@ -21,7 +21,7 @@ final readonly class ReportController
 
     public function index(): void
     {
-        Auth::requireRole('admin');
+        Auth::requirePermission('reports.financial');
         [$from, $to, $days] = $this->period();
         $summary = $this->reports->summary($from, $to, $days);
         $months = $this->reports->revenueByMonth($from, $to);
@@ -35,7 +35,7 @@ final readonly class ReportController
 
     public function exportCsv(): never
     {
-        Auth::requireRole('admin');
+        Auth::requirePermission('reports.financial');
         [$from, $to, $days] = $this->period();
         $summary = $this->reports->summary($from, $to, $days);
         $months = $this->reports->revenueByMonth($from, $to);
@@ -57,7 +57,7 @@ final readonly class ReportController
 
     public function exportPdf(): never
     {
-        Auth::requireRole('admin');
+        Auth::requirePermission('reports.financial');
         [$from, $to, $days] = $this->period();
         $summary = $this->reports->summary($from, $to, $days);
         $lines = [

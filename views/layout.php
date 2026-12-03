@@ -6,22 +6,36 @@
 $currentUser = \HotelHub\Core\Auth::user();
 $currentPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 $pageKey = trim($currentPath, '/') ?: 'home';
-$isStaffApp = $currentUser !== null && in_array($currentUser['role'], ['admin', 'receptionist'], true) && $currentPath !== '/';
-$staffLinks = $currentUser !== null && $currentUser['role'] === 'admin'
-    ? [
+$isStaffApp = $currentUser !== null
+    && in_array($currentUser['role'], ['admin', 'receptionist', 'housekeeping', 'maintenance', 'finance'], true)
+    && $currentPath !== '/';
+$staffLinks = match ($currentUser['role'] ?? '') {
+    'admin' => [
         ['/dashboard', 'Dashboard', '▦'],
         ['/reservations', 'Rezervimet', '▤'],
         ['/rooms', 'Dhomat', '▱'],
+        ['/operations', 'Pastrimi dhe mirëmbajtja', '⚒'],
         ['/admin/room-types', 'Llojet e dhomave', '◇'],
         ['/admin/services', 'Shërbimet', '✧'],
         ['/admin/staff', 'Stafi', '♙'],
         ['/admin/reports', 'Raportet', '▥'],
+        ['/admin/audit-logs', 'Audit log', '≡'],
         ['/admin/reviews', 'Vlerësimet', '☆'],
-    ]
-    : [
+    ],
+    'receptionist' => [
         ['/reservations', 'Rezervimet', '▤'],
         ['/rooms', 'Dhomat', '▱'],
-    ];
+        ['/operations', 'Pastrimi dhe mirëmbajtja', '⚒'],
+    ],
+    'housekeeping', 'maintenance' => [
+        ['/operations', 'Pastrimi dhe mirëmbajtja', '⚒'],
+    ],
+    'finance' => [
+        ['/reservations', 'Pagesat', '▤'],
+        ['/admin/reports', 'Raportet financiare', '▥'],
+    ],
+    default => [],
+};
 $isNavActive = static fn (string $href): bool => $currentPath === $href || ($href !== '/' && str_starts_with($currentPath, $href . '/'));
 ?>
 <!doctype html>
@@ -40,7 +54,7 @@ $isNavActive = static fn (string $href): bool => $currentPath === $href || ($hre
 <?php if ($isStaffApp): ?>
     <div class="staff-shell">
         <aside class="staff-sidebar" aria-label="Navigimi i stafit">
-            <a class="brand brand--staff" href="<?= $currentUser['role'] === 'admin' ? '/dashboard' : '/reservations' ?>" aria-label="Hotel Erdi">
+            <a class="brand brand--staff" href="<?= e(\HotelHub\Core\Auth::homeFor($currentUser['role'])) ?>" aria-label="Hotel Erdi">
                 <span class="brand__mark" aria-hidden="true">E</span><span class="brand__copy"><strong>Hotel Erdi</strong><small>LUXURY STAY</small></span>
             </a>
             <p class="staff-nav-label">MENUJA KRYESORE</p>
@@ -51,12 +65,12 @@ $isNavActive = static fn (string $href): bool => $currentPath === $href || ($hre
             </nav>
             <div class="staff-sidebar__bottom">
                 <a href="/availability"><span class="staff-nav__icon" aria-hidden="true">⌕</span>Disponueshmëria</a>
-                <div class="staff-profile"><span class="staff-avatar"><?= e(mb_strtoupper(mb_substr($currentUser['name'], 0, 1))) ?></span><span><strong><?= e($currentUser['name']) ?></strong><small><?= $currentUser['role'] === 'admin' ? 'Administrator' : 'Recepsionist' ?></small></span></div>
+                <div class="staff-profile"><span class="staff-avatar"><?= e(mb_strtoupper(mb_substr($currentUser['name'], 0, 1))) ?></span><span><strong><?= e($currentUser['name']) ?></strong><small><?= e(\HotelHub\Enums\UserRole::from($currentUser['role'])->label()) ?></small></span></div>
                 <form method="post" action="/logout" class="staff-logout"><?= csrf_field() ?><button type="submit"><span class="staff-nav__icon" aria-hidden="true">↪</span>Dil nga llogaria</button></form>
             </div>
         </aside>
         <div class="staff-workspace">
-            <header class="staff-topbar"><div class="staff-topbar__mobile-brand"><span class="brand__mark" aria-hidden="true">E</span><strong>Hotel Erdi</strong></div><p><?= e(tr($title)) ?></p><form method="post" action="/language" class="locale-switcher"><?= csrf_field() ?><input type="hidden" name="return_to" value="<?= e($_SERVER['REQUEST_URI'] ?? '/dashboard') ?>"><label class="sr-only" for="locale-choice">Language</label><select id="locale-choice" name="locale" onchange="this.form.submit()"><option value="sq" <?= \HotelHub\Core\Locale::current() === 'sq' ? 'selected' : '' ?>>SQ</option><option value="en" <?= \HotelHub\Core\Locale::current() === 'en' ? 'selected' : '' ?>>EN</option></select></form><div class="staff-topbar__user"><span class="staff-avatar"><?= e(mb_strtoupper(mb_substr($currentUser['name'], 0, 1))) ?></span><span><?= e($currentUser['name']) ?></span><span class="staff-topbar__role"><?= $currentUser['role'] === 'admin' ? 'Admin' : tr('Recepsionist') ?></span></div></header>
+            <header class="staff-topbar"><div class="staff-topbar__mobile-brand"><span class="brand__mark" aria-hidden="true">E</span><strong>Hotel Erdi</strong></div><p><?= e(tr($title)) ?></p><form method="post" action="/language" class="locale-switcher"><?= csrf_field() ?><input type="hidden" name="return_to" value="<?= e($_SERVER['REQUEST_URI'] ?? '/dashboard') ?>"><label class="sr-only" for="locale-choice">Language</label><select id="locale-choice" name="locale" onchange="this.form.submit()"><option value="sq" <?= \HotelHub\Core\Locale::current() === 'sq' ? 'selected' : '' ?>>SQ</option><option value="en" <?= \HotelHub\Core\Locale::current() === 'en' ? 'selected' : '' ?>>EN</option></select></form><div class="staff-topbar__user"><span class="staff-avatar"><?= e(mb_strtoupper(mb_substr($currentUser['name'], 0, 1))) ?></span><span><?= e($currentUser['name']) ?></span><span class="staff-topbar__role"><?= e(\HotelHub\Enums\UserRole::from($currentUser['role'])->label()) ?></span></div></header>
             <main class="staff-main" id="main-content">
                 <?php foreach (\HotelHub\Core\Flash::consumeAll() as $flash): ?><div class="flash flash--<?= e($flash['type']) ?>" role="status"><?= e(tr($flash['message'])) ?></div><?php endforeach; ?>
                 <?= $content ?>
@@ -75,7 +89,7 @@ $isNavActive = static fn (string $href): bool => $currentPath === $href || ($hre
             <?php endif; ?>
             <?php if ($currentUser !== null): ?>
                 <?php if ($currentUser['role'] === 'guest'): ?><a href="/account"><?= e(tr('Llogaria ime')) ?></a><span class="nav-user"><?= e($currentUser['name']) ?></span><form method="post" action="/logout" class="inline-form"><?= csrf_field() ?><button class="link-button" type="submit"><?= e(tr('Dil')) ?></button></form>
-                <?php else: ?><a class="button button--outline" href="<?= $currentUser['role'] === 'admin' ? '/dashboard' : '/reservations' ?>">Hap panelin <span aria-hidden="true">→</span></a><?php endif; ?>
+                <?php else: ?><a class="button button--outline" href="<?= e(\HotelHub\Core\Auth::homeFor($currentUser['role'])) ?>">Hap panelin <span aria-hidden="true">→</span></a><?php endif; ?>
             <?php else: ?><a href="/login"><?= e(tr('Hyr')) ?></a><a class="button button--outline" href="/availability"><?= e(tr('Rezervo tani')) ?> <span aria-hidden="true">→</span></a><?php endif; ?>
             <form method="post" action="/language" class="locale-switcher"><?= csrf_field() ?><input type="hidden" name="return_to" value="<?= e($_SERVER['REQUEST_URI'] ?? '/') ?>"><label class="sr-only" for="public-locale">Language</label><select id="public-locale" name="locale" aria-label="Language" onchange="this.form.submit()"><option value="sq" <?= \HotelHub\Core\Locale::current() === 'sq' ? 'selected' : '' ?>>SQ</option><option value="en" <?= \HotelHub\Core\Locale::current() === 'en' ? 'selected' : '' ?>>EN</option></select></form>
         </nav>

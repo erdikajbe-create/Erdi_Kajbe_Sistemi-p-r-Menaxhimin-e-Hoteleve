@@ -11,6 +11,7 @@ use HotelHub\Core\Money;
 use HotelHub\Core\StayRules;
 use HotelHub\Enums\PaymentMethod;
 use HotelHub\Enums\ReservationStatus;
+use HotelHub\Enums\RolePermissions;
 use HotelHub\Enums\RoomStatus;
 use HotelHub\Exceptions\AppException;
 use HotelHub\Exceptions\InvalidStatusTransitionException;
@@ -18,8 +19,10 @@ use HotelHub\Exceptions\NotFoundException;
 use HotelHub\Exceptions\RoomNotAvailableException;
 use HotelHub\Exceptions\ValidationException;
 use HotelHub\Repositories\GuestRepository;
+use HotelHub\Repositories\AuditLogRepository;
 use HotelHub\Repositories\ReservationRepository;
 use HotelHub\Repositories\RoomRepository;
+use HotelHub\Repositories\RoomOperationsRepository;
 use HotelHub\Repositories\ServiceRepository;
 use HotelHub\Repositories\StripePaymentRepository;
 use PDO;
@@ -51,8 +54,22 @@ final readonly class ReservationService
         ?Closure $clock = null,
         private ?ReservationNotificationService $notifications = null,
         private ?StripePaymentRepository $stripePayments = null,
+        private ?RoomOperationsRepository $roomOperations = null,
+        private ?AuditLogRepository $auditLogs = null,
     ) {
         $this->clock = $clock ?? static fn (): DateTimeImmutable => new DateTimeImmutable();
+    }
+
+    private function requirePaymentPermission(array $user): void
+    {
+        if (!RolePermissions::allows($user['role'], 'payments.record')) {
+            throw new AppException('Pagesat regjistrohen vetëm nga recepsioni, financa ose administratori.', 403, null, 'FORBIDDEN');
+        }
+    }
+
+    private static function canViewAllReservations(array $user): bool
+    {
+        return RolePermissions::allows($user['role'], 'reservations.view_all');
     }
 
     public function today(): string
@@ -110,7 +127,7 @@ final readonly class ReservationService
                 : ($anonymous ? $this->resolveAnonymousGuest($data) : $this->resolveOwnGuest($user));
             $nights = StayRules::nights($data['check_in'], $data['check_out']);
 
-            return $this->insertWithUniqueCode([
+            $reservationId = $this->insertWithUniqueCode([
                 'guest_id' => $guestId,
                 'room_id' => $data['room_id'],
                 'created_by' => $user === null ? null : (int) $user['id'],
@@ -123,6 +140,16 @@ final readonly class ReservationService
                 'total_amount' => Money::mul((string) $room['base_price'], $nights),     // RB05
                 'notes' => $data['notes'],
             ]);
+            $this->auditLogs?->record($user === null ? null : (int) $user['id'], 'reservation.created', 'reservation', $reservationId, null, [
+                'guest_id' => $guestId,
+                'room_id' => $data['room_id'],
+                'check_in' => $data['check_in'],
+                'check_out' => $data['check_out'],
+                'status' => ($isStaff ? ReservationStatus::Confirmed : ReservationStatus::Pending)->value,
+                'total_amount' => Money::mul((string) $room['base_price'], $nights),
+            ]);
+
+            return $reservationId;
         });
         $this->notifications?->reservationChanged($id, 'requested');
         return $id;
@@ -138,7 +165,7 @@ final readonly class ReservationService
     {
         $this->requireStaff($user);
 
-        $this->transaction(function () use ($id, $input): void {
+        $this->transaction(function () use ($id, $input, $user): void {
             $reservation = $this->reservations->lock($id);
             if ($reservation === null) {
                 throw new NotFoundException('Rezervimi nuk u gjet.', 'RESERVATION_NOT_FOUND');
@@ -170,6 +197,15 @@ final readonly class ReservationService
             }
 
             $nights = StayRules::nights($data['check_in'], $data['check_out']);
+            $before = [
+                'room_id' => (int) $reservation['room_id'],
+                'check_in' => $reservation['check_in'],
+                'check_out' => $reservation['check_out'],
+                'adults' => (int) $reservation['adults'],
+                'children' => (int) $reservation['children'],
+                'total_amount' => (string) $reservation['total_amount'],
+            ];
+            $totalAmount = Money::mul((string) $room['base_price'], $nights);
             $this->reservations->update(
                 $id,
                 $data['room_id'],
@@ -177,9 +213,17 @@ final readonly class ReservationService
                 $data['check_out'],
                 $data['adults'],
                 $data['children'],
-                Money::mul((string) $room['base_price'], $nights),
+                $totalAmount,
                 $data['notes'],
             );
+            $this->auditLogs?->record((int) $user['id'], 'reservation.updated', 'reservation', $id, $before, [
+                'room_id' => $data['room_id'],
+                'check_in' => $data['check_in'],
+                'check_out' => $data['check_out'],
+                'adults' => $data['adults'],
+                'children' => $data['children'],
+                'total_amount' => $totalAmount,
+            ]);
         });
     }
 
@@ -245,7 +289,7 @@ final readonly class ReservationService
         if ($reservation === null) {
             throw new NotFoundException('Rezervimi nuk u gjet.', 'RESERVATION_NOT_FOUND');
         }
-        if (!self::isStaff($user) && (int) $reservation['guest_user_id'] !== (int) $user['id']) {
+        if (!self::canViewAllReservations($user) && (int) $reservation['guest_user_id'] !== (int) $user['id']) {
             throw new AppException('Nuk keni qasje në këtë rezervim.', 403, null, 'FORBIDDEN');
         }
 
@@ -265,7 +309,7 @@ final readonly class ReservationService
             'q' => mb_substr(trim(Input::string($filters, 'q')), 0, 60),
         ];
 
-        return $this->reservations->search($clean, self::isStaff($user) ? null : (int) $user['id']);
+        return $this->reservations->search($clean, self::canViewAllReservations($user) ? null : (int) $user['id']);
     }
 
     // ------------------------------------------------------------------ statuset
@@ -278,10 +322,10 @@ final readonly class ReservationService
     public function confirm(int $id, array $user): void
     {
         $this->requireStaff($user);
-        $this->transaction(function () use ($id): void {
+        $this->transaction(function () use ($id, $user): void {
             $reservation = $this->lockReservation($id);
             $this->assertNoPendingOnlinePayment($id);
-            $this->transition($reservation, ReservationStatus::Confirmed);
+            $this->transition($reservation, ReservationStatus::Confirmed, (int) $user['id']);
         });
         $this->notifications?->reservationChanged($id, 'confirmed');
     }
@@ -311,7 +355,7 @@ final readonly class ReservationService
                 }
             }
 
-            $this->transition($reservation, ReservationStatus::Cancelled);
+            $this->transition($reservation, ReservationStatus::Cancelled, (int) $user['id']);
         });
         $this->notifications?->reservationChanged($id, 'cancelled');
     }
@@ -324,7 +368,7 @@ final readonly class ReservationService
     public function checkIn(int $id, array $user): void
     {
         $this->requireStaff($user);
-        $this->transaction(function () use ($id): void {
+        $this->transaction(function () use ($id, $user): void {
             $reservation = $this->lockReservation($id);
             $current = ReservationStatus::from($reservation['status']);
             if (!$current->canTransitionTo(ReservationStatus::CheckedIn)) {
@@ -357,7 +401,7 @@ final readonly class ReservationService
                 );
             }
 
-            $this->transition($reservation, ReservationStatus::CheckedIn);
+            $this->transition($reservation, ReservationStatus::CheckedIn, (int) $user['id']);
             $this->rooms->updateStatus((int) $reservation['room_id'], RoomStatus::Occupied->value);
         });
     }
@@ -370,7 +414,7 @@ final readonly class ReservationService
     public function checkOut(int $id, array $user): void
     {
         $this->requireStaff($user);
-        $this->transaction(function () use ($id): void {
+        $this->transaction(function () use ($id, $user): void {
             $reservation = $this->lockReservation($id);
             $current = ReservationStatus::from($reservation['status']);
             if (!$current->canTransitionTo(ReservationStatus::CheckedOut)) {
@@ -388,8 +432,26 @@ final readonly class ReservationService
             }
 
             $this->rooms->lockWithType((int) $reservation['room_id']);
-            $this->transition($reservation, ReservationStatus::CheckedOut);
-            $this->rooms->updateStatus((int) $reservation['room_id'], RoomStatus::Cleaning->value);
+            $this->transition($reservation, ReservationStatus::CheckedOut, (int) $user['id']);
+            if ($this->roomOperations !== null) {
+                $roomChange = $this->roomOperations->markNeedsCleaningAfterCheckout(
+                    (int) $reservation['room_id'],
+                    (int) $user['id'],
+                );
+                if ($roomChange !== null
+                    && ($roomChange['previous_room_status'] !== $roomChange['room_status']
+                        || $roomChange['previous_housekeeping_status'] !== $roomChange['housekeeping_status'])) {
+                    $this->auditLogs?->record((int) $user['id'], 'room.status_changed', 'room', (int) $reservation['room_id'], [
+                        'status' => $roomChange['previous_room_status'],
+                        'housekeeping_status' => $roomChange['previous_housekeeping_status'],
+                    ], [
+                        'status' => $roomChange['room_status'],
+                        'housekeeping_status' => $roomChange['housekeeping_status'],
+                    ]);
+                }
+            } else {
+                $this->rooms->updateStatus((int) $reservation['room_id'], RoomStatus::Cleaning->value);
+            }
         });
     }
 
@@ -435,13 +497,24 @@ final readonly class ReservationService
                 throw new ValidationException(['service_id' => 'Shërbimi nuk ekziston ose nuk është aktiv.']);
             }
 
+            $totalsBefore = $this->reservations->totals($id);
+            $unitPrice = Money::normalize((string) $service['price']);
             $this->reservations->addService(
                 $id,
                 (int) $service['id'],
                 (int) $quantity,
-                Money::normalize((string) $service['price']),
+                $unitPrice,
                 (int) $user['id'],
             );
+            $totalsAfter = $this->reservations->totals($id);
+            $this->auditLogs?->record((int) $user['id'], 'reservation.service_added', 'reservation', $id, [
+                'services_total' => $totalsBefore['services_total'],
+            ], [
+                'service_id' => (int) $service['id'],
+                'quantity' => (int) $quantity,
+                'unit_price' => $unitPrice,
+                'services_total' => $totalsAfter['services_total'],
+            ]);
         });
     }
 
@@ -453,7 +526,7 @@ final readonly class ReservationService
      */
     public function addPayment(int $id, array $input, array $user): int
     {
-        $this->requireStaff($user);
+        $this->requirePaymentPermission($user);
         $amount = str_replace(',', '.', trim(Input::string($input, 'amount')));
         $method = PaymentMethod::tryFrom(Input::string($input, 'method'));
         $reference = trim(Input::string($input, 'reference'));
@@ -492,13 +565,25 @@ final readonly class ReservationService
                 ]);
             }
 
-            return $this->reservations->addPayment(
+            $paymentId = $this->reservations->addPayment(
                 $id,
                 Money::normalize($amount),
                 $method->value,
                 $reference === '' ? null : $reference,
                 (int) $user['id'],
             );
+            $newBalance = $this->balance($reservation);
+            $this->auditLogs?->record((int) $user['id'], 'payment.recorded', 'payment', $paymentId, [
+                'reservation_id' => $id,
+                'balance' => $balance,
+            ], [
+                'reservation_id' => $id,
+                'amount' => Money::normalize($amount),
+                'method' => $method->value,
+                'balance' => $newBalance,
+            ]);
+
+            return $paymentId;
         });
     }
 
@@ -701,7 +786,7 @@ final readonly class ReservationService
         return $reservation;
     }
 
-    private function transition(array $reservation, ReservationStatus $target): void
+    private function transition(array $reservation, ReservationStatus $target, int $actorId): void
     {
         $current = ReservationStatus::from($reservation['status']);
         if (!$current->canTransitionTo($target)) {
@@ -709,6 +794,11 @@ final readonly class ReservationService
         }
 
         $this->reservations->updateStatus((int) $reservation['id'], $target->value);
+        $this->auditLogs?->record($actorId, 'reservation.status_changed', 'reservation', (int) $reservation['id'], [
+            'status' => $current->value,
+        ], [
+            'status' => $target->value,
+        ]);
     }
 
     private function assertNoPendingOnlinePayment(int $reservationId): void
