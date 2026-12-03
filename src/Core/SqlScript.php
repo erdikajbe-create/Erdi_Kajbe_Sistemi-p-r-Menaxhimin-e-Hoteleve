@@ -57,6 +57,11 @@ final class SqlScript
                 continue;
             }
 
+            // Komentet mund të përmbajnë pikëpresje; ato nuk janë pjesë e komandës SQL.
+            if (preg_match('/^\s*--/', $line) === 1) {
+                continue;
+            }
+
             $buffer .= $line . "\n";
             while (($position = strpos($buffer, $delimiter)) !== false) {
                 $statement = trim(substr($buffer, 0, $position));

@@ -1,4 +1,4 @@
--- HotelHub: databaza e plote (skema + migrimet 001-029 + te dhena demo).
+-- HotelHub: databaza e plote (skema + migrimet 001-030 + te dhena demo).
 -- Importoje vetem ne databaze te RE ose BOSH. Ky skedar nuk fshin databaze ekzistuese.
 CREATE DATABASE IF NOT EXISTS hotelhub CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE hotelhub;
@@ -948,13 +948,34 @@ CREATE TABLE IF NOT EXISTS reservation_survey_tokens (
 ) ENGINE=InnoDB;
 
 
+-- ===== 030_maintenance_sla.sql =====
+ALTER TABLE maintenance_issues
+    ADD COLUMN due_at DATETIME NULL AFTER priority,
+    ADD COLUMN blocks_room TINYINT(1) NOT NULL DEFAULT 1 AFTER due_at,
+    ADD COLUMN technician_notes TEXT NULL AFTER description,
+    ADD KEY idx_maintenance_sla (status, due_at);
+
+UPDATE maintenance_issues
+SET due_at = CASE priority
+    WHEN 'urgent' THEN DATE_ADD(created_at, INTERVAL 2 HOUR)
+    WHEN 'high' THEN DATE_ADD(created_at, INTERVAL 8 HOUR)
+    WHEN 'normal' THEN DATE_ADD(created_at, INTERVAL 24 HOUR)
+    ELSE DATE_ADD(created_at, INTERVAL 72 HOUR)
+END
+WHERE due_at IS NULL;
+
+ALTER TABLE maintenance_issue_history
+    ADD COLUMN event_type VARCHAR(40) NOT NULL DEFAULT 'status_changed' AFTER new_status,
+    ADD COLUMN details JSON NULL AFTER event_type;
+
+
 -- ===== seed.sql =====
--- Të dhëna demo. Fjalëkalimi i të gjitha llogarive: "password" (ndryshoje në prodhim!)
+-- Kredencialet lokale: stafi përdor HotelHub2026; mysafiri demo përdor password.
 -- Nëse nuk ke zgjedhur databazën: USE hotelhub;
 
 INSERT INTO users (name, email, password_hash, role, phone) VALUES
-('Admin Hotel',     'admin@hotelhub.test',    '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'admin',        '+38344000001'),
-('Arta Recepsioni', 'recepsion@hotelhub.test','$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'receptionist', '+38344000002'),
+('HotelHub Admin',  'admin123@hotelhub.test',  '$2y$12$2ggtDcjtnlWSy26pg78itOZ5jnKWRQXFU1XwyFHqCbL3drrqwdCJq', 'admin',        '+38344000001'),
+('HotelHub Reception', 'recepsion.123@hotelhub.test', '$2y$12$2ggtDcjtnlWSy26pg78itOZ5jnKWRQXFU1XwyFHqCbL3drrqwdCJq', 'receptionist', '+38344000002'),
 ('Besa Mysafire',   'besa@example.test',      '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'guest',        '+38344000003');
 
 INSERT INTO room_types (name, description, base_price, capacity) VALUES

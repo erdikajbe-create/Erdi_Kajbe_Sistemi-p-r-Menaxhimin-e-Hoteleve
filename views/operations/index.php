@@ -97,18 +97,20 @@ $counts = array_count_values(array_column($rooms, 'housekeeping_status'));
         <div>
             <label for="maintenance-priority">Urgjenca</label>
             <select id="maintenance-priority" name="priority" required>
-                <?php foreach ($priorityLabels as $value => $label): ?><option value="<?= e($value) ?>" <?= $value === 'normal' ? 'selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
+                <?php foreach ($priorityLabels as $value => $label): ?><option value="<?= e($value) ?>" <?= $value === 'normal' ? 'selected' : '' ?>><?= e(tr($label)) ?></option><?php endforeach; ?>
             </select>
         </div>
         <div>
             <label for="maintenance-assignee">Përgjegjësi</label>
             <select id="maintenance-assignee" name="assigned_to">
                 <option value="">Pa caktim</option>
-                <?php foreach ($staff as $member): ?>
+                <?php foreach ($maintenanceStaff as $member): ?>
                     <option value="<?= e($member['id']) ?>"><?= e($member['name']) ?> · <?= e(\HotelHub\Enums\UserRole::from($member['role'])->label()) ?></option>
                 <?php endforeach; ?>
             </select>
         </div>
+        <input type="hidden" name="blocks_room" value="0"><label class="checkbox-label"><input type="checkbox" name="blocks_room" value="1" checked> <?= e(tr('Dhoma bllokohet per rezervim')) ?></label>
+        <?php if ($canConfigureMaintenance): ?><div><label for="maintenance-due"><?= e(tr('Afati opsional; nese lihet bosh caktohet sipas urgjences')) ?></label><input id="maintenance-due" name="due_at" type="datetime-local"></div><?php endif; ?>
         <div class="form-grid__wide">
             <label for="maintenance-description">Përshkrimi i problemit</label>
             <textarea id="maintenance-description" name="description" rows="3" maxlength="4000" required></textarea>
@@ -120,6 +122,23 @@ $counts = array_count_values(array_column($rooms, 'housekeeping_status'));
 
 <?php if ($canViewMaintenance): ?>
 <section class="panel">
+    <div class="operations-stats" aria-label="Permbledhje e mirembajtjes">
+        <article class="stat"><span><?= e(tr('Raportime aktive')) ?></span><strong><?= e($maintenanceMetrics['open']) ?></strong></article>
+        <article class="stat"><span><?= e(tr('VONUAR')) ?></span><strong><?= e($maintenanceMetrics['overdue']) ?></strong></article>
+        <article class="stat"><span><?= e(tr('Urgjente')) ?></span><strong><?= e($maintenanceMetrics['urgent']) ?></strong></article>
+        <article class="stat"><span><?= e(tr('Mesatarja e zgjidhjes')) ?></span><strong><?= $maintenanceMetrics['avg_resolution_minutes'] === null ? '—' : e(round($maintenanceMetrics['avg_resolution_minutes'] / 60, 1) . ' h') ?></strong></article>
+        <article class="stat"><span><?= e(tr('Dhoma jo gati')) ?></span><strong><?= e(count($notReadyRooms)) ?></strong></article>
+    </div>
+    <p class="muted"><?= e(tr('Afatet fillestare: urgjente 2 ore, e larte 8 ore, normale 24 ore, e ulet 72 ore. Mesatarja llogaritet nga raportimi deri te zgjidhja.')) ?></p>
+    <?php if ($notReadyRooms !== []): ?><p><strong><?= e(tr('Dhoma jo gati')) ?>:</strong> <?php foreach ($notReadyRooms as $notReady): ?><span class="status-badge status-badge--<?= e($notReady['status']) ?>"><?= e($notReady['number']) ?></span> <?php endforeach; ?></p><?php endif; ?>
+    <form method="get" action="/operations" class="form-grid" id="maintenance">
+        <div><label for="filter-room"><?= e(tr('Dhoma')) ?></label><select id="filter-room" name="room_id"><option value=""><?= e(tr('Te gjitha')) ?></option><?php foreach ($rooms as $room): ?><option value="<?= e($room['id']) ?>" <?= (string) ($maintenanceFilters['room_id'] ?? '') === (string) $room['id'] ? 'selected' : '' ?>><?= e($room['number']) ?></option><?php endforeach; ?></select></div>
+        <div><label for="filter-status"><?= e(tr('Statusi')) ?></label><select id="filter-status" name="status"><option value=""><?= e(tr('Te gjitha')) ?></option><?php foreach (['open' => 'E hapur', 'in_progress' => 'Ne proces', 'resolved' => 'E zgjidhur', 'cancelled' => 'E anuluar'] as $value => $label): ?><option value="<?= e($value) ?>" <?= ($maintenanceFilters['status'] ?? '') === $value ? 'selected' : '' ?>><?= e(tr($label)) ?></option><?php endforeach; ?></select></div>
+        <div><label for="filter-priority"><?= e(tr('Perparesia')) ?></label><select id="filter-priority" name="priority"><option value=""><?= e(tr('Te gjitha')) ?></option><?php foreach (['urgent' => 'Urgjente', 'high' => 'E larte', 'normal' => 'Normale', 'low' => 'E ulet'] as $value => $label): ?><option value="<?= e($value) ?>" <?= ($maintenanceFilters['priority'] ?? '') === $value ? 'selected' : '' ?>><?= e(tr($label)) ?></option><?php endforeach; ?></select></div>
+        <div><label for="filter-assignee"><?= e(tr('Punonjesi')) ?></label><select id="filter-assignee" name="assigned_to"><option value=""><?= e(tr('Te gjitha')) ?></option><?php foreach ($maintenanceStaff as $person): ?><option value="<?= e($person['id']) ?>" <?= (string) ($maintenanceFilters['assigned_to'] ?? '') === (string) $person['id'] ? 'selected' : '' ?>><?= e($person['name']) ?></option><?php endforeach; ?></select></div>
+        <div><label for="filter-from"><?= e(tr('Nga data')) ?></label><input id="filter-from" type="date" name="from" value="<?= e($maintenanceFilters['from'] ?? '') ?>"></div><div><label for="filter-to"><?= e(tr('Deri me')) ?></label><input id="filter-to" type="date" name="to" value="<?= e($maintenanceFilters['to'] ?? '') ?>"></div>
+        <label class="checkbox-label"><input type="checkbox" name="overdue" value="1" <?= ($maintenanceFilters['overdue'] ?? '') === '1' ? 'checked' : '' ?>> <?= e(tr('Vetem te vonuarat')) ?></label><button class="button" type="submit"><?= e(tr('Filtro')) ?></button>
+    </form>
     <h2>Raportimet e mirëmbajtjes</h2>
     <?php if ($issues === []): ?>
         <p class="empty-state">Nuk ka raportime të mirëmbajtjes.</p>
@@ -132,6 +151,9 @@ $counts = array_count_values(array_column($rooms, 'housekeeping_status'));
                         <small>Raportuar <?= e($issue['created_at']) ?><?= $issue['assignee_name'] ? ' · Përgjegjës: ' . e($issue['assignee_name']) : '' ?></small>
                     </div>
                     <p><?= nl2br(e($issue['description'])) ?></p>
+                    <small><?= e(tr('Afati')) ?>: <?= e($issue['due_at'] ?? '—') ?><?= (int) $issue['is_overdue'] === 1 ? ' · ' . e(tr('VONUAR')) : '' ?></small>
+                    <?php if ((int) $issue['blocks_room'] === 1): ?><small> · <?= e(tr('Dhoma bllokohet per rezervim')) ?></small><?php endif; ?>
+                    <?php if ($issue['technician_notes']): ?><p><strong><?= e(tr('Shenime teknike')) ?>:</strong> <?= nl2br(e($issue['technician_notes'])) ?></p><?php endif; ?>
                     <small>Raportoi: <?= e($issue['reporter_name'] ?? 'Përdorues i fshirë') ?></small>
                     <?php if ($canManageMaintenance && in_array($issue['status'], ['open', 'in_progress'], true)): ?>
                         <form method="post" action="/maintenance/<?= e($issue['id']) ?>/status" class="inline-form">
@@ -142,13 +164,34 @@ $counts = array_count_values(array_column($rooms, 'housekeeping_status'));
                                     <?php if ($value !== $issue['status']): ?><option value="<?= e($value) ?>"><?= e($label) ?></option><?php endif; ?>
                                 <?php endforeach; ?>
                             </select>
-                            <button class="button button--light" type="submit">Ruaj</button>
+                            <label for="maintenance-notes-<?= e($issue['id']) ?>"><?= e(tr('Shenime teknike')) ?></label><textarea id="maintenance-notes-<?= e($issue['id']) ?>" name="technician_notes" rows="2" maxlength="4000"><?= e($issue['technician_notes'] ?? '') ?></textarea>
+                            <button class="button button--light" type="submit"><?= e(tr('Ruaj')) ?></button>
                         </form>
+                    <?php endif; ?>
+                    <?php if ($canConfigureMaintenance && in_array($issue['status'], ['open', 'in_progress'], true)): ?>
+                    <details><summary><?= e(tr('Ndrysho prioritetin, afatin ose pergjegjesin')) ?></summary>
+                        <form method="post" action="/maintenance/<?= e($issue['id']) ?>/update" class="form-grid"><?= csrf_field() ?>
+                            <div><label><?= e(tr('Perparesia')) ?><select name="priority"><?php foreach ($priorityLabels as $value => $label): ?><option value="<?= e($value) ?>" <?= $issue['priority'] === $value ? 'selected' : '' ?>><?= e(tr($label)) ?></option><?php endforeach; ?></select></label></div>
+                            <div><label><?= e(tr('Afati')) ?><input type="datetime-local" name="due_at" value="<?= e($issue['due_at'] ? date('Y-m-d\\TH:i', strtotime($issue['due_at'])) : '') ?>" required></label></div>
+                            <div><label><?= e(tr('Punonjesi')) ?><select name="assigned_to"><option value=""><?= e(tr('Pa caktim')) ?></option><?php foreach ($maintenanceStaff as $person): ?><option value="<?= e($person['id']) ?>" <?= (string) $issue['assigned_to'] === (string) $person['id'] ? 'selected' : '' ?>><?= e($person['name']) ?></option><?php endforeach; ?></select></label></div>
+                            <input type="hidden" name="blocks_room" value="0"><label class="checkbox-label"><input type="checkbox" name="blocks_room" value="1" <?= (int) $issue['blocks_room'] === 1 ? 'checked' : '' ?>> <?= e(tr('Dhoma bllokohet per rezervim')) ?></label><button class="button" type="submit"><?= e(tr('Ruaj')) ?></button>
+                        </form>
+                    </details>
                     <?php endif; ?>
                 </article>
             <?php endforeach; ?>
         </div>
     <?php endif; ?>
+</section>
+<?php endif; ?>
+
+<?php if ($canViewMaintenance): ?>
+<section class="panel">
+    <h2><?= e(tr('Historiku i mirembajtjes')) ?></h2>
+    <?php if ($maintenanceHistory === []): ?><p class="muted"><?= e(tr('Ende nuk ka ndryshime ne historik.')) ?></p><?php else: ?>
+    <div class="table-wrap"><table class="responsive-table"><thead><tr><th><?= e(tr('Dhoma')) ?></th><th><?= e(tr('Veprimi')) ?></th><th><?= e(tr('Statusi')) ?></th><th><?= e(tr('Ndryshoi')) ?></th><th><?= e(tr('Koha')) ?></th><th><?= e(tr('Detajet')) ?></th></tr></thead><tbody>
+    <?php foreach ($maintenanceHistory as $entry): ?><tr><td><?= e($entry['room_number']) ?></td><td><?= e(tr($entry['event_type'])) ?></td><td><?= e(tr($maintenanceLabels[$entry['new_status']] ?? $entry['new_status'])) ?></td><td><?= e($entry['actor_name'] ?? '—') ?></td><td><?= e($entry['changed_at']) ?></td><td><?php if ($entry['details']): ?><code><?= e($entry['details']) ?></code><?php else: ?>—<?php endif; ?></td></tr><?php endforeach; ?>
+    </tbody></table></div><?php endif; ?>
 </section>
 <?php endif; ?>
 

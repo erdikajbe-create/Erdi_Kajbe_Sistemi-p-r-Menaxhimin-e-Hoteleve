@@ -38,7 +38,7 @@ $sessions = [];
 for ($i = 0; $i < $count; $i++) {
     $cookie = tempnam(sys_get_temp_dir(), 'hh');
     $csrf = call('GET', "$base/api/auth/csrf", null, $cookie)['data']['csrf_token'];
-    $login = call('POST', "$base/api/auth/login", ['email' => 'recepsion@hotelhub.test', 'password' => 'password'], $cookie, $csrf);
+    $login = call('POST', "$base/api/auth/login", ['email' => 'recepsion.123@hotelhub.test', 'password' => 'HotelHub2026'], $cookie, $csrf);
     $sessions[] = [$cookie, $login['data']['csrf_token']];
 }
 

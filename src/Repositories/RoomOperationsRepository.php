@@ -30,23 +30,75 @@ final readonly class RoomOperationsRepository
             'SELECT r.id, r.number, r.floor, r.status, COALESCE(h.status, \'ready\') AS housekeeping_status, '
             . 'rt.name AS room_type_name, '
             . '(SELECT COUNT(*) FROM maintenance_issues mi WHERE mi.room_id = r.id '
-            . "AND mi.status IN ('open','in_progress')) AS active_maintenance_count "
+            . "AND mi.status IN ('open','in_progress') AND mi.blocks_room = 1) AS active_maintenance_count "
             . 'FROM rooms r JOIN room_types rt ON rt.id = r.room_type_id '
             . 'LEFT JOIN room_housekeeping h ON h.room_id = r.id ORDER BY r.number',
         )->fetchAll();
     }
 
-    public function maintenanceIssues(): array
+    public function maintenanceIssues(array $filters = [], ?int $assignedTo = null): array
     {
-        return $this->pdo->query(
-            'SELECT mi.id, mi.room_id, r.number AS room_number, mi.description, mi.priority, mi.status, '
-            . 'mi.created_at, mi.updated_at, mi.resolved_at, reporter.name AS reporter_name, assignee.name AS assignee_name '
+        [$where, $params] = $this->maintenanceWhere($filters, $assignedTo);
+        $statement = $this->pdo->prepare(
+            'SELECT mi.id, mi.room_id, r.number AS room_number, mi.description, mi.technician_notes, '
+            . 'mi.priority, mi.status, mi.assigned_to, mi.due_at, mi.blocks_room, mi.created_at, mi.updated_at, mi.resolved_at, '
+            . 'reporter.name AS reporter_name, assignee.name AS assignee_name, '
+            . "(mi.status IN ('open','in_progress') AND mi.due_at < CURRENT_TIMESTAMP) AS is_overdue "
             . 'FROM maintenance_issues mi JOIN rooms r ON r.id = mi.room_id '
             . 'LEFT JOIN users reporter ON reporter.id = mi.reported_by '
-            . 'LEFT JOIN users assignee ON assignee.id = mi.assigned_to '
-            . 'ORDER BY FIELD(mi.status, \'open\', \'in_progress\', \'resolved\', \'cancelled\'), '
-            . 'FIELD(mi.priority, \'urgent\', \'high\', \'normal\', \'low\'), mi.created_at DESC LIMIT 200',
-        )->fetchAll();
+            . 'LEFT JOIN users assignee ON assignee.id = mi.assigned_to ' . $where
+            . 'ORDER BY (mi.status IN (\'resolved\', \'cancelled\')), '
+            . 'FIELD(mi.priority, \'urgent\', \'high\', \'normal\', \'low\'), mi.due_at IS NULL, mi.due_at, mi.created_at DESC LIMIT 300',
+        );
+        $statement->execute($params);
+        return $statement->fetchAll();
+    }
+
+    public function maintenanceMetrics(array $filters = [], ?int $assignedTo = null): array
+    {
+        [$where, $params] = $this->maintenanceWhere($filters, $assignedTo);
+        $statement = $this->pdo->prepare(
+            'SELECT '
+            . "COALESCE(SUM(status IN ('open','in_progress')),0) AS open_count, "
+            . "COALESCE(SUM(status IN ('open','in_progress') AND due_at < CURRENT_TIMESTAMP),0) AS overdue_count, "
+            . "COALESCE(SUM(status IN ('open','in_progress') AND priority = 'urgent'),0) AS urgent_count, "
+            . "AVG(CASE WHEN status = 'resolved' AND resolved_at IS NOT NULL THEN TIMESTAMPDIFF(MINUTE, created_at, resolved_at) END) AS avg_resolution_minutes "
+            . 'FROM maintenance_issues mi ' . $where,
+        );
+        $statement->execute($params);
+        $row = $statement->fetch() ?: [];
+        return [
+            'open' => (int) ($row['open_count'] ?? 0), 'overdue' => (int) ($row['overdue_count'] ?? 0),
+            'urgent' => (int) ($row['urgent_count'] ?? 0), 'avg_resolution_minutes' => $row['avg_resolution_minutes'] === null ? null : (int) round((float) $row['avg_resolution_minutes']),
+        ];
+    }
+
+    public function maintenanceHistory(?int $assignedTo = null): array
+    {
+        $sql = 'SELECT h.id, h.issue_id, h.previous_status, h.new_status, h.event_type, h.details, h.changed_at, '
+            . 'r.number AS room_number, u.name AS actor_name FROM maintenance_issue_history h '
+            . 'JOIN maintenance_issues mi ON mi.id = h.issue_id JOIN rooms r ON r.id = mi.room_id '
+            . 'LEFT JOIN users u ON u.id = h.changed_by ';
+        if ($assignedTo !== null) $sql .= 'WHERE mi.assigned_to = :assignee ';
+        $sql .= 'ORDER BY h.changed_at DESC, h.id DESC LIMIT 100';
+        $statement = $this->pdo->prepare($sql);
+        $statement->execute($assignedTo === null ? [] : ['assignee' => $assignedTo]);
+        return $statement->fetchAll();
+    }
+
+    /** @return array{0:string,1:array<string,mixed>} */
+    private function maintenanceWhere(array $filters, ?int $assignedTo): array
+    {
+        $clauses = [];
+        $params = [];
+        foreach (['room_id' => 'mi.room_id', 'status' => 'mi.status', 'priority' => 'mi.priority', 'assigned_to' => 'mi.assigned_to'] as $key => $column) {
+            if (($filters[$key] ?? '') !== '') { $clauses[] = $column . ' = :' . $key; $params[$key] = $filters[$key]; }
+        }
+        if (($filters['from'] ?? '') !== '') { $clauses[] = 'mi.created_at >= :date_from'; $params['date_from'] = $filters['from'] . ' 00:00:00'; }
+        if (($filters['to'] ?? '') !== '') { $clauses[] = 'mi.created_at < :date_to'; $params['date_to'] = (new \DateTimeImmutable($filters['to']))->modify('+1 day')->format('Y-m-d 00:00:00'); }
+        if (($filters['overdue'] ?? '') === '1') $clauses[] = "mi.status IN ('open','in_progress') AND mi.due_at < CURRENT_TIMESTAMP";
+        if ($assignedTo !== null) { $clauses[] = 'mi.assigned_to = :assigned_scope'; $params['assigned_scope'] = $assignedTo; }
+        return [$clauses === [] ? '' : 'WHERE ' . implode(' AND ', $clauses) . ' ', $params];
     }
 
     public function housekeepingHistory(): array
@@ -71,7 +123,7 @@ final readonly class RoomOperationsRepository
     public function hasActiveMaintenance(int $roomId): bool
     {
         $statement = $this->pdo->prepare(
-            "SELECT EXISTS(SELECT 1 FROM maintenance_issues WHERE room_id = :id AND status IN ('open','in_progress'))",
+            "SELECT EXISTS(SELECT 1 FROM maintenance_issues WHERE room_id = :id AND status IN ('open','in_progress') AND blocks_room = 1)",
         );
         $statement->execute(['id' => $roomId]);
 
@@ -85,6 +137,13 @@ final readonly class RoomOperationsRepository
         );
         $statement->execute(['id' => $userId]);
 
+        return (bool) $statement->fetchColumn();
+    }
+
+    public function isMaintenanceStaff(int $userId): bool
+    {
+        $statement = $this->pdo->prepare("SELECT EXISTS(SELECT 1 FROM users WHERE id = :id AND role = 'maintenance')");
+        $statement->execute(['id' => $userId]);
         return (bool) $statement->fetchColumn();
     }
 
@@ -163,15 +222,19 @@ final readonly class RoomOperationsRepository
         string $priority,
         int $reporterId,
         ?int $assigneeId,
+        string $dueAt,
+        bool $blocksRoom,
     ): int {
         $statement = $this->pdo->prepare(
-            'INSERT INTO maintenance_issues (room_id, description, priority, reported_by, assigned_to) '
-            . 'VALUES (:room_id, :description, :priority, :reported_by, :assigned_to)',
+            'INSERT INTO maintenance_issues (room_id, description, priority, due_at, blocks_room, reported_by, assigned_to) '
+            . 'VALUES (:room_id, :description, :priority, :due_at, :blocks_room, :reported_by, :assigned_to)',
         );
         $statement->execute([
             'room_id' => $roomId,
             'description' => $description,
             'priority' => $priority,
+            'due_at' => $dueAt,
+            'blocks_room' => $blocksRoom ? 1 : 0,
             'reported_by' => $reporterId,
             'assigned_to' => $assigneeId,
         ]);
@@ -182,7 +245,7 @@ final readonly class RoomOperationsRepository
     public function lockMaintenanceIssue(int $issueId): ?array
     {
         $statement = $this->pdo->prepare(
-            'SELECT id, room_id, status FROM maintenance_issues WHERE id = :id FOR UPDATE',
+            'SELECT id, room_id, description, priority, status, assigned_to, due_at, blocks_room, technician_notes, resolved_at FROM maintenance_issues WHERE id = :id FOR UPDATE',
         );
         $statement->execute(['id' => $issueId]);
         $issue = $statement->fetch();
@@ -205,6 +268,18 @@ final readonly class RoomOperationsRepository
         ]);
     }
 
+    public function updateMaintenanceDetails(int $issueId, string $priority, string $dueAt, ?int $assigneeId, bool $blocksRoom): void
+    {
+        $statement = $this->pdo->prepare('UPDATE maintenance_issues SET priority = :priority, due_at = :due_at, assigned_to = :assigned_to, blocks_room = :blocks_room WHERE id = :id');
+        $statement->execute(['priority' => $priority, 'due_at' => $dueAt, 'assigned_to' => $assigneeId, 'blocks_room' => $blocksRoom ? 1 : 0, 'id' => $issueId]);
+    }
+
+    public function updateTechnicianNotes(int $issueId, ?string $notes): void
+    {
+        $statement = $this->pdo->prepare('UPDATE maintenance_issues SET technician_notes = :notes WHERE id = :id');
+        $statement->execute(['notes' => $notes, 'id' => $issueId]);
+    }
+
     public function recordMaintenanceStatusChange(int $issueId, int $actorId, string $previous, string $next): void
     {
         $statement = $this->pdo->prepare(
@@ -217,5 +292,11 @@ final readonly class RoomOperationsRepository
             'previous' => $previous,
             'next' => $next,
         ]);
+    }
+
+    public function recordMaintenanceDetailsChange(int $issueId, int $actorId, string $event, array $before, array $after): void
+    {
+        $statement = $this->pdo->prepare('INSERT INTO maintenance_issue_history (issue_id, changed_by, previous_status, new_status, event_type, details) VALUES (:issue, :actor, :previous, :next, :event, :details)');
+        $statement->execute(['issue' => $issueId, 'actor' => $actorId, 'previous' => $before['status'], 'next' => $after['status'], 'event' => $event, 'details' => json_encode(['before' => $before, 'after' => $after], JSON_THROW_ON_ERROR)]);
     }
 }

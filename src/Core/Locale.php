@@ -46,6 +46,19 @@ final class Locale
             'Zgjidhni periudhë të vlefshme deri në një vit.' => 'Choose a valid date range of up to one year.',
             'Ofertat speciale' => 'Special offers', 'Lista e pritjes' => 'Waiting list',
             'Kërkesat e mysafirëve' => 'Guest requests',
+            'Raportime aktive' => 'Open reports', 'VONUAR' => 'OVERDUE', 'Urgjente' => 'Urgent',
+            'Mesatarja e zgjidhjes' => 'Average resolution', 'Dhoma jo gati' => 'Rooms not ready',
+            'Afatet fillestare: urgjente 2 ore, e larte 8 ore, normale 24 ore, e ulet 72 ore. Mesatarja llogaritet nga raportimi deri te zgjidhja.' => 'Default targets: urgent 2 hours, high 8 hours, normal 24 hours, low 72 hours. Average is measured from report to resolution.',
+            'Te gjitha' => 'All', 'Statusi' => 'Status', 'Perparesia' => 'Priority', 'Punonjesi' => 'Staff member',
+            'Deri me' => 'To date', 'Vetem te vonuarat' => 'Overdue only', 'Filtro' => 'Filter',
+            'Afati' => 'Deadline', 'Dhoma bllokohet per rezervim' => 'Room is blocked from booking',
+            'Shenime teknike' => 'Technician notes', 'Ndrysho prioritetin, afatin ose pergjegjesin' => 'Edit priority, deadline, or assignee',
+            'Pa caktim' => 'Unassigned', 'Ruaj' => 'Save', 'E hapur' => 'Open', 'Ne proces' => 'In progress',
+            'E zgjidhur' => 'Resolved', 'E anuluar' => 'Cancelled', 'Urgjente' => 'Urgent', 'E larte' => 'High', 'Normale' => 'Normal', 'E ulet' => 'Low',
+            'Historiku i mirembajtjes' => 'Maintenance history', 'Ende nuk ka ndryshime ne historik.' => 'No maintenance changes have been recorded yet.',
+            'Veprimi' => 'Action', 'Ndryshoi' => 'Changed by', 'Koha' => 'Time',
+            'created' => 'Created', 'details_changed' => 'Details changed', 'technician_notes' => 'Technician notes', 'status_changed' => 'Status changed',
+            'Afati opsional; nese lihet bosh caktohet sipas urgjences' => 'Optional deadline; when left blank it is set by priority',
         ];
         return $dictionary[$text] ?? $text;
     }

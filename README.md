@@ -90,13 +90,13 @@ databaza ka tabela.
 
 ## Llogaritë demo
 
-Pas setup-it mund të hysh me fjalëkalimin `password`:
+Pas setup-it mund të hysh me llogaritë demo:
 
-| Roli | Email |
-|---|---|
-| Admin | `admin@hotelhub.test` |
-| Recepsionist | `recepsion@hotelhub.test` |
-| Mysafir | `besa@example.test` |
+| Roli | Email | Fjalëkalimi |
+|---|---|---|
+| Admin | `admin123@hotelhub.test` | `HotelHub2026` |
+| Recepsionist | `recepsion.123@hotelhub.test` | `HotelHub2026` |
+| Mysafir | `besa@example.test` | `password` |
 
 Ndrysho kredencialet demo para përdorimit jashtë ambientit lokal.
 
@@ -177,3 +177,9 @@ Pas vendosjes se kodit, ekzekuto `php database/apply_updates.php` per migrimet e
 Per kujtesat e mberritjes ekzekuto `php bin/send_arrival_reminders.php` periodikisht (rekomandohet cdo ore). Per ofertat e listes se pritjes ekzekuto `php bin/process_waitlist.php` periodikisht; oferta skadon pas 24 oresh dhe nuk krijon rezervim automatik.
 
 SMS/WhatsApp eshte opsional. Vendos kredencialet Twilio ne `.env` sipas `.env.example`. Mysafiri duhet te jape pelqimin te llogaria e vet dhe te kete numer ne format nderkombetar. Pa konfigurim ose pelqim, procesi i rezervimit dhe email-i vazhdojne normalisht. Pas check-out dergohet lidhje vleresimi njeperdorimshe, e vlefshme 30 dite.
+
+### Mirembajtja me SLA
+
+Migrimi `030_maintenance_sla.sql` shton afatet, shenimet teknike, shenimin nese defekti bllokon dhomen dhe metadhenat e historikut. Ne databaze ekzistuese ekzekuto nga rrenja e projektit `C:\xampp11\php\php.exe database\apply_updates.php`; ky skript ruan raportimet dhe historikun.
+
+Afatet fillestare jane: urgjente 2 ore, e larte 8 ore, normale 24 ore dhe e ulet 72 ore. Administratori mund ta ndryshoje afatin dhe caktimin. Vonesat llogariten ne momentin e hapjes se faqes, ndersa koha mesatare matet nga krijimi deri te zgjidhja. Stafi i mirembajtjes sheh dhe perditeson vetem raportimet qe i jane caktuar.

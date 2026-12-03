@@ -1,9 +1,9 @@
--- Të dhëna demo. Fjalëkalimi i të gjitha llogarive: "password" (ndryshoje në prodhim!)
+-- Kredencialet lokale: stafi përdor HotelHub2026; mysafiri demo përdor password.
 -- Nëse nuk ke zgjedhur databazën: USE hotelhub;
 
 INSERT INTO users (name, email, password_hash, role, phone) VALUES
-('Admin Hotel',     'admin@hotelhub.test',    '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'admin',        '+38344000001'),
-('Arta Recepsioni', 'recepsion@hotelhub.test','$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'receptionist', '+38344000002'),
+('HotelHub Admin',  'admin123@hotelhub.test',  '$2y$12$2ggtDcjtnlWSy26pg78itOZ5jnKWRQXFU1XwyFHqCbL3drrqwdCJq', 'admin',        '+38344000001'),
+('HotelHub Reception', 'recepsion.123@hotelhub.test', '$2y$12$2ggtDcjtnlWSy26pg78itOZ5jnKWRQXFU1XwyFHqCbL3drrqwdCJq', 'receptionist', '+38344000002'),
 ('Besa Mysafire',   'besa@example.test',      '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'guest',        '+38344000003');
 
 INSERT INTO room_types (name, description, base_price, capacity) VALUES

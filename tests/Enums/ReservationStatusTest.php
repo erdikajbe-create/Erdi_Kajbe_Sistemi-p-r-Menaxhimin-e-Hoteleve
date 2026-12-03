@@ -15,7 +15,7 @@ final class ReservationStatusTest extends TestCase
     public function testValuesMatchDatabaseEnum(): void
     {
         self::assertSame(
-            ['pending', 'confirmed', 'checked_in', 'checked_out', 'cancelled'],
+            ['pending', 'confirmed', 'checked_in', 'checked_out', 'cancelled', 'no_show'],
             array_column(S::cases(), 'value'),
         );
     }
@@ -39,17 +39,17 @@ final class ReservationStatusTest extends TestCase
 
     public function testFinalStatusesCannotChange(): void
     {
-        foreach ([S::CheckedOut, S::Cancelled] as $final) {
+        foreach ([S::CheckedOut, S::Cancelled, S::NoShow] as $final) {
             foreach (S::cases() as $target) {
                 self::assertFalse($final->canTransitionTo($target), $final->value . ' → ' . $target->value);
             }
         }
     }
 
-    public function testOnlyCancelledReleasesTheRoom(): void
+    public function testCancelledAndNoShowReleaseTheRoom(): void
     {
         foreach (S::cases() as $status) {
-            self::assertSame($status !== S::Cancelled, $status->blocksRoom(), $status->value);
+            self::assertSame(!in_array($status, [S::Cancelled, S::NoShow], true), $status->blocksRoom(), $status->value);
         }
     }
 }

@@ -32,10 +32,21 @@ final readonly class RoomOperationsController
     {
         $user = Auth::requirePermission('operations.view');
         $manageTasks = Auth::can('operations.tasks.manage');
+        $filters = $this->operations->maintenanceFilters($_GET);
+        $maintenanceScope = $user['role'] === 'maintenance' ? (int) $user['id'] : null;
+        $rooms = $this->repository->rooms();
+        $notReadyRooms = array_values(array_filter($rooms, static fn (array $room): bool =>
+            in_array($room['status'], ['maintenance', 'cleaning'], true) || $room['housekeeping_status'] !== 'ready'));
         Response::html(View::render('operations/index', [
             'title' => 'Operacionet e dhomave',
-            'rooms' => $this->repository->rooms(),
-            'issues' => $this->repository->maintenanceIssues(),
+            'rooms' => $rooms,
+            'issues' => $this->repository->maintenanceIssues($filters, $maintenanceScope),
+            'maintenanceMetrics' => $this->repository->maintenanceMetrics($filters, $maintenanceScope),
+            'maintenanceHistory' => $this->repository->maintenanceHistory($maintenanceScope),
+            'maintenanceFilters' => $filters,
+            'notReadyRooms' => $notReadyRooms,
+            'maintenanceStaff' => array_values(array_filter($this->users->listMaintenanceStaff(), static fn (array $person): bool =>
+                $user['role'] !== 'maintenance' || (int) $person['id'] === (int) $user['id'])),
             'history' => $this->repository->housekeepingHistory(),
             'staff' => Auth::can('maintenance.report') ? $this->users->listOperationalStaff() : [],
             'canViewHousekeeping' => Auth::can('housekeeping.view'),
@@ -43,6 +54,7 @@ final readonly class RoomOperationsController
             'canViewMaintenance' => Auth::can('maintenance.view'),
             'canReportMaintenance' => Auth::can('maintenance.report'),
             'canManageMaintenance' => Auth::can('maintenance.manage'),
+            'canConfigureMaintenance' => $user['role'] === 'admin',
             'tasks' => $this->staffTasks?->tasks($manageTasks ? null : (int) $user['id']) ?? [],
             'shifts' => $this->staffTasks?->shifts($user['role'] === 'admin' ? null : (int) $user['id']) ?? [],
             'canManageTasks' => $manageTasks,
@@ -110,7 +122,7 @@ final readonly class RoomOperationsController
         $user = Auth::requirePermission('maintenance.report');
         Csrf::verify($_POST['_csrf'] ?? null);
         try {
-            $this->operations->createMaintenanceIssue($_POST, (int) $user['id']);
+            $this->operations->createMaintenanceIssue($_POST, (int) $user['id'], $user['role'] === 'admin', $user['role'] === 'maintenance' ? (int) $user['id'] : null);
             Flash::add('success', 'Raportimi i mirëmbajtjes u regjistrua.');
         } catch (AppException $exception) {
             Flash::add('error', $exception->getMessage());
@@ -127,11 +139,26 @@ final readonly class RoomOperationsController
                 (int) $id,
                 Input::string($_POST, 'status'),
                 (int) $user['id'],
+                $user['role'] === 'maintenance' ? (int) $user['id'] : null,
+                is_string($_POST['technician_notes'] ?? null) ? trim($_POST['technician_notes']) : null,
             );
             Flash::add('success', 'Statusi i mirëmbajtjes u përditësua.');
         } catch (AppException $exception) {
             Flash::add('error', $exception->getMessage());
         }
         Response::redirect('/operations');
+    }
+
+    public function updateMaintenanceIssue(string $id): void
+    {
+        $user = Auth::requireRole('admin');
+        Csrf::verify($_POST['_csrf'] ?? null);
+        try {
+            $this->operations->updateMaintenanceIssue((int) $id, $_POST, (int) $user['id']);
+            Flash::add('success', 'Detajet e raportimit u ruajten.');
+        } catch (AppException $exception) {
+            Flash::add('error', $exception->getMessage());
+        }
+        Response::redirect('/operations#maintenance');
     }
 }

@@ -65,4 +65,9 @@ final readonly class UserRepository
             . "WHERE role IN ('admin', 'receptionist', 'housekeeping', 'maintenance') ORDER BY role, name",
         )->fetchAll();
     }
+
+    public function listMaintenanceStaff(): array
+    {
+        return $this->pdo->query("SELECT id, name, role FROM users WHERE role = 'maintenance' ORDER BY name")->fetchAll();
+    }
 }

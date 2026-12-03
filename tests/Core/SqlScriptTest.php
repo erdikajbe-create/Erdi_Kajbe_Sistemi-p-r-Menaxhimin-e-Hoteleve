@@ -19,6 +19,13 @@ final class SqlScriptTest extends TestCase
         self::assertStringContainsString('SET @x = 1; END', $statements[1]);
     }
 
+    public function testIgnoresSemicolonsInsideLineComments(): void
+    {
+        $statements = SqlScript::split("-- koment me; pikepresje\nINSERT INTO a VALUES (1);\n");
+
+        self::assertSame(['INSERT INTO a VALUES (1)'], $statements);
+    }
+
     public function testAllMigrationsCanBeParsed(): void
     {
         foreach (SqlScript::files(dirname(__DIR__, 2) . '/database') as $file) {

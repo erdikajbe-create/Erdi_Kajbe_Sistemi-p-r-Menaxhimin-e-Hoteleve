@@ -153,6 +153,7 @@ final class Application
             ['POST', '/rooms/{id}/housekeeping', 'changeHousekeepingStatus'],
             ['POST', '/maintenance', 'createMaintenanceIssue'],
             ['POST', '/maintenance/{id}/status', 'changeMaintenanceStatus'],
+            ['POST', '/maintenance/{id}/update', 'updateMaintenanceIssue'],
             ['POST', '/staff-tasks', 'createTask'],
             ['POST', '/staff-tasks/{id}/status', 'changeTaskStatus'],
             ['POST', '/staff-shifts', 'createShift'],
