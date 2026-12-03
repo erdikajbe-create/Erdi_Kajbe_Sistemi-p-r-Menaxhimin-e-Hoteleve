@@ -8,10 +8,11 @@ use HotelHub\Core\Response;
 use HotelHub\Core\View;
 use HotelHub\Exceptions\ValidationException;
 use HotelHub\Services\AvailabilityService;
+use HotelHub\Repositories\RoomTypeRepository;
 
 final readonly class AvailabilityController
 {
-    public function __construct(private AvailabilityService $availability)
+    public function __construct(private AvailabilityService $availability, private RoomTypeRepository $roomTypes)
     {
     }
 
@@ -20,6 +21,7 @@ final readonly class AvailabilityController
         Response::html(View::render('availability/index', [
             'title' => 'Kërko dhoma të lira',
             'today' => date('Y-m-d'),
+            'roomTypes' => $this->roomTypes->all(),
             'search' => [
                 'check_in' => is_string($_GET['check_in'] ?? null) ? $_GET['check_in'] : '',
                 'check_out' => is_string($_GET['check_out'] ?? null) ? $_GET['check_out'] : '',

@@ -12,6 +12,9 @@ $canAddCharges = $isStaff && in_array($status, [ReservationStatus::Confirmed, Re
 $canPay = $canPay && $status->isOpen() && \HotelHub\Core\Money::compare($balance, '0') > 0;
 $canGuestReview = $isGuest && $status === ReservationStatus::CheckedOut && !$reviewExists;
 ?>
+<?php if ($isGuest && in_array($reservation['status'], [ReservationStatus::Confirmed->value, ReservationStatus::CheckedIn->value], true)): ?>
+<section class="panel"><h2>Rezervo mëngjes ose spa</h2><?php if ($appointments !== []): ?><ul><?php foreach ($appointments as $appointment): ?><li><?= e($appointment['service_name']) ?> · <?= e($appointment['starts_at']) ?> · <?= e($appointment['status']) ?></li><?php endforeach; ?></ul><?php endif; ?><?php if ($appointmentSlots !== []): ?><form method="post" action="/reservations/<?= e($id) ?>/appointments" class="form-grid"><?= csrf_field() ?><div class="form-grid__wide"><label for="appointment-slot">Termini</label><select id="appointment-slot" name="slot_id" required><?php foreach ($appointmentSlots as $slot): ?><option value="<?= e($slot['id']) ?>"><?= e($slot['service_name']) ?> · <?= e(date_al($slot['starts_at'], true)) ?> · vende të lira <?= e((int) $slot['capacity'] - (int) $slot['booked']) ?></option><?php endforeach; ?></select></div><div><label for="appointment-people">Persona</label><input id="appointment-people" name="people" type="number" min="1" max="20" value="1" required></div><div class="form-grid__wide"><label for="appointment-notes">Shënime</label><textarea id="appointment-notes" name="notes" maxlength="500" rows="2"></textarea></div><button class="button" type="submit">Kërko termin</button></form><?php elseif ($appointments === []): ?><p class="muted">Nuk ka termine të lira për këtë qëndrim.</p><?php endif; ?></section>
+<?php endif; ?>
 <section class="page-heading page-heading--split">
     <div>
         <p class="eyebrow">Rezervimi</p>
@@ -25,6 +28,12 @@ $canGuestReview = $isGuest && $status === ReservationStatus::CheckedOut && !$rev
     <div class="flash flash--error" role="alert"><?= e($errors['_action']) ?></div>
 <?php endif; ?>
 
+<?php if ($isGuest && in_array($reservation['status'], [ReservationStatus::Confirmed->value, ReservationStatus::CheckedIn->value], true)): ?>
+<section class="panel"><h2>Dërgo kërkesë</h2><p class="muted">Stafi do ta shohë kërkesën dhe do t’ju përgjigjet këtu.</p><form method="post" action="/requests" class="form-grid"><?= csrf_field() ?><input type="hidden" name="reservation_id" value="<?= e($reservation['id']) ?>"><div><label for="request-category">Kategoria</label><select id="request-category" name="category"><option value="housekeeping">Pastrimi</option><option value="maintenance">Problem në dhomë</option><option value="food">Ushqimi</option><option value="other">Tjetër</option></select></div><div class="form-grid__wide"><label for="request-message">Kërkesa</label><textarea id="request-message" name="message" maxlength="3000" required rows="3"></textarea></div><button class="button" type="submit">Dërgo kërkesën</button></form></section>
+<section class="panel"><h2>Parking</h2><?php if ($parkingRequests !== []): ?><p class="muted">Kërkesa: <?= e($parkingRequests[0]['status']) ?><?= $parkingRequests[0]['space_code'] ? ' · Vendi ' . e($parkingRequests[0]['space_code']) : '' ?></p><?php else: ?><form method="post" action="/reservations/<?= e($id) ?>/parking" class="form-grid"><?= csrf_field() ?><div><label for="vehicle-model">Modeli i automjetit (opsional)</label><input id="vehicle-model" name="vehicle_model" maxlength="80"></div><div><label for="license-plate">Targa (opsionale)</label><input id="license-plate" name="license_plate" maxlength="20"></div><button class="button" type="submit">Kërko parking</button></form><?php endif; ?></section>
+<section class="panel"><h2>Transport</h2><form method="post" action="/reservations/<?= e($id) ?>/transport" class="form-grid"><?= csrf_field() ?><div><label for="transport-direction">Shërbimi</label><select id="transport-direction" name="direction"><option value="airport_pickup">Marrje nga aeroporti</option><option value="airport_dropoff">Dërgim në aeroport</option><option value="other">Transport tjetër</option></select></div><div><label for="transport-time">Data dhe ora</label><input id="transport-time" name="pickup_at" type="datetime-local" min="<?= e($reservation['check_in']) ?>T00:00" max="<?= e($reservation['check_out']) ?>T23:59" required></div><div><label for="transport-location">Lokacioni i marrjes</label><input id="transport-location" name="pickup_location" maxlength="200" required></div><div><label for="transport-flight">Numri i fluturimit</label><input id="transport-flight" name="flight_number" maxlength="30"></div><div><label for="transport-passengers">Udhëtarët</label><input id="transport-passengers" name="passengers" type="number" min="1" max="9" value="1" required></div><div class="form-grid__wide"><label for="transport-notes">Shënime</label><textarea id="transport-notes" name="notes" maxlength="1000" rows="2"></textarea></div><button class="button" type="submit">Kërko transport</button></form><?php if ($transportRequests !== []): ?><ul><?php foreach ($transportRequests as $request): ?><li><?= e($request['pickup_at']) ?> · <?= e($request['direction']) ?> · <?= e($request['status']) ?></li><?php endforeach; ?></ul><?php endif; ?></section>
+<?php endif; ?>
+
 <div class="detail-layout">
     <section class="panel">
         <h2>Qëndrimi</h2>
@@ -33,6 +42,7 @@ $canGuestReview = $isGuest && $status === ReservationStatus::CheckedOut && !$rev
             <dd><?= e($isFinance ? 'Mysafir' : $reservation['first_name'] . ' ' . $reservation['last_name']) ?>
                 <?php if ($isStaff): ?>
                     <span class="muted"><?= e(implode(' · ', array_filter([$reservation['guest_phone'], $reservation['guest_email'], $reservation['document_number']]))) ?></span>
+                    <?php if ($reservation['guest_user_id'] !== null): ?><a class="button button--light" href="/admin/guests/<?= e($reservation['guest_user_id']) ?>">Historiku i mysafirit</a><?php endif; ?>
                 <?php endif; ?>
             </dd>
             <dt>Dhoma</dt>
@@ -72,6 +82,9 @@ $canGuestReview = $isGuest && $status === ReservationStatus::CheckedOut && !$rev
                 <?php if (!$canCheckInToday): ?>
                     <span class="muted">Check-in lejohet nga <?= e(date_al($reservation['check_in'])) ?>.</span>
                 <?php endif; ?>
+                <?php if ($reservation['check_out'] < date('Y-m-d')): ?>
+                    <form method="post" action="/reservations/<?= e($id) ?>/no-show" class="inline-form" data-confirm="Ta shënoni këtë rezervim si mosparaqitje?"><?= csrf_field() ?><button class="button button--danger" type="submit">Shëno mosparaqitje</button></form>
+                <?php endif; ?>
             <?php endif; ?>
             <?php if ($isStaff && $status === ReservationStatus::CheckedIn): ?>
                 <form method="post" action="/reservations/<?= e($id) ?>/check-out" class="inline-form">
@@ -86,6 +99,7 @@ $canGuestReview = $isGuest && $status === ReservationStatus::CheckedOut && !$rev
                 <form method="post" action="/reservations/<?= e($id) ?>/cancel" class="inline-form"
                     data-confirm="Ta anulojmë rezervimin <?= e($reservation['code']) ?>? Ky veprim nuk kthehet.">
                     <?= csrf_field() ?>
+                    <?php if ($isStaff): ?><label class="sr-only" for="cancel-reason">Arsyeja e anulimit (opsionale)</label><input id="cancel-reason" name="reason" maxlength="500" placeholder="Arsyeja e anulimit (opsionale)"><?php endif; ?>
                     <button class="button button--danger" type="submit">Anulo rezervimin</button>
                 </form>
             <?php elseif ($isGuest && $status->canTransitionTo(ReservationStatus::Cancelled)): ?>
@@ -100,8 +114,9 @@ $canGuestReview = $isGuest && $status === ReservationStatus::CheckedOut && !$rev
             <tbody>
                 <tr>
                     <td><?= e($invoice['nights']) ?> <?= $invoice['nights'] === 1 ? 'natë' : 'netë' ?> × <?= e(money($invoice['price_per_night'])) ?></td>
-                    <td class="num"><?= e(money($invoice['nights_total'])) ?></td>
+                    <td class="num"><?= e(money($invoice['subtotal_amount'])) ?></td>
                 </tr>
+                <?php if (\HotelHub\Core\Money::compare($invoice['discount_amount'], '0') > 0): ?><tr><td><?= $invoice['promotion_name'] !== null ? 'Ofertë speciale: ' . e($invoice['promotion_name']) : 'Zbritje për mysafir të kthyer (' . e($invoice['discount_percent']) . '%)' ?></td><td class="num">−<?= e(money($invoice['discount_amount'])) ?></td></tr><?php endif; ?>
                 <?php foreach ($invoice['services'] as $line): ?>
                     <tr>
                         <td><?= e($line['name']) ?> × <?= e($line['quantity']) ?> <span class="muted">(<?= e(money($line['unit_price'])) ?> · <?= e(date_al($line['added_at'])) ?>)</span></td>
@@ -136,6 +151,12 @@ $canGuestReview = $isGuest && $status === ReservationStatus::CheckedOut && !$rev
             <form method="post" action="/payments/stripe/checkout" class="stripe-checkout-form">
                 <?= csrf_field() ?><input type="hidden" name="reservation_id" value="<?= e($id) ?>">
                 <button class="button button--gold" type="submit">Paguaj online me Stripe · <?= e(money($balance)) ?></button>
+            </form>
+        <?php endif; ?>
+        <?php if ($isGuest && $status->isOpen() && \HotelHub\Core\Money::compare($balance, '0') > 0): ?>
+            <form method="post" action="/reservations/<?= e($id) ?>/gift-voucher" class="form-grid" data-submit-once>
+                <?= csrf_field() ?><div><label for="voucher-code">Kodi i kuponit dhuratë</label><input id="voucher-code" name="voucher_code" minlength="32" maxlength="32" autocomplete="off" required></div>
+                <button class="button button--light" type="submit">Përdor kuponin</button>
             </form>
         <?php endif; ?>
     </section>

@@ -117,7 +117,7 @@ final readonly class RoomRepository
             . "FROM rooms r JOIN room_types rt ON rt.id = r.room_type_id "
             . "WHERE r.status NOT IN ('maintenance','cleaning') AND rt.capacity >= :guests "
             . "AND NOT EXISTS (SELECT 1 FROM reservations x WHERE x.room_id = r.id "
-            . "  AND x.status <> 'cancelled' AND x.check_in < :check_out AND x.check_out > :check_in) "
+            . "  AND x.status NOT IN ('cancelled','no_show') AND x.check_in < :check_out AND x.check_out > :check_in) "
             . "ORDER BY rt.base_price, r.number",
         );
         $statement->execute(['guests' => $guests, 'check_in' => $checkIn, 'check_out' => $checkOut]);

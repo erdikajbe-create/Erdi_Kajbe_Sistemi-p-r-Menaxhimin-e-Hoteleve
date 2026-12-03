@@ -9,7 +9,8 @@ use PDO;
 final readonly class ReservationRepository
 {
     private const SELECT_DETAILS = 'SELECT res.id, res.code, res.guest_id, res.room_id, res.created_by, '
-        . 'res.check_in, res.check_out, res.adults, res.children, res.status, res.total_amount, res.notes, '
+        . 'res.check_in, res.check_out, res.adults, res.children, res.status, res.total_amount, '
+        . 'res.subtotal_amount, res.discount_percent, res.discount_amount, res.promotion_id, res.promotion_name, res.notes, '
         . 'res.created_at, g.first_name, g.last_name, g.email AS guest_email, g.phone AS guest_phone, '
         . 'g.document_number, g.user_id AS guest_user_id, r.number AS room_number, r.status AS room_status, '
         . 'rt.name AS room_type_name, rt.base_price, u.name AS created_by_name '
@@ -26,7 +27,7 @@ final readonly class ReservationRepository
     public function countOverlaps(int $roomId, string $checkIn, string $checkOut, ?int $exceptId = null): int
     {
         $statement = $this->pdo->prepare(
-            "SELECT COUNT(*) FROM reservations WHERE room_id = :room_id AND status <> 'cancelled' "
+            "SELECT COUNT(*) FROM reservations WHERE room_id = :room_id AND status NOT IN ('cancelled','no_show') "
             . 'AND check_in < :check_out AND check_out > :check_in AND id <> :except_id',
         );
         $statement->execute([
@@ -41,16 +42,25 @@ final readonly class ReservationRepository
 
     /**
      * @param array{code: string, guest_id: int, room_id: int, created_by: ?int, check_in: string,
-     *     check_out: string, adults: int, children: int, status: string, total_amount: string, notes: ?string} $data
+     *     check_out: string, adults: int, children: int, status: string, total_amount: string,
+     *     subtotal_amount?: string, discount_percent?: string, discount_amount?: string,
+     *     promotion_id?: ?int, promotion_name?: ?string, notes: ?string} $data
      */
     public function insert(array $data): int
     {
         $statement = $this->pdo->prepare(
             'INSERT INTO reservations (code, guest_id, room_id, created_by, check_in, check_out, adults, '
-            . 'children, status, total_amount, notes) VALUES (:code, :guest_id, :room_id, :created_by, '
-            . ':check_in, :check_out, :adults, :children, :status, :total_amount, :notes)',
+            . 'children, status, subtotal_amount, discount_percent, discount_amount, promotion_id, promotion_name, total_amount, notes) '
+            . 'VALUES (:code, :guest_id, :room_id, :created_by, :check_in, :check_out, :adults, :children, '
+            . ':status, :subtotal_amount, :discount_percent, :discount_amount, :promotion_id, :promotion_name, :total_amount, :notes)',
         );
-        $statement->execute($data);
+        $statement->execute($data + [
+            'subtotal_amount' => $data['total_amount'],
+            'discount_percent' => '0.00',
+            'discount_amount' => '0.00',
+            'promotion_id' => null,
+            'promotion_name' => null,
+        ]);
 
         return (int) $this->pdo->lastInsertId();
     }
@@ -71,8 +81,10 @@ final readonly class ReservationRepository
     public function lock(int $id): ?array
     {
         $statement = $this->pdo->prepare(
-            'SELECT res.id, res.room_id, res.status, res.check_in, res.check_out, res.total_amount, '
+            'SELECT res.id, res.room_id, r.room_type_id, res.status, res.check_in, res.check_out, res.total_amount, '
+            . 'res.subtotal_amount, res.discount_percent, res.discount_amount, res.promotion_id, res.promotion_name, '
             . 'g.user_id AS guest_user_id FROM reservations res JOIN guests g ON g.id = res.guest_id '
+            . 'JOIN rooms r ON r.id = res.room_id '
             . 'WHERE res.id = :id FOR UPDATE',
         );
         $statement->execute(['id' => $id]);
@@ -81,17 +93,19 @@ final readonly class ReservationRepository
         return $reservation === false ? null : $reservation;
     }
 
-    public function updateStatus(int $id, string $status): void
+    public function updateStatus(int $id, string $status, ?string $cancellationReason = null): void
     {
-        $statement = $this->pdo->prepare('UPDATE reservations SET status = :status WHERE id = :id');
-        $statement->execute(['status' => $status, 'id' => $id]);
+        $statement = $this->pdo->prepare('UPDATE reservations SET status = :status, cancellation_reason = :reason WHERE id = :id');
+        $statement->execute(['status' => $status, 'reason' => $cancellationReason, 'id' => $id]);
     }
 
-    public function update(int $id, int $roomId, string $checkIn, string $checkOut, int $adults, int $children, string $totalAmount, ?string $notes): void
+    public function update(int $id, int $roomId, string $checkIn, string $checkOut, int $adults, int $children, string $subtotalAmount, string $discountPercent, string $discountAmount, string $totalAmount, ?string $notes): void
     {
         $statement = $this->pdo->prepare(
             'UPDATE reservations SET room_id = :room_id, check_in = :check_in, check_out = :check_out, '
-            . 'adults = :adults, children = :children, total_amount = :total_amount, notes = :notes WHERE id = :id',
+            . 'adults = :adults, children = :children, subtotal_amount = :subtotal_amount, '
+            . 'discount_percent = :discount_percent, discount_amount = :discount_amount, '
+            . 'total_amount = :total_amount, notes = :notes WHERE id = :id',
         );
         $statement->execute([
             'room_id' => $roomId,
@@ -99,6 +113,9 @@ final readonly class ReservationRepository
             'check_out' => $checkOut,
             'adults' => $adults,
             'children' => $children,
+            'subtotal_amount' => $subtotalAmount,
+            'discount_percent' => $discountPercent,
+            'discount_amount' => $discountAmount,
             'total_amount' => $totalAmount,
             'notes' => $notes,
             'id' => $id,

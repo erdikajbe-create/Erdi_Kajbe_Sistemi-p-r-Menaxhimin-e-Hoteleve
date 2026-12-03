@@ -6,15 +6,20 @@ namespace HotelHub\Controllers;
 
 use HotelHub\Core\Auth;
 use HotelHub\Core\Money;
+use HotelHub\Core\Csrf;
+use HotelHub\Core\Flash;
+use HotelHub\Core\Input;
 use HotelHub\Core\Response;
 use HotelHub\Core\View;
 use HotelHub\Enums\ReservationStatus;
+use HotelHub\Exceptions\ValidationException;
+use HotelHub\Repositories\GuestPreferenceRepository;
 use HotelHub\Services\InvoiceService;
 use HotelHub\Services\ReservationService;
 
 final readonly class AccountController
 {
-    public function __construct(private ReservationService $reservations, private InvoiceService $invoices)
+    public function __construct(private ReservationService $reservations, private InvoiceService $invoices, private GuestPreferenceRepository $preferences)
     {
     }
 
@@ -36,9 +41,42 @@ final readonly class AccountController
         }
         Response::html(View::render('account/index', [
             'title' => 'Llogaria ime', 'reservations' => $reservations, 'today' => $today,
-            'upcoming' => count(array_filter($rows, static fn (array $row): bool => $row['check_in'] >= $today && $row['status'] !== ReservationStatus::Cancelled->value)),
+            'upcoming' => count(array_filter($rows, static fn (array $row): bool => $row['check_in'] >= $today && !in_array($row['status'], [ReservationStatus::Cancelled->value, ReservationStatus::NoShow->value], true))),
             'pending' => count(array_filter($rows, static fn (array $row): bool => $row['status'] === ReservationStatus::Pending->value)),
             'paid' => $paid, 'balance' => $balance,
+            'preferences' => $this->preferences->find((int) $user['id']),
         ]));
+    }
+
+    public function updatePreferences(): void
+    {
+        $user = Auth::requireRole('guest');
+        Csrf::verifyRequest();
+        $food = trim(Input::string($_POST, 'food_preferences'));
+        $birthday = trim(Input::string($_POST, 'birthday'));
+        $anniversary = trim(Input::string($_POST, 'anniversary'));
+        $consent = isset($_POST['celebration_opt_in']);
+        $messagingConsent = isset($_POST['messaging_consent']);
+        $channel = Input::string($_POST, 'messaging_channel');
+        $errors = [];
+        if (mb_strlen($food) > 1000) $errors[] = 'Preferencat nuk mund të kalojnë 1000 karaktere.';
+        if ($messagingConsent && !in_array($channel, ['sms', 'whatsapp'], true)) $errors[] = 'Zgjidhni SMS ose WhatsApp.';
+        foreach (['Ditëlindja' => $birthday, 'Përvjetori' => $anniversary] as $label => $date) {
+            if ($date !== '' && !\HotelHub\Core\StayRules::isValidDate($date)) $errors[] = $label . ' nuk është datë e vlefshme.';
+        }
+        if ($errors !== []) {
+            Flash::add('error', implode(' ', $errors));
+            Response::redirect('/account');
+        }
+        $this->preferences->save(
+            (int) $user['id'], $food === '' ? null : $food,
+            $consent && $birthday !== '' ? $birthday : null,
+            $consent && $anniversary !== '' ? $anniversary : null,
+            $consent,
+            $messagingConsent,
+            $messagingConsent ? $channel : null,
+        );
+        Flash::add('success', 'Preferencat u ruajtën.');
+        Response::redirect('/account');
     }
 }

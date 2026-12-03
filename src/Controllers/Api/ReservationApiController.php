@@ -63,7 +63,13 @@ final readonly class ReservationApiController
 
     public function cancel(string $id): void
     {
-        $this->act($id, fn (array $user) => $this->reservations->cancel((int) $id, $user));
+        $input = Request::input();
+        $this->act($id, fn (array $user) => $this->reservations->cancel((int) $id, $user, is_string($input['reason'] ?? null) ? $input['reason'] : ''));
+    }
+
+    public function markNoShow(string $id): void
+    {
+        $this->act($id, fn (array $user) => $this->reservations->markNoShow((int) $id, $user));
     }
 
     public function checkIn(string $id): void
@@ -125,6 +131,10 @@ final readonly class ReservationApiController
             'adults' => (int) $row['adults'],
             'children' => (int) $row['children'],
             'total_amount' => $row['total_amount'],
+            'subtotal_amount' => $row['subtotal_amount'] ?? $row['total_amount'],
+            'discount_percent' => $row['discount_percent'] ?? '0.00',
+            'discount_amount' => $row['discount_amount'] ?? '0.00',
+            'promotion_name' => $row['promotion_name'] ?? null,
             'room' => [
                 'id' => (int) $row['room_id'],
                 'number' => $row['room_number'],

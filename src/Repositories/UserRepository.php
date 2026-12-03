@@ -23,6 +23,14 @@ final readonly class UserRepository
         return $user === false ? null : $user;
     }
 
+    public function findById(int $id): ?array
+    {
+        $statement = $this->pdo->prepare('SELECT id, name, email, role, phone, created_at FROM users WHERE id = :id');
+        $statement->execute(['id' => $id]);
+        $user = $statement->fetch();
+        return $user === false ? null : $user;
+    }
+
     public function create(string $name, string $email, string $passwordHash, string $role): int
     {
         $statement = $this->pdo->prepare(

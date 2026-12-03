@@ -16,6 +16,18 @@
     </div>
 <?php endif; ?>
 
+<?php if ($quote !== null): ?>
+    <section class="panel invoice-summary" aria-label="Përmbledhja e çmimit">
+        <h2>Çmimi për <?= e($quote['nights']) ?> netë</h2>
+        <p>Çmimi fillestar: <strong><?= e(money($quote['subtotal'])) ?></strong></p>
+        <?php if ($quote['promotion_name'] !== null): ?><p>Oferta <?= e($quote['promotion_name']) ?>: <strong>−<?= e(money($quote['discount'])) ?></strong></p>
+        <?php elseif ($quote['percent'] !== '0.00'): ?><p>Zbritje për mysafir të kthyer (<?= e($quote['percent']) ?>%): <strong>−<?= e(money($quote['discount'])) ?></strong></p><?php endif; ?>
+        <p>Totali: <strong><?= e(money($quote['total'])) ?></strong></p>
+    </section>
+<?php elseif ($returningGuest): ?>
+    <p class="muted">Llogaria juaj përfiton 10% zbritje për qëndrime të përfunduara më parë.</p>
+<?php endif; ?>
+
 <?php if ($room === null && !$isStaff): ?>
     <section class="panel empty-state">
         <h2>Zgjidhni fillimisht një dhomë</h2>
@@ -114,7 +126,7 @@
                     <div><label for="phone">Numri i telefonit</label><input id="phone" name="phone" type="tel" maxlength="30" required value="<?= e($old['phone'] ?? '') ?>"><?= field_error($errors, 'phone') ?></div>
                     <div><label for="email">Email (opsional)</label><input id="email" name="email" type="email" maxlength="150" value="<?= e($old['email'] ?? '') ?>"><?= field_error($errors, 'email') ?></div>
                 </div>
-                <p class="muted">Nuk nevojitet llogari. Do t'ju kontaktojmë për konfirmimin e rezervimit.</p>
+                <p class="muted">Rezervimi dërgohet te recepsioni për konfirmim.</p>
             </fieldset>
         <?php endif; ?>
 

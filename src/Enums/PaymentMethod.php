@@ -9,6 +9,7 @@ enum PaymentMethod: string
     case Cash = 'cash';
     case Card = 'card';
     case BankTransfer = 'bank_transfer';
+    case GiftVoucher = 'gift_voucher';
 
     public function label(): string
     {
@@ -16,6 +17,7 @@ enum PaymentMethod: string
             self::Cash => 'Cash',
             self::Card => 'Kartë',
             self::BankTransfer => 'Transfertë bankare',
+            self::GiftVoucher => 'Kupon dhuratë',
         };
     }
 }

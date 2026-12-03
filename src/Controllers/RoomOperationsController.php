@@ -14,6 +14,8 @@ use HotelHub\Exceptions\AppException;
 use HotelHub\Repositories\RoomOperationsRepository;
 use HotelHub\Repositories\UserRepository;
 use HotelHub\Services\RoomOperationsService;
+use HotelHub\Services\StaffTaskService;
+use HotelHub\Repositories\StaffTaskRepository;
 
 final readonly class RoomOperationsController
 {
@@ -21,12 +23,15 @@ final readonly class RoomOperationsController
         private RoomOperationsService $operations,
         private RoomOperationsRepository $repository,
         private UserRepository $users,
+        private ?StaffTaskService $staffTaskService = null,
+        private ?StaffTaskRepository $staffTasks = null,
     ) {
     }
 
     public function index(): void
     {
-        Auth::requirePermission('operations.view');
+        $user = Auth::requirePermission('operations.view');
+        $manageTasks = Auth::can('operations.tasks.manage');
         Response::html(View::render('operations/index', [
             'title' => 'Operacionet e dhomave',
             'rooms' => $this->repository->rooms(),
@@ -38,7 +43,49 @@ final readonly class RoomOperationsController
             'canViewMaintenance' => Auth::can('maintenance.view'),
             'canReportMaintenance' => Auth::can('maintenance.report'),
             'canManageMaintenance' => Auth::can('maintenance.manage'),
+            'tasks' => $this->staffTasks?->tasks($manageTasks ? null : (int) $user['id']) ?? [],
+            'shifts' => $this->staffTasks?->shifts($user['role'] === 'admin' ? null : (int) $user['id']) ?? [],
+            'canManageTasks' => $manageTasks,
+            'canManageShifts' => $user['role'] === 'admin',
         ]));
+    }
+
+    public function createTask(): void
+    {
+        $user = Auth::requirePermission('operations.tasks.manage');
+        Csrf::verify($_POST['_csrf'] ?? null);
+        try {
+            $this->staffTaskService?->createTask($_POST, $user);
+            Flash::add('success', 'Detyra u caktua.');
+        } catch (AppException $exception) {
+            Flash::add('error', $exception->getMessage());
+        }
+        Response::redirect('/operations');
+    }
+
+    public function createShift(): void
+    {
+        $user = Auth::requireRole('admin');
+        Csrf::verify($_POST['_csrf'] ?? null);
+        try {
+            $this->staffTaskService?->createShift($_POST, $user);
+            Flash::add('success', 'Turni u planifikua.');
+        } catch (AppException $exception) {
+            Flash::add('error', $exception->getMessage());
+        }
+        Response::redirect('/operations');
+    }
+
+    public function changeTaskStatus(string $id): void
+    {
+        $user = Auth::requirePermission('operations.view');
+        Csrf::verify($_POST['_csrf'] ?? null);
+        $updated = $this->staffTasks?->changeStatus(
+            (int) $id, Input::string($_POST, 'status'), (int) $user['id'],
+            Auth::can('operations.tasks.manage') ? null : (int) $user['id'],
+        ) ?? false;
+        Flash::add($updated ? 'success' : 'error', $updated ? 'Statusi i detyrës u përditësua.' : 'Detyra nuk mund të përditësohej.');
+        Response::redirect('/operations');
     }
 
     public function changeHousekeepingStatus(string $id): void

@@ -17,18 +17,31 @@ $staffLinks = match ($currentUser['role'] ?? '') {
         ['/operations', 'Pastrimi dhe mirëmbajtja', '⚒'],
         ['/admin/room-types', 'Llojet e dhomave', '◇'],
         ['/admin/services', 'Shërbimet', '✧'],
+        ['/admin/promotions', 'Ofertat speciale', '％'],
+        ['/admin/vouchers', 'Kuponët dhuratë', '▧'],
+        ['/admin/waitlist', 'Lista e pritjes', '…'],
+        ['/requests', 'Kërkesat e mysafirëve', '✉'],
+        ['/operations/inventory', 'Inventari dhe sendet', '▤'],
+        ['/operations/facilities', 'Parking dhe transport', '▣'],
+        ['/operations/appointments', 'Terminet', '◷'],
+        ['/map', 'Harta e hotelit', '⌖'],
         ['/admin/staff', 'Stafi', '♙'],
         ['/admin/reports', 'Raportet', '▥'],
         ['/admin/audit-logs', 'Audit log', '≡'],
         ['/admin/reviews', 'Vlerësimet', '☆'],
     ],
     'receptionist' => [
+        ['/requests', 'Kërkesat e mysafirëve', '✉'],
+        ['/operations/inventory', 'Inventari dhe sendet', '▤'],
+        ['/operations/facilities', 'Parking dhe transport', '▣'],
+        ['/operations/appointments', 'Terminet', '◷'],
         ['/reservations', 'Rezervimet', '▤'],
         ['/rooms', 'Dhomat', '▱'],
         ['/operations', 'Pastrimi dhe mirëmbajtja', '⚒'],
     ],
     'housekeeping', 'maintenance' => [
         ['/operations', 'Pastrimi dhe mirëmbajtja', '⚒'],
+        ['/operations/inventory', 'Inventari dhe sendet', '▤'],
     ],
     'finance' => [
         ['/reservations', 'Pagesat', '▤'],
@@ -85,7 +98,7 @@ $isNavActive = static fn (string $href): bool => $currentPath === $href || ($hre
             <?php if ($currentPath === '/'): ?>
                 <a href="#home"><?= e(tr('Kryefaqja')) ?></a><a href="#rooms"><?= e(tr('Dhomat')) ?></a><a href="#services"><?= e(tr('Shërbimet')) ?></a><a href="#gallery"><?= e(tr('Galeria')) ?></a><a href="#faq"><?= e(tr('Pyetje')) ?></a><a href="#about"><?= e(tr('Rreth nesh')) ?></a><a href="#contact"><?= e(tr('Kontakt')) ?></a>
             <?php else: ?>
-                <a href="/"><?= e(tr('Kryefaqja')) ?></a><a href="/availability" <?= $currentPath === '/availability' ? 'aria-current="page"' : '' ?>><?= e(tr('Disponueshmëria')) ?></a>
+                <a href="/"><?= e(tr('Kryefaqja')) ?></a><a href="/availability" <?= $currentPath === '/availability' ? 'aria-current="page"' : '' ?>><?= e(tr('Disponueshmëria')) ?></a><a href="/map">Harta e hotelit</a>
             <?php endif; ?>
             <?php if ($currentUser !== null): ?>
                 <?php if ($currentUser['role'] === 'guest'): ?><a href="/account"><?= e(tr('Llogaria ime')) ?></a><span class="nav-user"><?= e($currentUser['name']) ?></span><form method="post" action="/logout" class="inline-form"><?= csrf_field() ?><button class="link-button" type="submit"><?= e(tr('Dil')) ?></button></form>

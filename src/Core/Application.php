@@ -24,6 +24,16 @@ use HotelHub\Controllers\LocaleController;
 use HotelHub\Controllers\ReportController;
 use HotelHub\Controllers\ReviewController;
 use HotelHub\Controllers\StripePaymentController;
+use HotelHub\Controllers\PromotionController;
+use HotelHub\Controllers\WaitlistController;
+use HotelHub\Controllers\GuestRequestController;
+use HotelHub\Controllers\GuestHistoryController;
+use HotelHub\Controllers\HotelOperationsController;
+use HotelHub\Controllers\GuestFacilitiesController;
+use HotelHub\Controllers\HotelMapController;
+use HotelHub\Controllers\AppointmentController;
+use HotelHub\Controllers\GiftVoucherController;
+use HotelHub\Controllers\SurveyController;
 use HotelHub\Repositories\DashboardRepository;
 use HotelHub\Repositories\AuditLogRepository;
 use HotelHub\Repositories\ReservationRepository;
@@ -37,6 +47,18 @@ use HotelHub\Repositories\UserRepository;
 use HotelHub\Repositories\ReportRepository;
 use HotelHub\Repositories\ReviewRepository;
 use HotelHub\Repositories\StripePaymentRepository;
+use HotelHub\Repositories\PromotionRepository;
+use HotelHub\Repositories\WaitlistRepository;
+use HotelHub\Repositories\StaffTaskRepository;
+use HotelHub\Repositories\GuestRequestRepository;
+use HotelHub\Repositories\GuestPreferenceRepository;
+use HotelHub\Repositories\HotelOperationsRepository;
+use HotelHub\Repositories\GuestFacilitiesRepository;
+use HotelHub\Repositories\HotelMapRepository;
+use HotelHub\Repositories\AppointmentRepository;
+use HotelHub\Repositories\GiftVoucherRepository;
+use HotelHub\Repositories\MessageDeliveryRepository;
+use HotelHub\Repositories\SurveyRepository;
 use HotelHub\Services\AuthService;
 use HotelHub\Services\AvailabilityService;
 use HotelHub\Services\RoomManagementService;
@@ -46,7 +68,11 @@ use HotelHub\Services\InvoiceService;
 use HotelHub\Services\ServiceCatalogService;
 use HotelHub\Services\HotelAssistantService;
 use HotelHub\Services\ReservationNotificationService;
+use HotelHub\Services\WaitlistService;
+use HotelHub\Services\WaitlistNotificationService;
+use HotelHub\Services\StaffTaskService;
 use HotelHub\Services\SmtpMailer;
+use HotelHub\Services\TwilioMessagingService;
 use PDO;
 
 /**
@@ -76,6 +102,7 @@ final class Application
         private readonly array $smtpConfig = [],
         private readonly array $stripeConfig = [],
         private readonly array $appConfig = [],
+        private readonly array $messagingConfig = [],
     )
     {
     }
@@ -126,10 +153,44 @@ final class Application
             ['POST', '/rooms/{id}/housekeeping', 'changeHousekeepingStatus'],
             ['POST', '/maintenance', 'createMaintenanceIssue'],
             ['POST', '/maintenance/{id}/status', 'changeMaintenanceStatus'],
+            ['POST', '/staff-tasks', 'createTask'],
+            ['POST', '/staff-tasks/{id}/status', 'changeTaskStatus'],
+            ['POST', '/staff-shifts', 'createShift'],
+        ]);
+        $this->routes($router, HotelOperationsController::class, [
+            ['GET', '/operations/inventory', 'index'],
+            ['POST', '/operations/inventory', 'saveInventory'],
+            ['POST', '/operations/lost-found', 'reportLostFound'],
+            ['POST', '/operations/lost-found/{id}', 'updateLostFound'],
+        ]);
+        $this->routes($router, GuestFacilitiesController::class, [
+            ['GET', '/operations/facilities', 'index'],
+            ['POST', '/operations/facilities/parking-spaces', 'createSpace'],
+            ['POST', '/operations/facilities/parking/{id}', 'assignParking'],
+            ['POST', '/operations/facilities/transport/{id}', 'updateTransport'],
+            ['POST', '/reservations/{id}/parking', 'requestParking'],
+            ['POST', '/reservations/{id}/transport', 'requestTransport'],
+        ]);
+        $this->routes($router, HotelMapController::class, [
+            ['GET', '/map', 'index'], ['POST', '/admin/map', 'save'], ['POST', '/admin/map/{id}/delete', 'delete'],
+        ]);
+        $this->routes($router, AppointmentController::class, [
+            ['GET', '/operations/appointments', 'index'],
+            ['POST', '/operations/appointments/slots', 'createSlot'],
+            ['POST', '/operations/appointments/{id}/status', 'updateStatus'],
+            ['POST', '/reservations/{id}/appointments', 'book'],
         ]);
         $this->routes($router, AvailabilityController::class, [
             ['GET', '/availability', 'index'],
         ]);
+        $this->routes($router, WaitlistController::class, [
+            ['POST', '/waitlist', 'store'],
+            ['GET', '/admin/waitlist', 'index'],
+        ]);
+        $this->routes($router, GuestRequestController::class, [
+            ['GET', '/requests', 'index'], ['POST', '/requests', 'store'], ['POST', '/requests/{id}', 'update'],
+        ]);
+        $this->routes($router, GuestHistoryController::class, [['GET', '/admin/guests/{id}', 'show']]);
         $this->routes($router, ReservationController::class, [
             ['GET', '/reservations', 'index'],
             ['GET', '/reservations/export.csv', 'exportCsv'],
@@ -140,20 +201,31 @@ final class Application
             ['POST', '/reservations/{id}/edit', 'update'],
             ['POST', '/reservations/{id}/confirm', 'confirm'],
             ['POST', '/reservations/{id}/cancel', 'cancel'],
+            ['POST', '/reservations/{id}/no-show', 'markNoShow'],
             ['POST', '/reservations/{id}/check-in', 'checkIn'],
             ['POST', '/reservations/{id}/check-out', 'checkOut'],
             ['POST', '/reservations/{id}/services', 'addService'],
             ['POST', '/reservations/{id}/payments', 'addPayment'],
+            ['POST', '/reservations/{id}/gift-voucher', 'redeemVoucher'],
         ]);
         $this->routes($router, ServiceController::class, [
             ['GET', '/admin/services', 'index'],
             ['POST', '/admin/services', 'create'],
             ['POST', '/admin/services/{id}', 'update'],
         ]);
+        $this->routes($router, PromotionController::class, [
+            ['GET', '/admin/promotions', 'index'],
+            ['POST', '/admin/promotions', 'create'],
+            ['POST', '/admin/promotions/{id}/toggle', 'toggle'],
+        ]);
+        $this->routes($router, GiftVoucherController::class, [
+            ['GET', '/admin/vouchers', 'index'], ['POST', '/admin/vouchers', 'create'],
+        ]);
+        $this->routes($router, SurveyController::class, [['GET', '/survey/{token}', 'show'], ['POST', '/survey/{token}', 'submit']]);
         $this->routes($router, DashboardController::class, [
             ['GET', '/dashboard', 'index'],
         ]);
-        $this->routes($router, AccountController::class, [['GET', '/account', 'index']]);
+        $this->routes($router, AccountController::class, [['GET', '/account', 'index'], ['POST', '/account/preferences', 'updatePreferences']]);
         $this->routes($router, ReportController::class, [
             ['GET', '/admin/reports', 'index'], ['GET', '/admin/reports.csv', 'exportCsv'], ['GET', '/admin/reports.pdf', 'exportPdf'],
         ]);
@@ -196,6 +268,7 @@ final class Application
             ['GET', '/api/reservations/{id}', 'show'],
             ['POST', '/api/reservations/{id}/confirm', 'confirm'],
             ['POST', '/api/reservations/{id}/cancel', 'cancel'],
+            ['POST', '/api/reservations/{id}/no-show', 'markNoShow'],
             ['POST', '/api/reservations/{id}/check-in', 'checkIn'],
             ['POST', '/api/reservations/{id}/check-out', 'checkOut'],
             ['POST', '/api/reservations/{id}/services', 'addService'],
@@ -243,17 +316,46 @@ final class Application
                 ),
                 $this->get(RoomOperationsRepository::class),
                 $this->get(UserRepository::class),
+                new StaffTaskService($this->get(StaffTaskRepository::class), $this->get(RoomRepository::class), $this->get(UserRepository::class)),
+                $this->get(StaffTaskRepository::class),
             ),
             RoomTypeController::class => new RoomTypeController($this->roomManagementService(), $this->get(RoomTypeRepository::class)),
-            AvailabilityController::class => new AvailabilityController($this->availabilityService()),
+            AvailabilityController::class => new AvailabilityController($this->availabilityService(), $this->get(RoomTypeRepository::class)),
+            WaitlistController::class => new WaitlistController(
+                new WaitlistService($this->get(WaitlistRepository::class), $this->get(RoomTypeRepository::class)),
+                $this->get(RoomTypeRepository::class),
+            ),
+            HotelOperationsController::class => new HotelOperationsController(
+                $this->get(HotelOperationsRepository::class), $this->get(RoomRepository::class),
+            ),
+            GuestFacilitiesController::class => new GuestFacilitiesController(
+                $this->get(GuestFacilitiesRepository::class), $this->reservationService(),
+            ),
+            HotelMapController::class => new HotelMapController($this->get(HotelMapRepository::class)),
+            GuestRequestController::class => new GuestRequestController(
+                $this->get(GuestRequestRepository::class), $this->reservationService(), $this->get(UserRepository::class),
+            ),
+            GuestHistoryController::class => new GuestHistoryController(
+                $this->get(UserRepository::class), $this->get(ReservationRepository::class), $this->invoiceService(),
+                $this->get(ReviewRepository::class), $this->get(GuestPreferenceRepository::class),
+            ),
             ReservationController::class => new ReservationController(
                 $this->reservationService(), $this->invoiceService(), $this->get(RoomRepository::class),
                 $this->get(GuestRepository::class), $this->get(ServiceRepository::class),
-                $this->get(ReviewRepository::class),
+                $this->get(ReviewRepository::class), $this->get(PromotionRepository::class),
+                $this->get(GuestFacilitiesRepository::class), $this->get(AppointmentRepository::class),
+            ),
+            AppointmentController::class => new AppointmentController(
+                $this->get(AppointmentRepository::class), $this->get(ServiceRepository::class), $this->reservationService(),
             ),
             ServiceController::class => new ServiceController(
                 new ServiceCatalogService($this->get(ServiceRepository::class)), $this->get(ServiceRepository::class),
             ),
+            PromotionController::class => new PromotionController(
+                $this->get(PromotionRepository::class), $this->get(RoomTypeRepository::class),
+            ),
+            GiftVoucherController::class => new GiftVoucherController($this->get(GiftVoucherRepository::class)),
+            SurveyController::class => new SurveyController($this->pdo(), $this->get(SurveyRepository::class), $this->get(ReviewRepository::class)),
             DashboardController::class => new DashboardController($this->get(DashboardRepository::class)),
             AuthApiController::class => new AuthApiController($this->authService()),
             AssistantApiController::class => new AssistantApiController(new HotelAssistantService(
@@ -269,7 +371,7 @@ final class Application
             ),
             ReservationApiController::class => new ReservationApiController($this->reservationService(), $this->invoiceService()),
             DashboardApiController::class => new DashboardApiController($this->get(DashboardRepository::class)),
-            AccountController::class => new AccountController($this->reservationService(), $this->invoiceService()),
+            AccountController::class => new AccountController($this->reservationService(), $this->invoiceService(), $this->get(GuestPreferenceRepository::class)),
             ReportController::class => new ReportController($this->get(ReportRepository::class)),
             AuditLogController::class => new AuditLogController($this->get(AuditLogRepository::class)),
             ReviewController::class => new ReviewController($this->get(ReviewRepository::class), $this->reservationService()),
@@ -282,7 +384,7 @@ final class Application
                 $this->stripeConfig, $this->get(StripePaymentRepository::class),
                 new ReservationNotificationService($this->get(ReservationRepository::class), new SmtpMailer($this->smtpConfig + [
                     'host' => '', 'port' => 587, 'username' => '', 'password' => '', 'encryption' => 'tls', 'from' => '', 'from_name' => 'Hotel Erdi',
-                ])),
+                ]), $this->get(GuestPreferenceRepository::class), new TwilioMessagingService($this->messagingConfig), $this->get(MessageDeliveryRepository::class), $this->get(SurveyRepository::class), (string) ($this->appConfig['url'] ?? '')),
             ),
             default => throw new \LogicException('Controller i panjohur: ' . $class),
         };
@@ -316,8 +418,13 @@ final class Application
             $this->get(GuestRepository::class), $this->get(ServiceRepository::class), null,
             new ReservationNotificationService($this->get(ReservationRepository::class), new SmtpMailer($this->smtpConfig + [
                 'host' => '', 'port' => 587, 'username' => '', 'password' => '', 'encryption' => 'tls', 'from' => '', 'from_name' => 'Hotel Erdi',
-            ])), $this->get(StripePaymentRepository::class), $this->get(RoomOperationsRepository::class),
+            ]), $this->get(GuestPreferenceRepository::class), new TwilioMessagingService($this->messagingConfig), $this->get(MessageDeliveryRepository::class), $this->get(SurveyRepository::class), (string) ($this->appConfig['url'] ?? '')), $this->get(StripePaymentRepository::class), $this->get(RoomOperationsRepository::class),
             $this->get(AuditLogRepository::class),
+            $this->get(PromotionRepository::class),
+            new WaitlistNotificationService($this->get(WaitlistRepository::class), new SmtpMailer($this->smtpConfig + [
+                'host' => '', 'port' => 587, 'username' => '', 'password' => '', 'encryption' => 'tls', 'from' => '', 'from_name' => 'Hotel Erdi',
+            ]), $this->get(AvailabilityRepository::class)),
+            $this->get(GiftVoucherRepository::class),
         );
     }
 

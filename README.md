@@ -118,7 +118,16 @@ Ndrysho kredencialet demo para përdorimit jashtë ambientit lokal.
   llogarive të stafit brenda transaksioneve, pa ruajtur të dhëna karte ose sekrete.
 - Kërkim publik i dhomave të lira sipas datave dhe kapacitetit.
 - Rezervime me kode unike, parandalim të mbivendosjes në transaksion, role dhe
-  kontroll pronësie; recepsioni mund të regjistrojë mysafirë pa llogari.
+  kontroll pronësie; rezervimi publik kërkon llogari mysafiri, ndërsa recepsioni
+  mund të regjistrojë vizita pa llogari.
+- Zbritje 10% për mysafirët me të paktën një qëndrim të përfunduar, oferta
+  sezonale pa kombinim zbritjesh, listë pritjeje me ofertë 24-orëshe dhe raportim
+  të mosparaqitjeve. Përdor `database/apply_updates.php` për migrimet e reja.
+- Kujtesa e mbërritjes dërgohet një ditë para check-in-it nga detyra CLI:
+  `php bin/send_arrival_reminders.php`. Caktoje të ekzekutohet çdo ditë dhe vendos
+  `HOTEL_ADDRESS` në `.env`.
+- Ofertat e skaduara të listës së pritjes kalojnë te mysafiri pasues kur dhoma
+  është ende e lirë. Cakto `php bin/process_waitlist.php` të ekzekutohet çdo orë.
 - Konfirmim, anulim, check-in dhe check-out me kalime të vlefshme statusi.
 - Katalog shërbimesh, çmime të ruajtura në momentin e shtimit, pagesa të
   pjesshme/të plota dhe faturë me total e bilanc.
@@ -160,3 +169,11 @@ Demonstrim i rezervimeve paralele (KJF08), me aplikacionin të ndezur:
 php tests/manual/concurrent_booking.php http://localhost:8765 10
 # HTTP 201 × 1, HTTP 409 × 9
 ```
+
+## Operacionet dhe kanalet e mysafireve
+
+Pas vendosjes se kodit, ekzekuto `php database/apply_updates.php` per migrimet e reja (`019` e tutje). Migrimet regjistrohen sipas versionit dhe nuk perseriten pasi aplikohen.
+
+Per kujtesat e mberritjes ekzekuto `php bin/send_arrival_reminders.php` periodikisht (rekomandohet cdo ore). Per ofertat e listes se pritjes ekzekuto `php bin/process_waitlist.php` periodikisht; oferta skadon pas 24 oresh dhe nuk krijon rezervim automatik.
+
+SMS/WhatsApp eshte opsional. Vendos kredencialet Twilio ne `.env` sipas `.env.example`. Mysafiri duhet te jape pelqimin te llogaria e vet dhe te kete numer ne format nderkombetar. Pa konfigurim ose pelqim, procesi i rezervimit dhe email-i vazhdojne normalisht. Pas check-out dergohet lidhje vleresimi njeperdorimshe, e vlefshme 30 dite.

@@ -25,6 +25,8 @@ use HotelHub\Repositories\RoomRepository;
 use HotelHub\Repositories\RoomOperationsRepository;
 use HotelHub\Repositories\ServiceRepository;
 use HotelHub\Repositories\StripePaymentRepository;
+use HotelHub\Repositories\PromotionRepository;
+use HotelHub\Repositories\GiftVoucherRepository;
 use PDO;
 use PDOException;
 use Throwable;
@@ -56,6 +58,9 @@ final readonly class ReservationService
         private ?StripePaymentRepository $stripePayments = null,
         private ?RoomOperationsRepository $roomOperations = null,
         private ?AuditLogRepository $auditLogs = null,
+        private ?PromotionRepository $promotions = null,
+        private ?WaitlistNotificationService $waitlistNotifications = null,
+        private ?GiftVoucherRepository $giftVouchers = null,
     ) {
         $this->clock = $clock ?? static fn (): DateTimeImmutable => new DateTimeImmutable();
     }
@@ -90,21 +95,14 @@ final readonly class ReservationService
         return $this->createFor($input, $user);
     }
 
-    /** @param array<string, mixed> $input */
-    public function createAnonymous(array $input): int
-    {
-        return $this->createFor($input, null);
-    }
-
-    /** @param array<string, mixed> $input @param User|null $user */
-    private function createFor(array $input, ?array $user): int
+    /** @param array<string, mixed> $input @param User $user */
+    private function createFor(array $input, array $user): int
     {
         $input = array_intersect_key($input, array_flip(self::ALLOWED_FIELDS));
-        $isStaff = $user !== null && self::isStaff($user);
-        $anonymous = $user === null;
-        $data = $this->validateCreate($input, $isStaff, $anonymous);
+        $isStaff = self::isStaff($user);
+        $data = $this->validateCreate($input, $isStaff);
 
-        $id = $this->transaction(function () use ($data, $user, $isStaff, $anonymous): int {
+        $id = $this->transaction(function () use ($data, $user, $isStaff): int {
             $room = $this->rooms->lockWithType($data['room_id']);
             if ($room === null) {
                 throw new ValidationException(['room_id' => 'Dhoma e zgjedhur nuk ekziston.']);
@@ -123,30 +121,56 @@ final readonly class ReservationService
                 );
             }
 
-            $guestId = $isStaff ? $this->resolveStaffGuest($data)
-                : ($anonymous ? $this->resolveAnonymousGuest($data) : $this->resolveOwnGuest($user));
+            $guestId = $isStaff ? $this->resolveStaffGuest($data) : $this->resolveOwnGuest($user);
             $nights = StayRules::nights($data['check_in'], $data['check_out']);
+
+            $subtotalAmount = Money::mul((string) $room['base_price'], $nights);
+            $discountPercent = !$isStaff && $this->guests->hasCompletedReservationForUser((int) $user['id'])
+                ? '10.00' : '0.00';
+            $discountAmount = bcdiv(bcmul($subtotalAmount, $discountPercent, 2), '100', 2);
+            $promotionId = null;
+            $promotionName = null;
+            $promotion = $this->promotions?->bestForStay(
+                (int) $room['room_type_id'], $data['check_in'], $data['check_out'], $subtotalAmount,
+            );
+            if ($promotion !== null && Money::compare($promotion['discount_amount'], $discountAmount) > 0) {
+                $discountAmount = $promotion['discount_amount'];
+                $discountPercent = $promotion['discount_percent'];
+                $promotionId = $promotion['id'];
+                $promotionName = $promotion['name'];
+            }
+            $totalAmount = Money::sub($subtotalAmount, $discountAmount);
 
             $reservationId = $this->insertWithUniqueCode([
                 'guest_id' => $guestId,
                 'room_id' => $data['room_id'],
-                'created_by' => $user === null ? null : (int) $user['id'],
+                'created_by' => (int) $user['id'],
                 'check_in' => $data['check_in'],
                 'check_out' => $data['check_out'],
                 'adults' => $data['adults'],
                 'children' => $data['children'],
                 // rezervimet nga recepsioni krijohen direkt të konfirmuara (11.1, hapi 3)
                 'status' => ($isStaff ? ReservationStatus::Confirmed : ReservationStatus::Pending)->value,
-                'total_amount' => Money::mul((string) $room['base_price'], $nights),     // RB05
+                'subtotal_amount' => $subtotalAmount,
+                'discount_percent' => $discountPercent,
+                'discount_amount' => $discountAmount,
+                'promotion_id' => $promotionId,
+                'promotion_name' => $promotionName,
+                'total_amount' => $totalAmount,     // RB05
                 'notes' => $data['notes'],
             ]);
-            $this->auditLogs?->record($user === null ? null : (int) $user['id'], 'reservation.created', 'reservation', $reservationId, null, [
+            $this->auditLogs?->record((int) $user['id'], 'reservation.created', 'reservation', $reservationId, null, [
                 'guest_id' => $guestId,
                 'room_id' => $data['room_id'],
                 'check_in' => $data['check_in'],
                 'check_out' => $data['check_out'],
                 'status' => ($isStaff ? ReservationStatus::Confirmed : ReservationStatus::Pending)->value,
-                'total_amount' => Money::mul((string) $room['base_price'], $nights),
+                'subtotal_amount' => $subtotalAmount,
+                'discount_percent' => $discountPercent,
+                'discount_amount' => $discountAmount,
+                'promotion_id' => $promotionId,
+                'promotion_name' => $promotionName,
+                'total_amount' => $totalAmount,
             ]);
 
             return $reservationId;
@@ -206,6 +230,10 @@ final readonly class ReservationService
                 'total_amount' => (string) $reservation['total_amount'],
             ];
             $totalAmount = Money::mul((string) $room['base_price'], $nights);
+            $subtotalAmount = $totalAmount;
+            $discountPercent = (string) ($reservation['discount_percent'] ?? '0.00');
+            $discountAmount = bcdiv(bcmul($subtotalAmount, $discountPercent, 2), '100', 2);
+            $totalAmount = Money::sub($subtotalAmount, $discountAmount);
             $this->reservations->update(
                 $id,
                 $data['room_id'],
@@ -213,6 +241,9 @@ final readonly class ReservationService
                 $data['check_out'],
                 $data['adults'],
                 $data['children'],
+                $subtotalAmount,
+                $discountPercent,
+                $discountAmount,
                 $totalAmount,
                 $data['notes'],
             );
@@ -222,7 +253,10 @@ final readonly class ReservationService
                 'check_out' => $data['check_out'],
                 'adults' => $data['adults'],
                 'children' => $data['children'],
+                'subtotal_amount' => $subtotalAmount,
                 'total_amount' => $totalAmount,
+                'discount_percent' => $discountPercent,
+                'discount_amount' => $discountAmount,
             ]);
         });
     }
@@ -335,9 +369,14 @@ final readonly class ReservationService
      *
      * @param User $user
      */
-    public function cancel(int $id, array $user): void
+    public function cancel(int $id, array $user, string $reason = ''): void
     {
-        $this->transaction(function () use ($id, $user): void {
+        $reason = trim($reason);
+        if (mb_strlen($reason) > 500) {
+            throw new ValidationException(['reason' => 'Arsyeja nuk mund të kalojë 500 karaktere.']);
+        }
+        $vacancy = null;
+        $this->transaction(function () use ($id, $user, $reason, &$vacancy): void {
             $reservation = $this->lockReservation($id);
             $this->assertNoPendingOnlinePayment($id);
 
@@ -355,9 +394,32 @@ final readonly class ReservationService
                 }
             }
 
-            $this->transition($reservation, ReservationStatus::Cancelled, (int) $user['id']);
+            $this->transition($reservation, ReservationStatus::Cancelled, (int) $user['id'], [
+                'cancellation_reason' => $reason === '' ? null : $reason,
+            ]);
+            $vacancy = $reservation;
         });
         $this->notifications?->reservationChanged($id, 'cancelled');
+        if (is_array($vacancy)) {
+            $this->waitlistNotifications?->roomBecameAvailable(
+                (string) $vacancy['check_in'], (string) $vacancy['check_out'], (int) $vacancy['room_type_id'],
+            );
+        }
+    }
+
+    /** Mark a confirmed reservation as a no-show after its full stay window has passed. */
+    public function markNoShow(int $id, array $user): void
+    {
+        $this->requireStaff($user);
+        $this->transaction(function () use ($id, $user): void {
+            $reservation = $this->lockReservation($id);
+            if ($reservation['status'] !== ReservationStatus::Confirmed->value
+                || $reservation['check_out'] >= $this->today()) {
+                throw new AppException('Mosparaqitja regjistrohet pasi të ketë kaluar data e largimit.', 422, null, 'NO_SHOW_NOT_ALLOWED');
+            }
+            $this->transition($reservation, ReservationStatus::NoShow, (int) $user['id']);
+        });
+        $this->notifications?->reservationChanged($id, 'no_show');
     }
 
     /**
@@ -453,6 +515,7 @@ final readonly class ReservationService
                 $this->rooms->updateStatus((int) $reservation['room_id'], RoomStatus::Cleaning->value);
             }
         });
+        $this->notifications?->reservationChanged($id, 'checked_out');
     }
 
     // ------------------------------------------------------------------ shërbimet dhe pagesat
@@ -587,6 +650,43 @@ final readonly class ReservationService
         });
     }
 
+    public function redeemGiftVoucher(int $id, string $code, array $user): string
+    {
+        if (($user['role'] ?? '') !== 'guest') throw new AppException('Kuponi mund të përdoret nga mysafiri i rezervimit.', 403);
+        $code = strtoupper(trim($code));
+        if (preg_match('/^[A-F0-9]{32}$/', $code) !== 1) throw new ValidationException(['voucher_code' => 'Kodi i kuponit nuk është i vlefshëm.']);
+
+        $amount = $this->transaction(function () use ($id, $code, $user): string {
+            $reservation = $this->lockReservation($id);
+            if ((int) $reservation['guest_user_id'] !== (int) $user['id']) throw new AppException('Nuk keni qasje në këtë rezervim.', 403);
+            if (!ReservationStatus::from($reservation['status'])->isOpen()) throw new AppException('Kuponi mund të përdoret vetëm për rezervim aktiv.', 422);
+            $this->assertNoPendingOnlinePayment($id);
+            $balance = $this->balance($reservation);
+            if (Money::compare($balance, '0') <= 0) throw new AppException('Rezervimi nuk ka bilanc të mbetur.', 422);
+            if ($this->giftVouchers === null) throw new AppException('Kuponët nuk janë konfiguruar.', 503);
+            $voucher = $this->giftVouchers->lockByCode($code);
+            if ($voucher === null || $voucher['status'] !== 'active'
+                || ($voucher['expires_on'] !== null && $voucher['expires_on'] < $this->today())
+                || Money::compare((string) $voucher['balance'], '0') <= 0) {
+                throw new ValidationException(['voucher_code' => 'Kuponi nuk ekziston, ka skaduar ose nuk ka më bilanc.']);
+            }
+            $redeemAmount = Money::compare((string) $voucher['balance'], $balance) < 0
+                ? Money::normalize((string) $voucher['balance']) : $balance;
+            $paymentId = $this->reservations->addPayment($id, $redeemAmount, PaymentMethod::GiftVoucher->value, 'Kupon dhuratë', (int) $user['id']);
+            $remaining = Money::sub((string) $voucher['balance'], $redeemAmount);
+            $this->giftVouchers->updateBalance((int) $voucher['id'], $remaining, Money::compare($remaining, '0') === 0 ? 'exhausted' : 'active');
+            $this->giftVouchers->recordRedemption((int) $voucher['id'], $id, $paymentId, $redeemAmount, (int) $user['id']);
+            $this->auditLogs?->record((int) $user['id'], 'gift_voucher.redeemed', 'gift_voucher', (int) $voucher['id'], [
+                'balance' => (string) $voucher['balance'],
+            ], [
+                'balance' => $remaining, 'reservation_id' => $id, 'amount' => $redeemAmount,
+            ]);
+            return $redeemAmount;
+        });
+        $this->notifications?->reservationChanged($id, 'paid');
+        return $amount;
+    }
+
     // ------------------------------------------------------------------ ndihmëse
 
     /**
@@ -594,7 +694,7 @@ final readonly class ReservationService
      * @return array{room_id: int, guest_id: ?int, check_in: string, check_out: string, adults: int,
      *     children: int, notes: ?string, new_guest: ?array<string, ?string>}
      */
-    private function validateCreate(array $input, bool $isStaff, bool $anonymous = false): array
+    private function validateCreate(array $input, bool $isStaff): array
     {
         $errors = [];
         $today = $this->today();
@@ -642,8 +742,6 @@ final readonly class ReservationService
             } else {
                 $newGuest = $this->validateNewGuest($input, $errors);
             }
-        } elseif ($anonymous) {
-            $newGuest = $this->validateNewGuest($input, $errors);
         }
 
         if ($errors !== []) {
@@ -718,17 +816,6 @@ final readonly class ReservationService
         );
     }
 
-    /** @param array{new_guest: ?array<string, ?string>} $data */
-    private function resolveAnonymousGuest(array $data): int
-    {
-        $guest = $data['new_guest'];
-        return $this->guests->createWalkIn(
-            (string) $guest['first_name'], (string) $guest['last_name'],
-            $guest['email'] !== null ? strtolower($guest['email']) : null,
-            $guest['phone'], null,
-        );
-    }
-
     /**
      * Mysafiri rezervon gjithmonë në emër të vet; guest_id nga klienti injorohet.
      *
@@ -786,19 +873,21 @@ final readonly class ReservationService
         return $reservation;
     }
 
-    private function transition(array $reservation, ReservationStatus $target, int $actorId): void
+    private function transition(array $reservation, ReservationStatus $target, int $actorId, array $metadata = []): void
     {
         $current = ReservationStatus::from($reservation['status']);
         if (!$current->canTransitionTo($target)) {
             throw new InvalidStatusTransitionException($current, $target);
         }
 
-        $this->reservations->updateStatus((int) $reservation['id'], $target->value);
+        $this->reservations->updateStatus(
+            (int) $reservation['id'],
+            $target->value,
+            $target === ReservationStatus::Cancelled ? ($metadata['cancellation_reason'] ?? null) : null,
+        );
         $this->auditLogs?->record($actorId, 'reservation.status_changed', 'reservation', (int) $reservation['id'], [
             'status' => $current->value,
-        ], [
-            'status' => $target->value,
-        ]);
+        ], ['status' => $target->value] + $metadata);
     }
 
     private function assertNoPendingOnlinePayment(int $reservationId): void

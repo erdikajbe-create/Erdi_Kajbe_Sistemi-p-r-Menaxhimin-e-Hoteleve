@@ -42,6 +42,17 @@ final readonly class GuestRepository
         return $guest === false ? null : $guest;
     }
 
+    /** A returning guest has at least one completed stay before this booking. */
+    public function hasCompletedReservationForUser(int $userId): bool
+    {
+        $statement = $this->pdo->prepare(
+            "SELECT EXISTS(SELECT 1 FROM guests g JOIN reservations r ON r.guest_id = g.id "
+            . "WHERE g.user_id = :user_id AND r.status = 'checked_out')",
+        );
+        $statement->execute(['user_id' => $userId]);
+        return (bool) $statement->fetchColumn();
+    }
+
     public function createWalkIn(
         string $firstName,
         string $lastName,

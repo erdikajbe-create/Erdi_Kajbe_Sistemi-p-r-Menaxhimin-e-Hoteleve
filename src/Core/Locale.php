@@ -44,6 +44,8 @@ final class Locale
             'Rezervime të nisura në periudhë' => 'Reservations starting in period', 'Pagesa të pranuara' => 'Payments received', 'Zënia e dhomave' => 'Room occupancy', 'Pagesat sipas muajit' => 'Payments by month', 'Paguar' => 'Paid', 'Bilanci i mbetur' => 'Balance due',
             'Asistenti AI' => 'AI assistant', 'Shkruani mesazhin…' => 'Write a message…',
             'Zgjidhni periudhë të vlefshme deri në një vit.' => 'Choose a valid date range of up to one year.',
+            'Ofertat speciale' => 'Special offers', 'Lista e pritjes' => 'Waiting list',
+            'Kërkesat e mysafirëve' => 'Guest requests',
         ];
         return $dictionary[$text] ?? $text;
     }

@@ -4,6 +4,7 @@ if (form) {
     const results = document.querySelector('[data-results]');
     const retryButton = document.querySelector('[data-retry]');
     const searchButton = form.querySelector('[data-search-button]');
+    const waitlistPanel = document.querySelector('[data-waitlist-panel]');
     let lastSearch = null;
 
     const clearErrors = () => {
@@ -50,6 +51,13 @@ if (form) {
     };
 
     const renderRooms = (rooms) => {
+        const hasAvailableRoom = rooms.some((room) => room.is_available);
+        waitlistPanel.hidden = hasAvailableRoom;
+        if (!hasAvailableRoom && lastSearch !== null) {
+            waitlistPanel.querySelector('[data-waitlist-checkin]')?.setAttribute('value', lastSearch.check_in);
+            waitlistPanel.querySelector('[data-waitlist-checkout]')?.setAttribute('value', lastSearch.check_out);
+            waitlistPanel.querySelector('[data-waitlist-guests]')?.setAttribute('value', lastSearch.guests);
+        }
         if (rooms.length === 0) {
             setState('Nuk u gjetën dhoma për kriteret e zgjedhura.');
             return;

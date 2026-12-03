@@ -18,14 +18,14 @@ final readonly class AvailabilityRepository
     public function search(string $checkIn, string $checkOut, int $guests): array
     {
         $statement = $this->pdo->prepare(
-            'SELECT r.id, r.number, r.floor, rt.name AS room_type_name, rt.capacity, '
+            'SELECT r.id, r.number, r.floor, r.room_type_id, rt.name AS room_type_name, rt.capacity, '
             . 'rt.base_price, DATEDIFF(:nights_check_out, :nights_check_in) AS nights, '
             . 'CAST(rt.base_price * DATEDIFF(:total_check_out, :total_check_in) AS DECIMAL(10,2)) AS total_amount '
             . 'FROM rooms r JOIN room_types rt ON rt.id = r.room_type_id '
             . 'WHERE r.status <> \'maintenance\' AND rt.capacity >= :guests '
             . 'AND NOT EXISTS ('
             . 'SELECT 1 FROM reservations res WHERE res.room_id = r.id '
-            . 'AND res.status <> \'cancelled\' '
+            . 'AND res.status NOT IN (\'cancelled\', \'no_show\') '
             . 'AND res.check_in < :overlap_check_out AND res.check_out > :overlap_check_in'
             . ') ORDER BY rt.base_price, r.number',
         );
@@ -49,7 +49,7 @@ final readonly class AvailabilityRepository
             'SELECT r.id, r.number, r.floor, r.status AS room_status, rt.name AS room_type_name, rt.capacity, '
             . 'rt.base_price, DATEDIFF(:nights_out, :nights_in) AS nights, '
             . 'CAST(rt.base_price * DATEDIFF(:total_out, :total_in) AS DECIMAL(10,2)) AS total_amount, '
-            . 'EXISTS (SELECT 1 FROM reservations res WHERE res.room_id = r.id AND res.status <> \'cancelled\' '
+            . 'EXISTS (SELECT 1 FROM reservations res WHERE res.room_id = r.id AND res.status NOT IN (\'cancelled\', \'no_show\') '
             . 'AND res.check_in < :overlap_out AND res.check_out > :overlap_in) AS is_reserved '
             . 'FROM rooms r JOIN room_types rt ON rt.id = r.room_type_id ORDER BY rt.base_price, r.number',
         );

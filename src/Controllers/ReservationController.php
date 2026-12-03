@@ -19,6 +19,9 @@ use HotelHub\Repositories\GuestRepository;
 use HotelHub\Repositories\RoomRepository;
 use HotelHub\Repositories\ServiceRepository;
 use HotelHub\Repositories\ReviewRepository;
+use HotelHub\Repositories\PromotionRepository;
+use HotelHub\Repositories\GuestFacilitiesRepository;
+use HotelHub\Repositories\AppointmentRepository;
 use HotelHub\Services\InvoiceService;
 use HotelHub\Services\ReservationService;
 
@@ -35,6 +38,9 @@ final readonly class ReservationController
         private GuestRepository $guests,
         private ServiceRepository $services,
         private ?ReviewRepository $reviews = null,
+        private ?PromotionRepository $promotions = null,
+        private ?GuestFacilitiesRepository $facilities = null,
+        private ?AppointmentRepository $appointments = null,
     ) {
     }
 
@@ -87,38 +93,25 @@ final readonly class ReservationController
 
     public function create(): void
     {
-        $user = Auth::user();
-        if ($user !== null && !in_array($user['role'], ['guest', 'receptionist', 'admin'], true)) {
-            Auth::requireRole('guest', 'receptionist', 'admin');
-        }
+        // Visiting availability is public; submitting a booking requires an account.
+        // requireRole also stores this GET URL so login returns to the selected room/dates.
+        $user = Auth::requireRole('guest', 'receptionist', 'admin');
         $this->renderCreate(Input::safeValues($_GET), [], null, 200);
     }
 
     public function store(): void
     {
         Csrf::verifyRequest();
-        $user = Auth::user();
-        if ($user !== null && !in_array($user['role'], ['guest', 'receptionist', 'admin'], true)) {
-            Auth::requireRole('guest', 'receptionist', 'admin');
-        }
+        $user = Auth::requireRole('guest', 'receptionist', 'admin');
 
         try {
-            $id = $user === null
-                ? $this->reservations->createAnonymous($_POST)
-                : $this->reservations->create($_POST, $user);
+            $id = $this->reservations->create($_POST, $user);
         } catch (ValidationException $exception) {
             $this->renderCreate(Input::safeValues($_POST), $exception->errors(), null, 422);
         } catch (RoomNotAvailableException $exception) {
             $this->renderCreate(Input::safeValues($_POST), [], $exception->getMessage(), 409);
         }
 
-        if ($user === null) {
-            Flash::add('success', 'Kërkesa juaj u regjistrua. Recepsioni i Hotel Erdi do ta konfirmojë së shpejti.');
-            Response::redirect('/availability?' . http_build_query([
-                'check_in' => $_POST['check_in'] ?? '', 'check_out' => $_POST['check_out'] ?? '',
-                'guests' => $_POST['adults'] ?? '1',
-            ]));
-        }
         Flash::add('success', Auth::isStaff()
             ? 'Rezervimi u krijua dhe u konfirmua.'
             : 'Rezervimi u krijua. Recepsioni do ta konfirmojë së shpejti.');
@@ -174,7 +167,12 @@ final readonly class ReservationController
 
     public function cancel(string $id): void
     {
-        $this->action($id, fn (array $user) => $this->reservations->cancel((int) $id, $user), 'Rezervimi u anulua.');
+        $this->action($id, fn (array $user) => $this->reservations->cancel((int) $id, $user, Input::string($_POST, 'reason')), 'Rezervimi u anulua.');
+    }
+
+    public function markNoShow(string $id): void
+    {
+        $this->action($id, fn (array $user) => $this->reservations->markNoShow((int) $id, $user), 'Mosparaqitja u regjistrua.');
     }
 
     public function checkIn(string $id): void
@@ -195,6 +193,19 @@ final readonly class ReservationController
     public function addPayment(string $id): void
     {
         $this->action($id, fn (array $user) => $this->reservations->addPayment((int) $id, $_POST, $user), 'Pagesa u regjistrua.');
+    }
+
+    public function redeemVoucher(string $id): void
+    {
+        $user = Auth::requireRole('guest');
+        Csrf::verifyRequest();
+        try {
+            $amount = $this->reservations->redeemGiftVoucher((int) $id, Input::string($_POST, 'voucher_code'), $user);
+            Flash::add('success', 'U përdor kuponi për ' . money($amount) . '.');
+        } catch (AppException $exception) {
+            Flash::add('error', $exception->getMessage());
+        }
+        Response::redirect('/reservations/' . (int) $id);
     }
 
     /**
@@ -268,6 +279,10 @@ final readonly class ReservationController
             'old' => $old,
             'reviewExists' => $this->reviews?->existsForReservation($id) ?? false,
             'stripeEnabled' => trim((string) ($_ENV['STRIPE_SECRET_KEY'] ?? '')) !== '',
+            'parkingRequests' => $this->facilities?->parkingRequests($id) ?? [],
+            'transportRequests' => $this->facilities?->transportRequests($id) ?? [],
+            'appointmentSlots' => $this->appointments?->slots($reservation['check_in'], $reservation['check_out']) ?? [],
+            'appointments' => $this->appointments?->forReservation($id) ?? [],
         ]), $status);
     }
 
@@ -278,7 +293,8 @@ final readonly class ReservationController
     private function renderCreate(array $values, array $errors, ?string $conflict, int $status): never
     {
         $isStaff = Auth::isStaff();
-        $isAnonymous = Auth::user() === null;
+        $user = Auth::user();
+        $isAnonymous = $user === null;
         $roomId = (int) ($values['room_id'] ?? 0);
         $room = null;
         foreach ($this->rooms->all() as $candidate) {
@@ -286,6 +302,34 @@ final readonly class ReservationController
                 $room = $candidate;
                 break;
             }
+        }
+
+        $returningGuest = $user !== null && $user['role'] === 'guest'
+            && $this->guests->hasCompletedReservationForUser((int) $user['id']);
+        $quote = null;
+        $checkIn = is_string($values['check_in'] ?? null) ? $values['check_in'] : '';
+        $checkOut = is_string($values['check_out'] ?? null) ? $values['check_out'] : '';
+        if ($room !== null && \HotelHub\Core\StayRules::isValidDate($checkIn)
+            && \HotelHub\Core\StayRules::isValidDate($checkOut) && $checkOut > $checkIn) {
+            $nights = \HotelHub\Core\StayRules::nights($checkIn, $checkOut);
+            $subtotal = \HotelHub\Core\Money::mul((string) $room['base_price'], $nights);
+            $percent = $returningGuest ? '10.00' : '0.00';
+            $discount = bcdiv(bcmul($subtotal, $percent, 2), '100', 2);
+            $promotion = $this->promotions?->bestForStay((int) $room['room_type_id'], $checkIn, $checkOut, $subtotal);
+            $promotionName = null;
+            if ($promotion !== null && \HotelHub\Core\Money::compare($promotion['discount_amount'], $discount) > 0) {
+                $percent = $promotion['discount_percent'];
+                $discount = $promotion['discount_amount'];
+                $promotionName = $promotion['name'];
+            }
+            $quote = [
+                'subtotal' => $subtotal,
+                'discount' => $discount,
+                'total' => \HotelHub\Core\Money::sub($subtotal, $discount),
+                'percent' => $percent,
+                'promotion_name' => $promotionName,
+                'nights' => $nights,
+            ];
         }
 
         if (!isset($values['adults']) && isset($values['guests'])) {
@@ -303,6 +347,8 @@ final readonly class ReservationController
             'errors' => $errors,
             'conflict' => $conflict,
             'today' => date('Y-m-d'),
+            'returningGuest' => $returningGuest,
+            'quote' => $quote,
         ]), $status);
     }
 }

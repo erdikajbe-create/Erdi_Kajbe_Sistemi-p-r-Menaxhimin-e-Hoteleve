@@ -44,7 +44,7 @@ final readonly class ReportController
         $stream = fopen('php://output', 'wb');
         fwrite($stream, "\xEF\xBB\xBF");
         fputcsv($stream, ['Raporti Hotel Erdi', 'Nga', $from, 'Deri', $to]);
-        fputcsv($stream, ['Rezervime', $summary['reservations'], 'Në pritje', $summary['pending'], 'Anuluara', $summary['cancelled']]);
+        fputcsv($stream, ['Rezervime', $summary['reservations'], 'Në pritje', $summary['pending'], 'Anuluara', $summary['cancelled'], 'Mosparaqitje', $summary['no_shows'], 'Përqindja e mosparaqitjeve', $summary['eligible'] > 0 ? round($summary['no_shows'] / $summary['eligible'] * 100, 1) : 0]);
         fputcsv($stream, ['Të ardhura të pranuara (EUR)', $summary['revenue'], 'Netë dhomash të zëna', $summary['occupied_nights'], 'Zënia (%)', $summary['room_nights'] > 0 ? round($summary['occupied_nights'] / $summary['room_nights'] * 100, 1) : 0]);
         fputcsv($stream, []);
         fputcsv($stream, ['Muaji', 'Pagesa të pranuara (EUR)', 'Numri i pagesave']);
@@ -65,6 +65,7 @@ final readonly class ReportController
             'Rezervime: ' . $summary['reservations'],
             'Në pritje: ' . $summary['pending'],
             'Të anuluara: ' . $summary['cancelled'],
+            'Mosparaqitje: ' . $summary['no_shows'] . ' (' . ($summary['eligible'] > 0 ? round($summary['no_shows'] / $summary['eligible'] * 100, 1) : 0) . '%)',
             'Pagesa të pranuara: ' . $summary['revenue'] . ' EUR',
             'Netë dhomash të zëna: ' . $summary['occupied_nights'] . ' / ' . $summary['room_nights'],
             'Zënia e llogaritur: ' . ($summary['room_nights'] > 0 ? round($summary['occupied_nights'] / $summary['room_nights'] * 100, 1) : 0) . '%',

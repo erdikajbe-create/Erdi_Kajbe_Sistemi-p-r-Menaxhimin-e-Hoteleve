@@ -28,7 +28,7 @@ $counts = array_count_values(array_column($rooms, 'housekeeping_status'));
 <section class="page-heading">
     <p class="eyebrow">Operacionet</p>
     <div class="page-heading--split">
-        <div><h1>Pastrimi dhe mirëmbajtja</h1><p>Menaxho gatishmërinë e dhomave dhe ndiq defektet e raportuara.</p></div>
+        <div><h1>Pastrimi dhe mirëmbajtja</h1><p>Menaxho gatishmërinë e dhomave dhe ndiq defektet e raportuara.</p><a class="button button--light" href="/operations/inventory">Inventari dhe sendet e gjetura</a></div>
         <span class="inventory-count"><?= count($rooms) ?> dhoma</span>
     </div>
 </section>
@@ -178,3 +178,31 @@ $counts = array_count_values(array_column($rooms, 'housekeeping_status'));
     <?php endif; ?>
 </section>
 <?php endif; ?>
+
+<section class="panel">
+    <h2>Detyrat e stafit</h2>
+    <?php if ($canManageTasks): ?>
+        <form method="post" action="/staff-tasks" class="form-grid">
+            <?= csrf_field() ?>
+            <div><label for="task-title">Detyra</label><input id="task-title" name="title" maxlength="120" required></div>
+            <div><label for="task-type">Lloji</label><select id="task-type" name="task_type"><option value="housekeeping">Pastrimi</option><option value="maintenance">Mirëmbajtja</option><option value="custom">Tjetër</option></select></div>
+            <div><label for="task-priority">Prioriteti</label><select id="task-priority" name="priority"><option value="normal">Normal</option><option value="high">I lartë</option><option value="urgent">Urgjent</option><option value="low">I ulët</option></select></div>
+            <div><label for="task-room">Dhoma</label><select id="task-room" name="room_id"><option value="">Pa dhomë</option><?php foreach ($rooms as $room): ?><option value="<?= e($room['id']) ?>">Dhoma <?= e($room['number']) ?></option><?php endforeach; ?></select></div>
+            <div><label for="task-assignee">Cakto te</label><select id="task-assignee" name="assigned_to"><option value="">Pa caktuar</option><?php foreach ($staff as $person): ?><option value="<?= e($person['id']) ?>"><?= e($person['name']) ?> · <?= e($person['role']) ?></option><?php endforeach; ?></select></div>
+            <div><label for="task-due">Afati</label><input id="task-due" name="due_at" type="datetime-local"></div>
+            <div class="form-grid__wide"><label for="task-details">Përshkrimi</label><textarea id="task-details" name="details" rows="2" maxlength="4000"></textarea></div>
+            <button class="button" type="submit">Krijo detyrën</button>
+        </form>
+    <?php endif; ?>
+    <?php if ($tasks === []): ?><p class="muted">Nuk ka detyra të caktuara.</p><?php else: ?>
+        <div class="table-wrap"><table class="responsive-table"><thead><tr><th>Detyra</th><th>Dhoma</th><th>Punonjësi</th><th>Afati</th><th>Prioriteti</th><th>Statusi</th><th></th></tr></thead><tbody>
+        <?php foreach ($tasks as $task): ?><tr><td><strong><?= e($task['title']) ?></strong><?php if ($task['details']): ?><br><span class="muted"><?= e($task['details']) ?></span><?php endif; ?></td><td><?= e($task['room_number'] ?? '—') ?></td><td><?= e($task['assignee_name'] ?? 'Pa caktuar') ?></td><td><?= e($task['due_at'] ?? '—') ?><?= $task['due_at'] !== null && $task['due_at'] < date('Y-m-d H:i:s') && !in_array($task['status'], ['done','cancelled'], true) ? ' · VONUAR' : '' ?></td><td><?= e($task['priority']) ?></td><td><?= e($task['status']) ?></td><td><?php if (in_array($task['status'], ['open','in_progress'], true)): ?><form method="post" action="/staff-tasks/<?= e($task['id']) ?>/status" class="inline-form"><?= csrf_field() ?><select name="status" aria-label="Statusi i detyrës"><option value="in_progress">Në proces</option><option value="done">Përfunduar</option></select><button class="button button--light" type="submit">Ruaj</button></form><?php endif; ?></td></tr><?php endforeach; ?>
+        </tbody></table></div>
+    <?php endif; ?>
+</section>
+
+<section class="panel">
+    <h2>Turnet</h2>
+    <?php if ($canManageShifts): ?><form method="post" action="/staff-shifts" class="form-grid"><?= csrf_field() ?><div><label for="shift-user">Punonjësi</label><select id="shift-user" name="user_id" required><?php foreach ($staff as $person): ?><option value="<?= e($person['id']) ?>"><?= e($person['name']) ?> · <?= e($person['role']) ?></option><?php endforeach; ?></select></div><div><label for="shift-start">Fillimi</label><input id="shift-start" name="starts_at" type="datetime-local" required></div><div><label for="shift-end">Mbarimi</label><input id="shift-end" name="ends_at" type="datetime-local" required></div><div><label for="shift-notes">Shënime</label><input id="shift-notes" name="notes" maxlength="500"></div><button class="button" type="submit">Planifiko turnin</button></form><?php endif; ?>
+    <?php if ($shifts === []): ?><p class="muted">Nuk ka turne të planifikuara.</p><?php else: ?><div class="table-wrap"><table class="responsive-table"><thead><tr><th>Punonjësi</th><th>Roli</th><th>Fillimi</th><th>Mbarimi</th><th>Shënime</th></tr></thead><tbody><?php foreach ($shifts as $shift): ?><tr><td><?= e($shift['staff_name']) ?></td><td><?= e($shift['role']) ?></td><td><?= e($shift['starts_at']) ?></td><td><?= e($shift['ends_at']) ?></td><td><?= e($shift['notes'] ?? '—') ?></td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?>
+</section>

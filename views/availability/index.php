@@ -36,4 +36,20 @@
 <section class="availability-results" aria-live="polite" aria-atomic="true" data-results></section>
 <button class="button button--light availability-retry" type="button" data-retry hidden>Provo përsëri</button>
 
+<section class="panel" data-waitlist-panel hidden>
+    <h2>Asnjë dhomë e lirë?</h2><p class="muted">Regjistrohuni në listën e pritjes. Nëse lirohet një dhomë për datat tuaja, do t’ju njoftojmë me email.</p>
+    <?php if (\HotelHub\Core\Auth::user() === null): ?>
+        <p><a class="button" href="/login">Kyçuni për t’u regjistruar në listën e pritjes</a></p>
+    <?php else: ?>
+        <form method="post" action="/waitlist" class="form-grid">
+            <?= csrf_field() ?>
+            <input type="hidden" name="check_in" data-waitlist-checkin>
+            <input type="hidden" name="check_out" data-waitlist-checkout>
+            <input type="hidden" name="guests" data-waitlist-guests>
+            <div><label for="waitlist-type">Lloji i preferuar</label><select id="waitlist-type" name="room_type_id"><option value="">Çfarëdo lloji</option><?php foreach ($roomTypes as $type): ?><option value="<?= e($type['id']) ?>"><?= e($type['name']) ?></option><?php endforeach; ?></select></div>
+            <button class="button" type="submit">Regjistrohu në listë</button>
+        </form>
+    <?php endif; ?>
+</section>
+
 <script src="/js/availability.js" defer></script>

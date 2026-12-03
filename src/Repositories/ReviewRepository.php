@@ -19,6 +19,19 @@ final readonly class ReviewRepository
         return $statement->fetchColumn() !== false;
     }
 
+    public function forReservations(array $reservationIds): array
+    {
+        if ($reservationIds === []) return [];
+        $placeholders = implode(',', array_fill(0, count($reservationIds), '?'));
+        $statement = $this->pdo->prepare(
+            'SELECT reservation_id, rating, comment, approved, created_at FROM reviews WHERE reservation_id IN (' . $placeholders . ')',
+        );
+        $statement->execute(array_values($reservationIds));
+        $reviews = [];
+        foreach ($statement->fetchAll() as $review) $reviews[(int) $review['reservation_id']] = $review;
+        return $reviews;
+    }
+
     public function submit(int $reservationId, int $rating, string $comment): void
     {
         $statement = $this->pdo->prepare('INSERT INTO reviews (reservation_id, rating, comment) VALUES (:reservation_id, :rating, :comment)');

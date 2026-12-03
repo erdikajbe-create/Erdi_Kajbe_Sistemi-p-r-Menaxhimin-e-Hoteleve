@@ -15,6 +15,7 @@ enum ReservationStatus: string
     case CheckedIn = 'checked_in';
     case CheckedOut = 'checked_out';
     case Cancelled = 'cancelled';
+    case NoShow = 'no_show';
 
     public function canTransitionTo(self $target): bool
     {
@@ -28,9 +29,9 @@ enum ReservationStatus: string
     {
         return match ($this) {
             self::Pending => [self::Confirmed, self::Cancelled],
-            self::Confirmed => [self::CheckedIn, self::Cancelled],
+            self::Confirmed => [self::CheckedIn, self::Cancelled, self::NoShow],
             self::CheckedIn => [self::CheckedOut],
-            self::CheckedOut, self::Cancelled => [],
+            self::CheckedOut, self::Cancelled, self::NoShow => [],
         };
     }
 
@@ -39,7 +40,7 @@ enum ReservationStatus: string
      */
     public function blocksRoom(): bool
     {
-        return $this !== self::Cancelled;
+        return !in_array($this, [self::Cancelled, self::NoShow], true);
     }
 
     /**
@@ -58,6 +59,7 @@ enum ReservationStatus: string
             self::CheckedIn => 'Brenda (check-in)',
             self::CheckedOut => 'Larguar (check-out)',
             self::Cancelled => 'Anuluar',
+            self::NoShow => 'Nuk u paraqit',
         };
     }
 }

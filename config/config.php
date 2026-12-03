@@ -40,4 +40,13 @@ return [
         'webhook_secret' => $_ENV['STRIPE_WEBHOOK_SECRET'] ?? '',
         'currency' => strtolower($_ENV['STRIPE_CURRENCY'] ?? 'eur'),
     ],
+    'hotel' => [
+        'address' => $_ENV['HOTEL_ADDRESS'] ?? 'Hotel Erdi',
+    ],
+    'messaging' => [
+        'twilio_account_sid' => $_ENV['TWILIO_ACCOUNT_SID'] ?? '',
+        'twilio_auth_token' => $_ENV['TWILIO_AUTH_TOKEN'] ?? '',
+        'twilio_from_sms' => $_ENV['TWILIO_FROM_SMS'] ?? '',
+        'twilio_from_whatsapp' => $_ENV['TWILIO_FROM_WHATSAPP'] ?? '',
+    ],
 ];
