@@ -13,10 +13,12 @@ final readonly class ReservationRepository
         . 'res.subtotal_amount, res.discount_percent, res.discount_amount, res.promotion_id, res.promotion_name, res.notes, '
         . 'res.created_at, g.first_name, g.last_name, g.email AS guest_email, g.phone AS guest_phone, '
         . 'g.document_number, g.user_id AS guest_user_id, r.number AS room_number, r.status AS room_status, '
+        . "COALESCE(h.status, 'ready') AS housekeeping_status, "
         . 'rt.name AS room_type_name, rt.base_price, u.name AS created_by_name '
         . 'FROM reservations res '
         . 'JOIN guests g ON g.id = res.guest_id '
         . 'JOIN rooms r ON r.id = res.room_id '
+        . 'LEFT JOIN room_housekeeping h ON h.room_id = r.id '
         . 'JOIN room_types rt ON rt.id = r.room_type_id '
         . 'LEFT JOIN users u ON u.id = res.created_by ';
 

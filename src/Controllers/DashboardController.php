@@ -20,12 +20,13 @@ final readonly class DashboardController
 
     public function index(): void
     {
-        Auth::requireRole('admin');
+        $user = Auth::requireRole('admin', 'receptionist');
         $today = date('Y-m-d');
 
         Response::html(View::render('dashboard/index', [
             'title' => 'Dashboard',
             'today' => $today,
+            'isAdmin' => $user['role'] === 'admin',
             'stats' => $this->dashboard->stats($today, date('Y-m-01'), date('Y-m-01', strtotime('first day of next month'))),
             'arrivals' => $this->dashboard->arrivals($today),
             'departures' => $this->dashboard->departures($today),

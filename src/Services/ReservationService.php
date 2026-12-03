@@ -27,6 +27,7 @@ use HotelHub\Repositories\ServiceRepository;
 use HotelHub\Repositories\StripePaymentRepository;
 use HotelHub\Repositories\PromotionRepository;
 use HotelHub\Repositories\GiftVoucherRepository;
+use HotelHub\Repositories\StayEventRepository;
 use PDO;
 use PDOException;
 use Throwable;
@@ -61,6 +62,7 @@ final readonly class ReservationService
         private ?PromotionRepository $promotions = null,
         private ?WaitlistNotificationService $waitlistNotifications = null,
         private ?GiftVoucherRepository $giftVouchers = null,
+        private ?StayEventRepository $stayEvents = null,
     ) {
         $this->clock = $clock ?? static fn (): DateTimeImmutable => new DateTimeImmutable();
     }
@@ -427,10 +429,11 @@ final readonly class ReservationService
      *
      * @param User $user
      */
-    public function checkIn(int $id, array $user): void
+    public function checkIn(int $id, array $user, array $details = []): void
     {
         $this->requireStaff($user);
-        $this->transaction(function () use ($id, $user): void {
+        $details = $this->validateStayEventDetails($details);
+        $this->transaction(function () use ($id, $user, $details): void {
             $reservation = $this->lockReservation($id);
             $current = ReservationStatus::from($reservation['status']);
             if (!$current->canTransitionTo(ReservationStatus::CheckedIn)) {
@@ -442,7 +445,7 @@ final readonly class ReservationService
                 throw new AppException(
                     $today < $reservation['check_in']
                         ? sprintf('Check-in lejohet nga data e mbërritjes (%s).', $reservation['check_in'])
-                        : 'Data e largimit ka kaluar; rezervimi nuk mund të hapet më.',
+                        : 'Data e planifikuar e mbërritjes ka kaluar; check-in nuk mund të kryhet më.',
                     422,
                     null,
                     'CHECK_IN_NOT_ALLOWED',
@@ -450,7 +453,8 @@ final readonly class ReservationService
             }
 
             $room = $this->rooms->lockWithType((int) $reservation['room_id']);
-            if ($room === null || $room['status'] !== RoomStatus::Available->value) {
+            if ($room === null || $room['status'] !== RoomStatus::Available->value
+                || ($room['housekeeping_status'] ?? 'ready') !== 'ready') {
                 throw new AppException(
                     sprintf(
                         'Dhoma %s nuk është gati (statusi: %s). Shënojeni si të lirë pas pastrimit.',
@@ -465,6 +469,7 @@ final readonly class ReservationService
 
             $this->transition($reservation, ReservationStatus::CheckedIn, (int) $user['id']);
             $this->rooms->updateStatus((int) $reservation['room_id'], RoomStatus::Occupied->value);
+            $this->recordStayEvent($reservation, (int) $user['id'], 'check_in', $details);
         });
     }
 
@@ -473,10 +478,11 @@ final readonly class ReservationService
      *
      * @param User $user
      */
-    public function checkOut(int $id, array $user): void
+    public function checkOut(int $id, array $user, array $details = []): void
     {
         $this->requireStaff($user);
-        $this->transaction(function () use ($id, $user): void {
+        $details = $this->validateStayEventDetails($details);
+        $this->transaction(function () use ($id, $user, $details): void {
             $reservation = $this->lockReservation($id);
             $current = ReservationStatus::from($reservation['status']);
             if (!$current->canTransitionTo(ReservationStatus::CheckedOut)) {
@@ -514,6 +520,7 @@ final readonly class ReservationService
             } else {
                 $this->rooms->updateStatus((int) $reservation['room_id'], RoomStatus::Cleaning->value);
             }
+            $this->recordStayEvent($reservation, (int) $user['id'], 'check_out', $details);
         });
         $this->notifications?->reservationChanged($id, 'checked_out');
     }
@@ -871,6 +878,58 @@ final readonly class ReservationService
         }
 
         return $reservation;
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function stayEvents(int $reservationId): array
+    {
+        return $this->stayEvents?->forReservation($reservationId) ?? [];
+    }
+
+    /** @param array<string, mixed> $details @return array{special_requests:?string,room_condition:?string} */
+    private function validateStayEventDetails(array $details): array
+    {
+        $special = trim((string) ($details['special_requests'] ?? ''));
+        $condition = trim((string) ($details['room_condition'] ?? ''));
+        $errors = [];
+        if (mb_strlen($special) > 1500) $errors['special_requests'] = 'Shënimet nuk mund të kalojnë 1500 karaktere.';
+        if (mb_strlen($condition) > 2000) $errors['room_condition'] = 'Gjendja e dhomës nuk mund të kalojë 2000 karaktere.';
+        if ($errors !== []) throw new ValidationException($errors);
+        return [
+            'special_requests' => $special === '' ? null : $special,
+            'room_condition' => $condition === '' ? null : $condition,
+        ];
+    }
+
+    /** @param array<string, mixed> $reservation @param array{special_requests:?string,room_condition:?string} $details */
+    private function recordStayEvent(array $reservation, int $actorId, string $event, array $details): void
+    {
+        if ($this->stayEvents === null) return;
+        $reservationId = (int) $reservation['id'];
+        $totals = $this->reservations->totals($reservationId);
+        $invoiceTotal = Money::add((string) $reservation['total_amount'], $totals['services_total']);
+        $balance = $this->balance($reservation);
+        $eventId = $this->stayEvents->record([
+            'reservation_id' => $reservationId,
+            'room_id' => (int) $reservation['room_id'],
+            'actor_id' => $actorId,
+            'event_type' => $event,
+            'special_requests' => $details['special_requests'],
+            'room_condition' => $details['room_condition'],
+            'invoice_total' => $invoiceTotal,
+            'paid_total' => $totals['paid_total'],
+            'balance_due' => $balance,
+        ]);
+        $this->auditLogs?->record($actorId, 'reservation.' . $event, 'reservation_stay_event', $eventId, null, [
+            'reservation_id' => $reservationId,
+            'room_id' => (int) $reservation['room_id'],
+            'event_type' => $event,
+            'special_requests' => $details['special_requests'],
+            'room_condition' => $details['room_condition'],
+            'invoice_total' => $invoiceTotal,
+            'paid_total' => $totals['paid_total'],
+            'balance_due' => $balance,
+        ]);
     }
 
     private function transition(array $reservation, ReservationStatus $target, int $actorId, array $metadata = []): void

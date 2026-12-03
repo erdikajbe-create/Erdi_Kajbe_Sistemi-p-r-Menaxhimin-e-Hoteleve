@@ -177,12 +177,20 @@ final readonly class ReservationController
 
     public function checkIn(string $id): void
     {
-        $this->action($id, fn (array $user) => $this->reservations->checkIn((int) $id, $user), 'Check-in u krye. Dhoma është e zënë.');
+        $details = [
+            'special_requests' => Input::string($_POST, 'special_requests'),
+            'room_condition' => Input::string($_POST, 'room_condition'),
+        ];
+        $this->action($id, fn (array $user) => $this->reservations->checkIn((int) $id, $user, $details), 'Check-in u krye. Dhoma është e zënë.');
     }
 
     public function checkOut(string $id): void
     {
-        $this->action($id, fn (array $user) => $this->reservations->checkOut((int) $id, $user), 'Check-out u krye. Dhoma kaloi në pastrim.');
+        $details = [
+            'special_requests' => Input::string($_POST, 'special_requests'),
+            'room_condition' => Input::string($_POST, 'room_condition'),
+        ];
+        $this->action($id, fn (array $user) => $this->reservations->checkOut((int) $id, $user, $details), 'Check-out u krye. Dhoma kaloi në pastrim.');
     }
 
     public function addService(string $id): void
@@ -273,7 +281,10 @@ final readonly class ReservationController
                 && StayRules::guestCanCancel($reservation['check_in'], new \DateTimeImmutable()),
             'isGuest' => $user['role'] === 'guest',
             'canPay' => Auth::can('payments.record'),
-            'canCheckInToday' => StayRules::canCheckInOn($reservation['check_in'], $reservation['check_out'], date('Y-m-d')),
+            'canCheckInToday' => StayRules::canCheckInOn($reservation['check_in'], $reservation['check_out'], date('Y-m-d'))
+                && $reservation['room_status'] === 'available'
+                && ($reservation['housekeeping_status'] ?? 'ready') === 'ready',
+            'stayEvents' => $isStaff ? $this->reservations->stayEvents($id) : [],
             'services' => $isStaff ? $this->services->all(true) : [],
             'errors' => $errors,
             'old' => $old,

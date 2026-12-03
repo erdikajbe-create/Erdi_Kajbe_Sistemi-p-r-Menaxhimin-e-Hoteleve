@@ -98,8 +98,10 @@ final readonly class DashboardRepository
     {
         $statement = $this->pdo->prepare(
             'SELECT res.id, res.code, res.status, res.check_in, res.check_out, res.adults, res.children, '
-            . 'g.first_name, g.last_name, r.number AS room_number '
+            . 'g.first_name, g.last_name, r.number AS room_number, r.status AS room_status, '
+            . "COALESCE(h.status, 'ready') AS housekeeping_status "
             . 'FROM reservations res JOIN guests g ON g.id = res.guest_id JOIN rooms r ON r.id = res.room_id '
+            . 'LEFT JOIN room_housekeeping h ON h.room_id = r.id '
             . 'WHERE ' . $condition . ' ORDER BY r.number',
         );
         $statement->execute(['day' => $day]);

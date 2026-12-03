@@ -31,6 +31,7 @@ $staffLinks = match ($currentUser['role'] ?? '') {
         ['/admin/reviews', 'Vlerësimet', '☆'],
     ],
     'receptionist' => [
+        ['/dashboard', 'Dashboard', '▦'],
         ['/requests', 'Kërkesat e mysafirëve', '✉'],
         ['/operations/inventory', 'Inventari dhe sendet', '▤'],
         ['/operations/facilities', 'Parking dhe transport', '▣'],

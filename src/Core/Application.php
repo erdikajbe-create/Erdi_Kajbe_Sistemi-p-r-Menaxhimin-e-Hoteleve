@@ -57,6 +57,7 @@ use HotelHub\Repositories\GuestFacilitiesRepository;
 use HotelHub\Repositories\HotelMapRepository;
 use HotelHub\Repositories\AppointmentRepository;
 use HotelHub\Repositories\GiftVoucherRepository;
+use HotelHub\Repositories\StayEventRepository;
 use HotelHub\Repositories\MessageDeliveryRepository;
 use HotelHub\Repositories\EmailDeliveryRepository;
 use HotelHub\Repositories\SurveyRepository;
@@ -427,6 +428,7 @@ final class Application
                 'host' => '', 'port' => 587, 'username' => '', 'password' => '', 'encryption' => 'tls', 'from' => '', 'from_name' => 'Hotel Erdi',
             ]), $this->get(AvailabilityRepository::class)),
             $this->get(GiftVoucherRepository::class),
+            $this->get(StayEventRepository::class),
         );
     }
 

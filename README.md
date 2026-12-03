@@ -219,6 +219,23 @@ Per kujtesat e mberritjes ekzekuto `php bin/send_arrival_reminders.php` periodik
 
 SMS/WhatsApp eshte opsional. Vendos kredencialet Twilio ne `.env` sipas `.env.example`. Mysafiri duhet te jape pelqimin te llogaria e vet dhe te kete numer ne format nderkombetar. Pa konfigurim ose pelqim, procesi i rezervimit dhe email-i vazhdojne normalisht. Pas check-out dergohet lidhje vleresimi njeperdorimshe, e vlefshme 30 dite.
 
+### Check-in/check-out në recepsion
+
+Recepsionisti hap `/dashboard` për mbërritjet dhe largimet e ditës. Nga lista hap rezervimin
+dhe përdor veprimin për konfirmim, check-in ose check-out. Check-in kërkon rezervim të
+konfirmuar, datë brenda qëndrimit dhe dhomë të lirë/gati. Check-out lejohet vetëm kur
+bilanci është zero; totali, pagesat dhe bilanci ruhen si pamje përfundimtare në regjistër.
+Pas check-out dhoma kalon në rrjedhën ekzistuese të pastrimit dhe nuk shënohet automatikisht
+si gati. Shëno kërkesat e veçanta ose gjendjen e dhomës në formular; historiku shfaq
+punonjësin, kohën, dhomën dhe shënimet. Migrimi `032_reservation_stay_events.sql` ruan
+eventet pa ndryshuar rezervimet ekzistuese. Për aplikim, komanda është:
+
+```powershell
+C:\xampp11\php\php.exe database\apply_updates.php
+```
+
+Komanda aplikon çdo migrim të papërfunduar; kontrollo listën para ekzekutimit.
+
 ### Mirembajtja me SLA
 
 Migrimi `030_maintenance_sla.sql` shton afatet, shenimet teknike, shenimin nese defekti bllokon dhomen dhe metadhenat e historikut. Ne databaze ekzistuese ekzekuto nga rrenja e projektit `C:\xampp11\php\php.exe database\apply_updates.php`; ky skript ruan raportimet dhe historikun.

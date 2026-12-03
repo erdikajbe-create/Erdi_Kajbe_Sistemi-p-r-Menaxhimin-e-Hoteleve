@@ -75,21 +75,25 @@ $canGuestReview = $isGuest && $status === ReservationStatus::CheckedOut && !$rev
                 </form>
             <?php endif; ?>
             <?php if ($isStaff && $status === ReservationStatus::Confirmed): ?>
-                <form method="post" action="/reservations/<?= e($id) ?>/check-in" class="inline-form">
+                <form method="post" action="/reservations/<?= e($id) ?>/check-in" class="form-grid stay-event-form">
                     <?= csrf_field() ?>
-                    <button class="button" type="submit" <?= $canCheckInToday ? '' : 'disabled' ?>>Check-in</button>
+                    <div class="form-grid__wide"><label for="checkin-requests"><?= e(tr('Kërkesat e veçanta')) ?></label><textarea id="checkin-requests" name="special_requests" maxlength="1500" rows="2"><?= e($old['special_requests'] ?? '') ?></textarea><?= field_error($errors, 'special_requests') ?></div>
+                    <div class="form-grid__wide"><label for="checkin-condition"><?= e(tr('Gjendja e dhomës')) ?></label><textarea id="checkin-condition" name="room_condition" maxlength="2000" rows="2"><?= e($old['room_condition'] ?? '') ?></textarea><?= field_error($errors, 'room_condition') ?></div>
+                    <button class="button" type="submit" <?= $canCheckInToday ? '' : 'disabled' ?>><?= e(tr('Përfundo check-in')) ?></button>
                 </form>
                 <?php if (!$canCheckInToday): ?>
-                    <span class="muted">Check-in lejohet nga <?= e(date_al($reservation['check_in'])) ?>.</span>
+                    <span class="muted"><?= e(tr(\HotelHub\Core\StayRules::canCheckInOn($reservation['check_in'], $reservation['check_out'], date('Y-m-d')) ? 'Nuk mund të kryhet check-in: dhoma duhet të jetë e lirë dhe gati për mysafirin.' : 'Check-in lejohet nga data e mbërritjes deri para datës së largimit.')) ?></span>
                 <?php endif; ?>
                 <?php if ($reservation['check_out'] < date('Y-m-d')): ?>
                     <form method="post" action="/reservations/<?= e($id) ?>/no-show" class="inline-form" data-confirm="Ta shënoni këtë rezervim si mosparaqitje?"><?= csrf_field() ?><button class="button button--danger" type="submit">Shëno mosparaqitje</button></form>
                 <?php endif; ?>
             <?php endif; ?>
             <?php if ($isStaff && $status === ReservationStatus::CheckedIn): ?>
-                <form method="post" action="/reservations/<?= e($id) ?>/check-out" class="inline-form">
+                <form method="post" action="/reservations/<?= e($id) ?>/check-out" class="form-grid stay-event-form">
                     <?= csrf_field() ?>
-                    <button class="button" type="submit" <?= $balanceIsZero ? '' : 'disabled' ?>>Check-out</button>
+                    <div class="form-grid__wide"><label for="checkout-requests"><?= e(tr('Kërkesat e veçanta')) ?></label><textarea id="checkout-requests" name="special_requests" maxlength="1500" rows="2"><?= e($old['special_requests'] ?? '') ?></textarea><?= field_error($errors, 'special_requests') ?></div>
+                    <div class="form-grid__wide"><label for="checkout-condition"><?= e(tr('Gjendja e dhomës pas largimit')) ?></label><textarea id="checkout-condition" name="room_condition" maxlength="2000" rows="2"><?= e($old['room_condition'] ?? '') ?></textarea><?= field_error($errors, 'room_condition') ?></div>
+                    <button class="button" type="submit" <?= $balanceIsZero ? '' : 'disabled' ?>><?= e(tr('Përfundo check-out')) ?></button>
                 </form>
                 <?php if (!$balanceIsZero): ?>
                     <span class="muted">Check-out lejohet kur bilanci është 0.</span>
@@ -222,6 +226,27 @@ $canGuestReview = $isGuest && $status === ReservationStatus::CheckedOut && !$rev
         </section>
     <?php endif; ?>
 </div>
+<?php endif; ?>
+<?php if ($isStaff): ?>
+<section class="panel stay-event-panel">
+    <h2><?= e(tr('Regjistri i qëndrimit')) ?></h2>
+    <?php if ($stayEvents === []): ?>
+        <p class="muted"><?= e(tr('Nuk ka hyrje ose dalje të regjistruara.')) ?></p>
+    <?php else: ?>
+        <div class="table-wrap"><table class="responsive-table"><thead><tr><th><?= e(tr('Veprimi')) ?></th><th><?= e(tr('Dhoma')) ?></th><th><?= e(tr('Koha')) ?></th><th><?= e(tr('Punonjësi')) ?></th><th><?= e(tr('Shënime')) ?></th><th><?= e(tr('Llogaria në momentin e largimit')) ?></th></tr></thead><tbody>
+        <?php foreach ($stayEvents as $stayEvent): ?>
+            <tr>
+                <td><?= e(tr($stayEvent['event_type'] === 'check_in' ? 'Check-in' : 'Check-out')) ?></td>
+                <td><?= e($stayEvent['room_number']) ?></td>
+                <td><?= e(date_al($stayEvent['occurred_at'], true)) ?></td>
+                <td><?= e($stayEvent['actor_name'] ?? '—') ?></td>
+                <td><?php if ($stayEvent['special_requests']): ?><strong><?= e(tr('Kërkesat e veçanta')) ?>:</strong> <?= nl2br(e($stayEvent['special_requests'])) ?><br><?php endif; ?><?php if ($stayEvent['room_condition']): ?><strong><?= e(tr('Gjendja e dhomës')) ?>:</strong> <?= nl2br(e($stayEvent['room_condition'])) ?><?php endif; ?></td>
+                <td><?= e(money($stayEvent['invoice_total'])) ?> / <?= e(money($stayEvent['paid_total'])) ?> / <?= e(money($stayEvent['balance_due'])) ?></td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody></table></div>
+    <?php endif; ?>
+</section>
 <?php endif; ?>
 <?php if ($canGuestReview): ?>
 <section class="panel review-submit-panel">

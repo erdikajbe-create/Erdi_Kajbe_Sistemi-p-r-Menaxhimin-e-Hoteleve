@@ -40,6 +40,7 @@ final readonly class RoomRepository
     {
         $statement = $this->pdo->prepare(
             'SELECT r.id, r.number, r.floor, r.status, r.room_type_id, '
+            . "COALESCE((SELECT h.status FROM room_housekeeping h WHERE h.room_id = r.id), 'ready') AS housekeeping_status, "
             . 'rt.name AS room_type_name, rt.capacity, rt.base_price '
             . 'FROM rooms r JOIN room_types rt ON rt.id = r.room_type_id '
             . 'WHERE r.id = :id FOR UPDATE',

@@ -1,0 +1,21 @@
+CREATE TABLE IF NOT EXISTS reservation_stay_events (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    reservation_id INT UNSIGNED NOT NULL,
+    room_id INT UNSIGNED NOT NULL,
+    actor_id INT UNSIGNED NULL,
+    event_type ENUM('check_in','check_out') NOT NULL,
+    special_requests TEXT NULL,
+    room_condition TEXT NULL,
+    invoice_total DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    paid_total DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    balance_due DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    occurred_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_stay_event_reservation_type (reservation_id, event_type),
+    KEY idx_stay_event_reservation (reservation_id, occurred_at),
+    KEY idx_stay_event_room (room_id, occurred_at),
+    KEY idx_stay_event_actor (actor_id, occurred_at),
+    CONSTRAINT fk_stay_event_reservation FOREIGN KEY (reservation_id) REFERENCES reservations (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_stay_event_room FOREIGN KEY (room_id) REFERENCES rooms (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_stay_event_actor FOREIGN KEY (actor_id) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB;

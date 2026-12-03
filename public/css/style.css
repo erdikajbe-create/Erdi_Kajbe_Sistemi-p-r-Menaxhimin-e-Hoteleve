@@ -876,6 +876,12 @@ mark { padding: 0 .08em; border-radius: .15em; color: #173b35; background: #f5e7
     min-width: 3rem;
 }
 
+.stay-event-form { width: 100%; margin-top: .8rem; padding: 1rem; border: 1px solid var(--color-border); border-radius: .8rem; background: #fbfaf8; }
+.stay-event-panel { margin-top: 1rem; }
+.stay-event-panel td { vertical-align: top; }
+.stay-quick-action { margin-left: auto; white-space: nowrap; }
+.stay-list__row { flex-wrap: wrap; }
+
 .guest-fieldset {
     display: grid;
     gap: 1rem;
