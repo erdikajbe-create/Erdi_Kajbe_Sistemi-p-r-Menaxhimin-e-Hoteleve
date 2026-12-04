@@ -33,6 +33,14 @@ final class Locale
             return $text;
         }
         static $dictionary = [
+            'EVENTET' => 'EVENTS', 'Sallat dhe eventet' => 'Halls and events',
+            'Kalendari i sallave' => 'Hall calendar', 'Ditore' => 'Day', 'Javore' => 'Week', 'Mujore' => 'Month',
+            'Krijo ofertë ose rezervim' => 'Create an offer or booking', 'Titulli i eventit' => 'Event title',
+            'Lloji i eventit' => 'Event type', 'Salla' => 'Hall', 'Fillimi' => 'Starts', 'Mbarimi' => 'Ends',
+            'Pjesëmarrësit' => 'Attendees', 'Statusi' => 'Status', 'Organizatori' => 'Organizer',
+            'Furnitori' => 'Vendor', 'Pajisjet' => 'Equipment', 'Kontrolli pas eventit' => 'Post-event inspection',
+            'Konfirmimi i eventit' => 'Event confirmation', 'Kodi i eventit' => 'Event code',
+            'Përmbledhja financiare' => 'Financial summary', 'Bilanci i mbetur' => 'Balance due',
             'Kryefaqja' => 'Home', 'Dhomat' => 'Rooms', 'Shërbimet' => 'Services', 'Galeria' => 'Gallery', 'Rreth nesh' => 'About', 'Kontakt' => 'Contact', 'Pyetje' => 'FAQs',
             'Hyr' => 'Sign in', 'Regjistrohu' => 'Register', 'Rezervo tani' => 'Book now', 'Llogaria ime' => 'My account', 'Rezervimet e mia' => 'My bookings', 'Hap panelin' => 'Open dashboard', 'Dil' => 'Sign out',
             'Disponueshmëria' => 'Availability', 'Kërko dhoma të lira' => 'Find available rooms', 'Data e mbërritjes' => 'Check-in date', 'Data e largimit' => 'Check-out date', 'Mysafirë' => 'Guests', 'Kërko' => 'Search', 'Kërko disponueshmërinë' => 'Check availability',

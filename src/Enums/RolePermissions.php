@@ -22,6 +22,8 @@ final class RolePermissions
             'incidents.manage',
             'lost_found.manage',
             'facilities.manage',
+            'events.manage',
+            'events.payments',
         ],
         'housekeeping' => [
             'housekeeping.view',
@@ -47,6 +49,8 @@ final class RolePermissions
             'payments.view',
             'payments.record',
             'reports.financial',
+            'events.financial',
+            'events.payments',
         ],
     ];
 

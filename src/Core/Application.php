@@ -37,6 +37,7 @@ use HotelHub\Controllers\HotelMapController;
 use HotelHub\Controllers\AppointmentController;
 use HotelHub\Controllers\GiftVoucherController;
 use HotelHub\Controllers\SurveyController;
+use HotelHub\Controllers\EventManagementController;
 use HotelHub\Repositories\DashboardRepository;
 use HotelHub\Repositories\AuditLogRepository;
 use HotelHub\Repositories\ReservationRepository;
@@ -66,6 +67,7 @@ use HotelHub\Repositories\PricingRuleRepository;
 use HotelHub\Repositories\MessageDeliveryRepository;
 use HotelHub\Repositories\EmailDeliveryRepository;
 use HotelHub\Repositories\SurveyRepository;
+use HotelHub\Repositories\EventManagementRepository;
 use HotelHub\Services\AuthService;
 use HotelHub\Services\AvailabilityService;
 use HotelHub\Services\RoomManagementService;
@@ -83,6 +85,8 @@ use HotelHub\Services\TwilioMessagingService;
 use HotelHub\Services\PricingRuleService;
 use HotelHub\Services\PricingService;
 use HotelHub\Services\RoomImageStorage;
+use HotelHub\Services\EventManagementService;
+use HotelHub\Services\EventSpaceImageStorage;
 use PDO;
 
 /**
@@ -195,6 +199,17 @@ final class Application
             ['POST', '/operations/appointments/slots', 'createSlot'],
             ['POST', '/operations/appointments/{id}/status', 'updateStatus'],
             ['POST', '/reservations/{id}/appointments', 'book'],
+        ]);
+        $this->routes($router, EventManagementController::class, [
+            ['GET', '/admin/events', 'index'], ['GET', '/admin/events.csv', 'exportCsv'], ['GET', '/admin/events/{id}/print', 'printable'],
+            ['POST', '/admin/events/spaces', 'createSpace'], ['POST', '/admin/events/spaces/{id}', 'updateSpace'],
+            ['POST', '/admin/events/resources', 'createResource'], ['POST', '/admin/events/catering', 'createPackage'], ['POST', '/admin/events/vendors', 'createVendor'],
+            ['POST', '/admin/events/bookings', 'createBooking'], ['POST', '/admin/events/bookings/{id}/status', 'updateStatus'],
+            ['POST', '/admin/events/bookings/{id}/payments', 'payment'], ['POST', '/admin/events/bookings/{id}/tasks', 'addTask'],
+            ['POST', '/admin/events/tasks/{id}/status', 'taskStatus'], ['POST', '/admin/events/bookings/{id}/staff', 'assignStaff'],
+            ['POST', '/admin/events/bookings/{id}/orders', 'vendorOrder'], ['POST', '/admin/events/orders/{id}/status', 'orderStatus'],
+            ['POST', '/admin/events/bookings/{id}/costs', 'cost'], ['POST', '/admin/events/bookings/{id}/post-event', 'postEvent'],
+            ['POST', '/admin/events/blocks', 'blockSpace'],
         ]);
         $this->routes($router, AvailabilityController::class, [
             ['GET', '/availability', 'index'],
@@ -403,6 +418,11 @@ final class Application
             ),
             GiftVoucherController::class => new GiftVoucherController($this->get(GiftVoucherRepository::class)),
             SurveyController::class => new SurveyController($this->pdo(), $this->get(SurveyRepository::class), $this->get(ReviewRepository::class)),
+            EventManagementController::class => new EventManagementController(
+                new EventManagementService(new EventManagementRepository($this->pdo(), $this->get(AuditLogRepository::class)), new EventSpaceImageStorage(), (string)($this->appConfig['timezone'] ?? 'Europe/Belgrade')),
+                new EventManagementRepository($this->pdo(), $this->get(AuditLogRepository::class)),
+                $this->get(UserRepository::class),
+            ),
             DashboardController::class => new DashboardController($this->get(DashboardRepository::class)),
             AuthApiController::class => new AuthApiController($this->authService()),
             AssistantApiController::class => new AssistantApiController(new HotelAssistantService(
