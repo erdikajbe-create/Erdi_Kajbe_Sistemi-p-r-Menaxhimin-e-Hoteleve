@@ -16,6 +16,7 @@ use HotelHub\Controllers\DashboardController;
 use HotelHub\Controllers\RoomController;
 use HotelHub\Controllers\RoomOperationsController;
 use HotelHub\Controllers\RoomTypeController;
+use HotelHub\Controllers\PublicRoomTypeController;
 use HotelHub\Controllers\ReservationController;
 use HotelHub\Controllers\ServiceController;
 use HotelHub\Controllers\AccountController;
@@ -79,6 +80,7 @@ use HotelHub\Services\SmtpMailer;
 use HotelHub\Services\TwilioMessagingService;
 use HotelHub\Services\PricingRuleService;
 use HotelHub\Services\PricingService;
+use HotelHub\Services\RoomImageStorage;
 use PDO;
 
 /**
@@ -127,6 +129,11 @@ final class Application
                 'reviews' => (new ReviewRepository($pdo))->all(true, 6),
             ]));
         });
+
+        $this->routes($router, PublicRoomTypeController::class, [
+            ['GET', '/room-types', 'index'],
+            ['GET', '/room-types/{id}', 'show'],
+        ]);
 
         // ---------------------------------------------------------------- faqet HTML
         $this->routes($router, AuthController::class, [
@@ -332,7 +339,8 @@ final class Application
                 new StaffTaskService($this->get(StaffTaskRepository::class), $this->get(RoomRepository::class), $this->get(UserRepository::class)),
                 $this->get(StaffTaskRepository::class),
             ),
-            RoomTypeController::class => new RoomTypeController($this->roomManagementService(), $this->get(RoomTypeRepository::class)),
+            RoomTypeController::class => new RoomTypeController($this->roomManagementService(), $this->get(RoomTypeRepository::class), new RoomImageStorage()),
+            PublicRoomTypeController::class => new PublicRoomTypeController($this->get(RoomTypeRepository::class)),
             AvailabilityController::class => new AvailabilityController($this->availabilityService(), $this->get(RoomTypeRepository::class)),
             WaitlistController::class => new WaitlistController(
                 new WaitlistService($this->get(WaitlistRepository::class), $this->get(RoomTypeRepository::class)),
@@ -357,6 +365,7 @@ final class Application
                 $this->get(GuestRepository::class), $this->get(ServiceRepository::class),
                 $this->get(ReviewRepository::class), $this->get(PromotionRepository::class),
                 $this->get(GuestFacilitiesRepository::class), $this->get(AppointmentRepository::class),
+                $this->get(RoomTypeRepository::class),
             ),
             AppointmentController::class => new AppointmentController(
                 $this->get(AppointmentRepository::class), $this->get(ServiceRepository::class), $this->reservationService(),

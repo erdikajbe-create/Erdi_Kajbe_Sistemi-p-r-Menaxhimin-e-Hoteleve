@@ -22,6 +22,7 @@ use HotelHub\Repositories\ReviewRepository;
 use HotelHub\Repositories\PromotionRepository;
 use HotelHub\Repositories\GuestFacilitiesRepository;
 use HotelHub\Repositories\AppointmentRepository;
+use HotelHub\Repositories\RoomTypeRepository;
 use HotelHub\Services\InvoiceService;
 use HotelHub\Services\ReservationService;
 
@@ -41,6 +42,7 @@ final readonly class ReservationController
         private ?PromotionRepository $promotions = null,
         private ?GuestFacilitiesRepository $facilities = null,
         private ?AppointmentRepository $appointments = null,
+        private ?RoomTypeRepository $roomTypes = null,
     ) {
     }
 
@@ -308,11 +310,23 @@ final readonly class ReservationController
         $isAnonymous = $user === null;
         $roomId = (int) ($values['room_id'] ?? 0);
         $room = null;
-        foreach ($this->rooms->all() as $candidate) {
-            if ((int) $candidate['id'] === $roomId) {
-                $room = $candidate;
-                break;
+        $roomType = null;
+        if ($isStaff) {
+            foreach ($this->rooms->all() as $candidate) {
+                if ((int) $candidate['id'] === $roomId) {
+                    $room = $candidate;
+                    break;
+                }
             }
+        } else {
+            $roomTypeId = (int) ($values['room_type_id'] ?? 0);
+            if ($roomTypeId < 1 && $roomId > 0) {
+                $legacyRoom = $this->rooms->find($roomId);
+                $roomTypeId = (int) ($legacyRoom['room_type_id'] ?? 0);
+                if ($roomTypeId > 0) $values['room_type_id'] = (string) $roomTypeId;
+            }
+            if ($roomTypeId > 0) $roomType = $this->roomTypes?->find($roomTypeId);
+            unset($values['room_id']);
         }
 
         $returningGuest = $user !== null && $user['role'] === 'guest'
@@ -320,9 +334,11 @@ final readonly class ReservationController
         $quote = null;
         $checkIn = is_string($values['check_in'] ?? null) ? $values['check_in'] : '';
         $checkOut = is_string($values['check_out'] ?? null) ? $values['check_out'] : '';
-        if ($room !== null && \HotelHub\Core\StayRules::isValidDate($checkIn)
+        $pricingType = $isStaff ? $room : $roomType;
+        if ($pricingType !== null && \HotelHub\Core\StayRules::isValidDate($checkIn)
             && \HotelHub\Core\StayRules::isValidDate($checkOut) && $checkOut > $checkIn) {
-            $quote = $this->reservations->quote((int) $room['room_type_id'], (string) $room['base_price'], $checkIn, $checkOut, $returningGuest);
+            $pricingTypeId = (int) ($isStaff ? $pricingType['room_type_id'] : $pricingType['id']);
+            $quote = $this->reservations->quote($pricingTypeId, (string) $pricingType['base_price'], $checkIn, $checkOut, $returningGuest);
         }
 
         if (!isset($values['adults']) && isset($values['guests'])) {
@@ -332,6 +348,7 @@ final readonly class ReservationController
         Response::html(View::render('reservations/create', [
             'title' => 'Rezervim i ri',
             'room' => $room,
+            'roomType' => $roomType,
             'rooms' => $isStaff ? $this->rooms->all() : [],
             'guests' => $isStaff ? $this->guests->all() : [],
             'isStaff' => $isStaff,

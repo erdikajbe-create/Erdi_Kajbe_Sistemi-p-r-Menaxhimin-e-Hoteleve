@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-labelledby="title desc">
+  <title id="title">Hotel Erdi room</title>
+  <desc id="desc">Warm, comfortable hotel room illustration</desc>
+  <defs>
+    <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#e8e2d6"/><stop offset="1" stop-color="#c8c0b2"/></linearGradient>
+    <linearGradient id="floor" x2="0" y2="1"><stop stop-color="#9e8064"/><stop offset="1" stop-color="#58463a"/></linearGradient>
+    <linearGradient id="linen" x2="0" y2="1"><stop stop-color="#fbf7ed"/><stop offset="1" stop-color="#d8cbb7"/></linearGradient>
+  </defs>
+  <path fill="url(#wall)" d="M0 0h1200v570H0z"/><path fill="url(#floor)" d="M0 570h1200v230H0z"/>
+  <path fill="#8c9e99" d="M100 90h300v300H100z"/><path fill="#dbe3dc" d="M120 110h260v260H120z"/><path fill="#a9b9b2" d="M245 110v260M120 240h260"/>
+  <path fill="#9b7656" d="M80 70h340v22H80zM80 390h340v20H80zM80 70v340h20V70zM400 70v340h20V70z"/>
+  <path fill="#bb9a73" d="M560 530h520v165H560z"/><path fill="#f0e8dc" d="M530 495h560v170H530z"/><path fill="url(#linen)" d="M505 460h610v235H505z"/>
+  <path fill="#fffaf1" d="M560 425h230v120H560zM835 425h230v120H835z"/><path fill="#b58a60" d="M480 675h650v24H480zM535 695h40v70h-40zM1060 695h40v70h-40z"/>
+  <circle cx="980" cy="200" r="78" fill="#d4ae79" opacity=".38"/><path fill="#f9efd9" d="M930 200h100v7H930zM980 150v100h7V150z"/>
+  <text x="600" y="755" text-anchor="middle" font-family="Georgia,serif" font-size="34" fill="#fffaf1" letter-spacing="7">HOTEL ERDI</text>
+</svg>

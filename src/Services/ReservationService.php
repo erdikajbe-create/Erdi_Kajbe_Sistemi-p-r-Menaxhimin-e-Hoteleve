@@ -43,7 +43,7 @@ final readonly class ReservationService
 {
     /** Fushat që merren nga klienti; statusi, kodi, created_by dhe totali caktohen nga serveri. */
     public const ALLOWED_FIELDS = [
-        'room_id', 'guest_id', 'check_in', 'check_out', 'adults', 'children', 'notes',
+        'room_id', 'room_type_id', 'guest_id', 'check_in', 'check_out', 'adults', 'children', 'notes',
         'first_name', 'last_name', 'email', 'phone', 'document_number',
     ];
 
@@ -139,22 +139,34 @@ final readonly class ReservationService
         $data = $this->validateCreate($input, $isStaff);
 
         $id = $this->transaction(function () use ($data, $user, $isStaff): int {
-            $room = $this->rooms->lockWithType($data['room_id']);
+            $room = $data['room_id'] > 0
+                ? $this->rooms->lockWithType($data['room_id'])
+                : $this->rooms->lockAvailableByType(
+                    (int) $data['room_type_id'], $data['check_in'], $data['check_out'], $data['adults'] + $data['children'],
+                );
             if ($room === null) {
+                if (!$isStaff) {
+                    throw new RoomNotAvailableException('Ky lloj dhome nuk është më i disponueshëm për datat e zgjedhura.');
+                }
                 throw new ValidationException(['room_id' => 'Dhoma e zgjedhur nuk ekziston.']);
             }
             if ($room['status'] === RoomStatus::Maintenance->value) {
-                throw new RoomNotAvailableException(sprintf('Dhoma %s është në mirëmbajtje.', $room['number']));
+                throw new RoomNotAvailableException($isStaff
+                    ? sprintf('Dhoma %s është në mirëmbajtje.', $room['number'])
+                    : 'Ky lloj dhome nuk është më i disponueshëm për datat e zgjedhura.');
             }
             if ($data['adults'] + $data['children'] > (int) $room['capacity']) {
                 throw new ValidationException([
-                    'adults' => sprintf('Dhoma %s pranon deri në %d persona.', $room['number'], $room['capacity']),
+                    'adults' => $isStaff
+                        ? sprintf('Dhoma %s pranon deri në %d persona.', $room['number'], $room['capacity'])
+                        : sprintf('Ky lloj dhome pranon deri në %d persona.', $room['capacity']),
                 ]);
             }
-            if ($this->reservations->countOverlaps($data['room_id'], $data['check_in'], $data['check_out']) > 0) {
-                throw new RoomNotAvailableException(
-                    sprintf('Dhoma %s është e rezervuar për datat e zgjedhura.', $room['number']),
-                );
+            $roomId = (int) $room['id'];
+            if ($this->reservations->countOverlaps($roomId, $data['check_in'], $data['check_out']) > 0) {
+                throw new RoomNotAvailableException($isStaff
+                    ? sprintf('Dhoma %s është e rezervuar për datat e zgjedhura.', $room['number'])
+                    : 'Ky lloj dhome nuk është më i disponueshëm për datat e zgjedhura.');
             }
 
             $guestId = $isStaff ? $this->resolveStaffGuest($data) : $this->resolveOwnGuest($user);
@@ -169,7 +181,7 @@ final readonly class ReservationService
 
             $reservationId = $this->insertWithUniqueCode([
                 'guest_id' => $guestId,
-                'room_id' => $data['room_id'],
+                'room_id' => $roomId,
                 'created_by' => (int) $user['id'],
                 'check_in' => $data['check_in'],
                 'check_out' => $data['check_out'],
@@ -188,7 +200,7 @@ final readonly class ReservationService
             $this->pricing?->saveReservationRates($reservationId, $quote['nightly_rates']);
             $this->auditLogs?->record((int) $user['id'], 'reservation.created', 'reservation', $reservationId, null, [
                 'guest_id' => $guestId,
-                'room_id' => $data['room_id'],
+                'room_id' => $roomId,
                 'check_in' => $data['check_in'],
                 'check_out' => $data['check_out'],
                 'status' => ($isStaff ? ReservationStatus::Confirmed : ReservationStatus::Pending)->value,
@@ -296,7 +308,7 @@ final readonly class ReservationService
             );
             if ($pricingChanged && $quote !== null) $this->pricing?->saveReservationRates($id, $quote['nightly_rates']);
             $this->auditLogs?->record((int) $user['id'], 'reservation.updated', 'reservation', $id, $before, [
-                'room_id' => $data['room_id'],
+                'room_id' => $roomId,
                 'check_in' => $data['check_in'],
                 'check_out' => $data['check_out'],
                 'adults' => $data['adults'],
@@ -747,7 +759,7 @@ final readonly class ReservationService
 
     /**
      * @param array<string, mixed> $input
-     * @return array{room_id: int, guest_id: ?int, check_in: string, check_out: string, adults: int,
+     * @return array{room_id: int, room_type_id: ?int, guest_id: ?int, check_in: string, check_out: string, adults: int,
      *     children: int, notes: ?string, new_guest: ?array<string, ?string>}
      */
     private function validateCreate(array $input, bool $isStaff): array
@@ -767,8 +779,16 @@ final readonly class ReservationService
         }
 
         $roomId = Input::string($input, 'room_id');
-        if (filter_var($roomId, FILTER_VALIDATE_INT) === false || (int) $roomId < 1) {
-            $errors['room_id'] = 'Zgjidhni dhomën.';
+        $roomTypeInput = Input::string($input, 'room_type_id');
+        $roomTypeId = null;
+        if ($isStaff) {
+            if (filter_var($roomId, FILTER_VALIDATE_INT) === false || (int) $roomId < 1) {
+                $errors['room_id'] = 'Zgjidhni dhomën.';
+            }
+        } elseif (filter_var($roomTypeInput, FILTER_VALIDATE_INT) === false || (int) $roomTypeInput < 1) {
+            $errors['room_type_id'] = 'Zgjidhni llojin e dhomës.';
+        } else {
+            $roomTypeId = (int) $roomTypeInput;
         }
 
         $adults = trim(Input::string($input, 'adults'));
@@ -805,7 +825,8 @@ final readonly class ReservationService
         }
 
         return [
-            'room_id' => (int) $roomId,
+            'room_id' => $isStaff ? (int) $roomId : 0,
+            'room_type_id' => $roomTypeId,
             'guest_id' => $guestId,
             'check_in' => $criteria['check_in'],
             'check_out' => $criteria['check_out'],

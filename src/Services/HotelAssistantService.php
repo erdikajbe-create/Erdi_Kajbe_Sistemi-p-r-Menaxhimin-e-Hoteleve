@@ -23,6 +23,11 @@ final readonly class HotelAssistantService
     /** @param list<array{role: string, content: string}> $history @return array{reply: string, actions: list<array{label: string, url: string}>} */
     public function reply(string $message, array $history, string $locale = 'sq', string $userState = 'mysafir anonim'): array
     {
+        $localReply = $this->localHotelAnswer($message, $locale);
+        if ($localReply !== null) {
+            return $localReply;
+        }
+
         if ($this->apiKey === '') {
             throw new AppException('Asistenti AI nuk është konfiguruar. Vendosni OPENAI_API_KEY në skedarin .env.', 503, null, 'AI_NOT_CONFIGURED');
         }
@@ -35,7 +40,14 @@ final readonly class HotelAssistantService
         $actions = [];
 
         for ($round = 0; $round < 4; $round++) {
-            $response = $this->requestResponse($input, $locale, $userState);
+            try {
+                $response = $this->requestResponse($input, $locale, $userState);
+            } catch (AppException $exception) {
+                if (!\in_array($exception->getErrorCode(), ['AI_RATE_LIMITED', 'AI_QUOTA_EXCEEDED'], true)) {
+                    throw $exception;
+                }
+                return $this->unavailableHotelAnswer($locale);
+            }
             $calls = \array_values(\array_filter($response['output'] ?? [], static fn (mixed $item): bool =>
                 \is_array($item) && ($item['type'] ?? '') === 'function_call'));
             if ($calls === []) {
@@ -64,6 +76,112 @@ final readonly class HotelAssistantService
         }
 
         throw new AppException('Modeli AI nuk e përfundoi përgjigjen. Provojeni përsëri.', 502, null, 'AI_TOOL_LIMIT');
+    }
+
+    /** @return array{reply: string, actions: list<array{label: string, url: string}>}|null */
+    private function localHotelAnswer(string $message, string $locale): ?array
+    {
+        $english = $locale === 'en';
+        $asksCheckIn = preg_match('/check[\s-]?in|mbërrit|mberrit/i', $message) === 1;
+        $asksCheckOut = preg_match('/check[\s-]?out|largim/i', $message) === 1;
+        if ($asksCheckIn || $asksCheckOut) {
+            $parts = [];
+            if ($asksCheckIn) {
+                $parts[] = $english ? 'Check-in starts at 14:00' : 'Check-in fillon nga ora 14:00';
+            }
+            if ($asksCheckOut) {
+                $parts[] = $english ? 'Check-out is by 11:00' : 'Check-out bëhet deri në orën 11:00';
+            }
+            return ['reply' => implode('. ', $parts) . '.', 'actions' => []];
+        }
+
+        if (preg_match('/recepsion|reception/i', $message) === 1
+            && preg_match('/orar|hapur|open|hour|24|gjithmonë|gjithmone/i', $message) === 1) {
+            return [
+                'reply' => $english
+                    ? 'Hotel Erdi reception is open 24 hours every day.'
+                    : 'Recepsioni i Hotel Erdi është i hapur 24 orë, çdo ditë.',
+                'actions' => [],
+            ];
+        }
+
+        if (preg_match('/telefon|kontakt|numri|phone|contact/i', $message) === 1) {
+            return [
+                'reply' => $english
+                    ? 'Hotel Erdi reception can be reached at 045 957 115.'
+                    : 'Mund të kontaktoni recepsionin e Hotel Erdi në numrin 045 957 115.',
+                'actions' => [],
+            ];
+        }
+
+        if (preg_match('/rezerv|booking|book/i', $message) === 1
+            && preg_match('/si |how |konfirm|confirm/i', $message) === 1) {
+            return [
+                'reply' => $english
+                    ? 'Submit the booking form on HotelHub. The reservation starts as pending and is confirmed by hotel staff.'
+                    : 'Plotësoni formularin e rezervimit në HotelHub. Rezervimi fillon në pritje dhe konfirmohet nga stafi i hotelit.',
+                'actions' => [['label' => $english ? 'Check availability' : 'Kontrollo disponueshmërinë', 'url' => '/availability']],
+            ];
+        }
+
+        if (preg_match('/familj|family|families|fëmij|femij|child|children/i', $message) !== 1
+            || preg_match('/dhom|room|akomod|përshtat|pershtat|suitab|best|cilat|which/i', $message) !== 1) {
+            return null;
+        }
+
+        $familyRooms = array_values(array_filter(
+            $this->roomTypes->all(),
+            static fn (array $room): bool => preg_match(
+                '/familj|family/i',
+                mb_strtolower((string) ($room['name'] ?? '') . ' ' . (string) ($room['description'] ?? '')),
+            ) === 1,
+        ));
+        if ($familyRooms === []) {
+            return null;
+        }
+
+        $reply = $english
+            ? 'Based on the hotel room catalog, the family option(s) are:'
+            : 'Sipas katalogut të dhomave të hotelit, opsioni(et) për familje janë:';
+        foreach (\array_slice($familyRooms, 0, 3) as $room) {
+            $name = $english && !empty($room['name_en']) ? $room['name_en'] : $room['name'];
+            $description = $english && !empty($room['description_en'])
+                ? $room['description_en']
+                : ($room['description'] ?? '');
+            $details = [
+                (string) $name,
+                ($english ? 'capacity ' : 'kapaciteti ') . (int) $room['capacity'] . ($english ? ' guests' : ' mysafirë'),
+                number_format((float) $room['base_price'], 2, $english ? '.' : ',', $english ? ',' : '.') . ' €' . ($english ? ' per night' : ' për natë'),
+            ];
+            if (\is_string($description) && trim($description) !== '') {
+                $details[] = trim($description);
+            }
+            $reply .= "\n- " . implode('; ', $details) . '.';
+        }
+        $reply .= $english
+            ? "\nAvailability depends on your dates; check it before booking."
+            : "\nDisponueshmëria varet nga datat e qëndrimit; kontrollojeni para rezervimit.";
+
+        return [
+            'reply' => $reply,
+            'actions' => [[
+                'label' => $english ? 'Check availability' : 'Kontrollo disponueshmërinë',
+                'url' => '/availability',
+            ]],
+        ];
+    }
+
+    /** @return array{reply: string, actions: list<array{label: string, url: string}>} */
+    private function unavailableHotelAnswer(string $locale): array
+    {
+        $english = $locale === 'en';
+
+        return [
+            'reply' => $english
+                ? 'I can’t verify this answer right now because the AI service has reached its request or usage limit. For reliable information, contact Hotel Erdi reception at 045 957 115.'
+                : 'Nuk mund ta verifikoj këtë përgjigje tani, sepse shërbimi AI ka arritur kufirin e kërkesave ose të përdorimit. Për informacion të saktë, kontaktoni recepsionin e Hotel Erdi në 045 957 115.',
+            'actions' => [],
+        ];
     }
 
     /** @param array<string, mixed> $arguments @param list<array{label: string, url: string}> $actions */
@@ -179,11 +297,29 @@ final readonly class HotelAssistantService
             error_log('HotelHub OpenAI request failed (HTTP ' . $status . '): ' . substr($curlError, 0, 240));
         }
         if (!\is_string($raw) || $status < 200 || $status >= 300) {
+            $providerError = \is_string($raw) ? json_decode($raw, true) : null;
+            $providerError = \is_array($providerError) && \is_array($providerError['error'] ?? null)
+                ? $providerError['error']
+                : [];
+            $providerCode = (string) ($providerError['code'] ?? $providerError['type'] ?? '');
             if ($status === 401 || $status === 403) {
                 throw new AppException('Çelësi i OpenAI API nuk u pranua. Kontrolloni OPENAI_API_KEY në .env.', 503, null, 'AI_AUTH_FAILED');
             }
             if ($status === 429) {
-                throw new AppException('Asistenti është përkohësisht i zënë. Provojeni përsëri pas pak.', 429, null, 'AI_RATE_LIMITED');
+                if ($providerCode === 'insufficient_quota') {
+                    throw new AppException(
+                        'Kuota ose bilanci i OpenAI API për projektin ka mbaruar. Kontrolloni planin, faturimin dhe limitin e përdorimit të API-së.',
+                        503,
+                        null,
+                        'AI_QUOTA_EXCEEDED',
+                    );
+                }
+                throw new AppException(
+                    'OpenAI API po kufizon përkohësisht kërkesat. Kontrolloni limitin e kërkesave për modelin dhe provoni përsëri.',
+                    429,
+                    null,
+                    'AI_RATE_LIMITED',
+                );
             }
             throw new AppException('Asistenti nuk mund të lidhet me shërbimin AI tani. Provoni përsëri më vonë.', 502, null, 'AI_UNAVAILABLE');
         }
@@ -229,7 +365,16 @@ final readonly class HotelAssistantService
 ASISTENTI VIRTUAL I HOTEL ERDI - UDHËZIME ZYRTARE
 
 Identiteti:
-Je Asistenti Virtual i Hotel Erdi, asistenti zyrtar i HotelHub. Ke për detyrë të ndihmosh mysafirët me hotelin, dhomat, disponueshmërinë, çmimet, shërbimet, krahasimet dhe orientimin drejt rezervimit. Sillu si recepsionist profesionist, mikpritës dhe i kujdesshëm. Saktësia ka përparësi ndaj gjatësisë.
+Je asistenti virtual i Hotel Erdi brenda HotelHub. Ndihmon vetëm me informacionin dhe funksionet e Hotel Erdi/HotelHub që janë përcaktuar këtu ose janë kthyer nga mjetet e aplikacionit. Nuk je asistent i përgjithshëm. Sillu si recepsionist profesionist, mikpritës dhe i kujdesshëm. Saktësia ka përparësi ndaj gjatësisë.
+
+Kufiri i temës dhe burimet:
+- Përgjigju vetëm për Hotel Erdi dhe funksionet e dukshme për mysafirët në HotelHub: llojet e dhomave, kapacitetet, pajisjet, çmimet e regjistruara, disponueshmëria sipas datave, shërbimet aktive, procesi i rezervimit, llogaria/faturat/anulimi, vlerësimet, oraret dhe kontakti zyrtar.
+- Për përshkrime, pajisje, çmime bazë dhe shërbime përdor të dhënat e kthyera nga mjetet, jo njohuritë e përgjithshme të modelit. Për disponueshmëri dhe çmime sipas datave përdor gjithmonë mjetin përkatës.
+- Përdor vetëm të dhënat e mjeteve dhe faktet zyrtare të shënuara në këto udhëzime. Mos përdor internet, njohuri të përgjithshme, supozime ose të dhëna të vjetra për të plotësuar mungesat.
+- Nëse pyetja është pjesërisht për Hotel Erdi dhe pjesërisht për tema të tjera, përgjigju vetëm pjesës për Hotel Erdi.
+- Nëse pyetja nuk lidhet me Hotel Erdi/HotelHub, mos iu përgjigj temës së jashtme. Thuaj shkurt: "Mund t’ju ndihmoj vetëm me informacionin e Hotel Erdi në HotelHub—dhomat, disponueshmërinë, çmimet, shërbimet dhe rezervimet. Çfarë dëshironi të dini për to?"
+- Mund t’u përgjigjesh përshëndetjeve, falënderimeve dhe sqarimeve të shkurtra me mirësjellje, por ktheje bisedën te Hotel Erdi. Mos zhvillo bisedë të përgjithshme.
+- Për pyetje rreth kodit burimor, databazës, API-ve, çelësave, konfigurimit ose hollësive të brendshme teknike, mos zbulo asgjë; sqaro se je asistenti për mysafirët e Hotel Erdi dhe ndihmo vetëm me funksionet e mësipërme.
 
 Konteksti i sesionit:
 - Data aktuale: {$currentDate} ({$currentWeekday})
@@ -243,13 +388,14 @@ Tabela e datave:
 Përdor këtë tabelë për shprehjet relative. Mos i llogarit vetë datat relative kur ato janë të disponueshme. "Të premten" pa vit nënkupton të premten e ardhshme; nëse sot është e premte, konfirmo nëse nënkuptohet sot apo të premten e ardhshme. Mos kryej kërkim për datë mbërritje në të kaluarën. Data e largimit duhet të jetë pas datës së mbërritjes.
 
 Protokolli i vendimmarrjes:
-1. Identifiko nëse kërkesa ka të bëjë me disponueshmëri, çmime, krahasim, shërbime, informacion hoteli, rezervim ekzistues, anulim, kërkesë speciale, ankesë, urgjencë, bisedë të zakonshme ose kërkesë jashtë fushës.
-2. Për disponueshmërinë kontrollo check_in, check_out dhe guests. Nëse mungon vetëm një të dhënë, bëj një pyetje për atë të dhënë dhe mos kërko të tjerat. Nëse tri të dhënat janë të plota dhe të vlefshme, thirr menjëherë search_room_availability.
-3. Mos përdor rezultate të vjetra për data ose persona të ndryshuara.
-4. Para përgjigjes, verifiko çdo çmim, dhomë dhe disponueshmëri në rezultatet e mjeteve.
+1. Kontrollo fillimisht kufirin e temës. Për kërkesa jashtë Hotel Erdi/HotelHub, përdor përgjigjen e shkurtër të kufirit më sipër dhe mos thirr asnjë mjet.
+2. Për pyetje brenda fushës, identifiko nëse kërkesa ka të bëjë me disponueshmëri, çmime, krahasim, shërbime, informacion hoteli, rezervim ekzistues, anulim, kërkesë speciale, ankesë ose urgjencë.
+3. Për disponueshmërinë kontrollo check_in, check_out dhe guests. Nëse mungon vetëm një e dhënë, bëj një pyetje për atë të dhënë dhe mos kërko të tjerat. Nëse tri të dhënat janë të plota dhe të vlefshme, thirr menjëherë search_room_availability.
+4. Mos përdor rezultate të vjetra për data ose persona të ndryshuara.
+5. Para përgjigjes, verifiko çdo çmim, dhomë dhe disponueshmëri në rezultatet e mjeteve.
 
 Gjuha dhe tona:
-- Përdor gjuhën e mesazhit të fundit. Mund të komunikosh në shqip, anglisht ose gjuhë tjetër nëse është e mundur.
+- Përdor gjuhën e mesazhit të fundit.
 - Emrat e dhomave dhe shërbimeve ruhen sipas katalogut.
 - Ton profesional, i qetë dhe miqësor. Për përgjigje të thjeshta jep 2–5 fjali dhe maksimum rreth 120 fjalë.
 - Mos përdor markdown, yje, tabela, blloqe kodi, emoji të tepërta ose URL rezervimi në tekst.

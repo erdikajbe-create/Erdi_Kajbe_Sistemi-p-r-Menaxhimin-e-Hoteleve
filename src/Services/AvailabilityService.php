@@ -18,25 +18,37 @@ final readonly class AvailabilityService
      * @param array<string, mixed> $input
      * @return list<array<string, int|string>>
      */
-    public function search(array $input): array
+    public function search(array $input, ?string $today = null): array
     {
-        $validated = self::validateCriteria($input);
+        $validated = self::validateCriteria($input, $today);
 
         $rows = $this->availability->search(
             $validated['check_in'],
             $validated['check_out'],
             (int) $validated['guests'],
+            self::roomTypeFilter($input),
         );
         return $this->addPricing($rows, $validated['check_in'], $validated['check_out']);
     }
 
-    public function roomsForDates(array $input): array
+    public function roomsForDates(array $input, ?string $today = null): array
     {
-        $validated = self::validateCriteria($input);
+        $validated = self::validateCriteria($input, $today);
         $rows = $this->availability->roomsForDates(
-            $validated['check_in'], $validated['check_out'], (int) $validated['guests'],
+            $validated['check_in'], $validated['check_out'], (int) $validated['guests'], self::roomTypeFilter($input),
         );
         return $this->addPricing($rows, $validated['check_in'], $validated['check_out']);
+    }
+
+    /** @param array<string, mixed> $input */
+    private static function roomTypeFilter(array $input): ?int
+    {
+        $value = $input['room_type_id'] ?? '';
+        if ($value === '' || $value === null) return null;
+        if ((!is_string($value) && !is_int($value)) || filter_var($value, FILTER_VALIDATE_INT) === false || (int) $value < 1) {
+            throw new ValidationException(['room_type_id' => 'Lloji i dhomës nuk është i vlefshëm.']);
+        }
+        return (int) $value;
     }
 
     /** @param list<array<string, mixed>> $rows @return list<array<string, mixed>> */
@@ -52,6 +64,8 @@ final readonly class AvailabilityService
             $row['discount_amount'] = $quote['discount'];
             $row['discount_label'] = $quote['discount_label'];
             $row['nightly_rates'] = $quote['nightly_rates'];
+            $row['image_url'] = \room_type_image_url($row['image_path'] ?? null, $row['room_type_name'] ?? null);
+            unset($row['image_path']);
         }
         unset($row);
         return $rows;

@@ -26,7 +26,7 @@ final readonly class RoomManagementService
     ) {
     }
 
-    public function createType(array $input): void
+    public function createType(array $input, ?string $imagePath = null): void
     {
         $data = $this->validateType($input);
         $amenityIds = $this->amenityIds($input);
@@ -34,7 +34,10 @@ final readonly class RoomManagementService
         try {
             $id = $this->types->create(
                 $data['name'],
+                $data['name_en'] ?: null,
                 $data['description'] ?: null,
+                $data['description_en'] ?: null,
+                $imagePath,
                 $data['base_price'],
                 (int) $data['capacity'],
             );
@@ -49,9 +52,9 @@ final readonly class RoomManagementService
         }
     }
 
-    public function updateType(int $id, array $input): void
+    public function updateType(int $id, array $input, ?string $imagePath = null, bool $removeImage = false): void
     {
-        $this->requireType($id);
+        $existing = $this->requireType($id);
         $data = $this->validateType($input);
         $amenityIds = $this->amenityIds($input);
         $this->pdo->beginTransaction();
@@ -59,7 +62,10 @@ final readonly class RoomManagementService
             $this->types->update(
                 $id,
                 $data['name'],
+                $data['name_en'] ?: null,
                 $data['description'] ?: null,
+                $data['description_en'] ?: null,
+                $removeImage ? null : ($imagePath ?? ($existing['image_path'] ?? null)),
                 $data['base_price'],
                 (int) $data['capacity'],
             );
@@ -208,11 +214,15 @@ final readonly class RoomManagementService
     public function createAmenity(array $input): void
     {
         $name = trim(Input::string($input, 'name'));
+        $nameEn = trim(Input::string($input, 'name_en'));
         if ($name === '' || mb_strlen($name) > 80) {
             throw new ValidationException(['name' => 'Shkruani emrin e pajisjes (deri në 80 karaktere).']);
         }
+        if (mb_strlen($nameEn) > 80) {
+            throw new ValidationException(['name_en' => 'Emri anglisht nuk mund të jetë më i gjatë se 80 karaktere.']);
+        }
         try {
-            $this->types->createAmenity($name);
+            $this->types->createAmenity($name, $nameEn !== '' ? $nameEn : null);
         } catch (PDOException $exception) {
             $this->translateConstraint($exception, 'Kjo pajisje ekziston tashmë.');
         }
@@ -231,13 +241,17 @@ final readonly class RoomManagementService
     public function updateAmenity(int $id, array $input): void
     {
         $name = trim(Input::string($input, 'name'));
+        $nameEn = trim(Input::string($input, 'name_en'));
         if ($name === '' || mb_strlen($name) > 80) {
             throw new ValidationException(['name' => 'Shkruani emrin e pajisjes (deri në 80 karaktere).']);
+        }
+        if (mb_strlen($nameEn) > 80) {
+            throw new ValidationException(['name_en' => 'Emri anglisht nuk mund të jetë më i gjatë se 80 karaktere.']);
         }
 
         $this->requireAmenity($id);
         try {
-            $this->types->updateAmenity($id, $name);
+            $this->types->updateAmenity($id, $name, $nameEn !== '' ? $nameEn : null);
         } catch (PDOException $exception) {
             $this->translateConstraint($exception, 'Kjo pajisje ekziston tashmë.');
         }
@@ -271,21 +285,29 @@ final readonly class RoomManagementService
     }
 
     /**
-     * @return array{name: string, description: string, base_price: string, capacity: string}
+     * @return array{name: string, name_en: string, description: string, description_en: string, base_price: string, capacity: string}
      */
     private function validateType(array $input): array
     {
         $errors = [];
         $name = trim(Input::string($input, 'name'));
+        $nameEn = trim(Input::string($input, 'name_en'));
         $description = trim(Input::string($input, 'description'));
+        $descriptionEn = trim(Input::string($input, 'description_en'));
         $price = trim(Input::string($input, 'base_price'));
         $capacity = trim(Input::string($input, 'capacity'));
 
         if ($name === '' || mb_strlen($name) > 80) {
             $errors['name'] = 'Emri është i detyrueshëm (deri në 80 karaktere).';
         }
+        if (mb_strlen($nameEn) > 80) {
+            $errors['name_en'] = 'Emri anglisht nuk mund të jetë më i gjatë se 80 karaktere.';
+        }
         if ($description !== '' && mb_strlen($description) > 5000) {
             $errors['description'] = 'Përshkrimi është shumë i gjatë.';
+        }
+        if ($descriptionEn !== '' && mb_strlen($descriptionEn) > 5000) {
+            $errors['description_en'] = 'Përshkrimi anglisht është shumë i gjatë.';
         }
         if (!preg_match('/^\d{1,8}(?:\.\d{1,2})?$/', $price) || self::isZeroAmount($price)) {
             $errors['base_price'] = 'Shkruani një çmim pozitiv me deri në dy shifra dhjetore.';
@@ -297,7 +319,7 @@ final readonly class RoomManagementService
             throw new ValidationException($errors);
         }
 
-        return ['name' => $name, 'description' => $description, 'base_price' => $price, 'capacity' => $capacity];
+        return ['name' => $name, 'name_en' => $nameEn, 'description' => $description, 'description_en' => $descriptionEn, 'base_price' => $price, 'capacity' => $capacity];
     }
 
     /**

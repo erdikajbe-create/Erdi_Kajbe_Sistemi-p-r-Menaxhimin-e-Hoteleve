@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS users (
 -- ===== 002_create_room_types.sql =====
 -- 002 · room_types
 CREATE TABLE IF NOT EXISTS room_types (
+    
     id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
     name        VARCHAR(80)   NOT NULL,
     description TEXT          NULL,

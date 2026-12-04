@@ -81,3 +81,48 @@ if (!function_exists('field_error')) {
         return $html;
     }
 }
+
+if (!function_exists('room_type_image_url')) {
+    function room_type_image_url(?string $imagePath, ?string $roomTypeName = null): string
+    {
+        if ($imagePath !== null && preg_match('~^uploads/room-types/[a-f0-9]{32}\.(?:jpg|png|webp)$~', $imagePath) === 1
+            && is_file(dirname(__DIR__, 2) . '/public/' . $imagePath)) {
+            return '/' . $imagePath;
+        }
+
+        $gallery = $roomTypeName === null ? [] : room_type_gallery_urls($roomTypeName);
+        if ($gallery !== []) {
+            return $gallery[0];
+        }
+
+        return '/images/room-placeholder.svg';
+    }
+}
+
+if (!function_exists('room_type_gallery_urls')) {
+    /** @return list<string> */
+    function room_type_gallery_urls(string $roomTypeName): array
+    {
+        $prefix = match (strtolower(trim($roomTypeName))) {
+            'single' => 'dhomasingle',
+            'double' => 'dhomadouble',
+            'familjare', 'family', 'family room' => 'dhomafamiljare',
+            'suite' => 'dhomasuite',
+            default => null,
+        };
+        if ($prefix === null) {
+            return [];
+        }
+
+        $directory = dirname(__DIR__, 2) . '/public/images/rooms/';
+        $images = [];
+        for ($number = 1; $number <= 4; $number++) {
+            $filename = $prefix . $number . '.jpeg';
+            if (is_file($directory . $filename)) {
+                $images[] = '/images/rooms/' . $filename;
+            }
+        }
+
+        return $images;
+    }
+}

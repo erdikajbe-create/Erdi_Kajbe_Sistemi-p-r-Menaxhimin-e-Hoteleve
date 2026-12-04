@@ -152,7 +152,9 @@ mund të shtojë dhoma të tjera te **Dhomat** (`/rooms`); numrat 109+, 209+,
   `/room-types/{id}`. ID-ja e pandryshueshme e llojit përdoret si identifikues i
   qëndrueshëm; ID-të që nuk ekzistojnë japin 404. Faqet shfaqin vetëm emrin,
   përshkrimin, fotografinë, kapacitetin, pajisjet dhe çmimin bazë, pa statusin
-  operativ, numrin e dhomës ose të dhënat e rezervimeve.
+  operativ, numrin e dhomës ose të dhënat e rezervimeve. Single, Double,
+  Familjare dhe Suite shfaqin galerinë përkatëse me katër foto nga
+  `public/images/rooms/`, nëse administratori nuk ka vendosur fotografi të vetën.
 - Admini mund të shtojë ose ndryshojë këto të dhëna te `/admin/room-types`,
   përfshirë emrin/përshkrimin dhe emrat e pajisjeve në shqip e anglisht.
   Fotografia është opsionale; mungesa ose mosvlefshmëria e saj përdor

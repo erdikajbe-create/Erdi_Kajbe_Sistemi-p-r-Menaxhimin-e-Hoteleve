@@ -5,35 +5,43 @@
  * @var list<array<string, mixed>> $services
  * @var list<array<string, mixed>> $reviews
  */
-$roomImages = [
-    'photo-1611892440504-42a792e24d32',
-    'photo-1590490360182-c33d57733427',
-    'photo-1618773928121-c32242e63f39',
-];
 $serviceIcons = ['✦', '♨', '◌', '✧', '⌁'];
 ?>
-<section class="bluejay-hero" id="home">
-    <div class="bluejay-hero__shade"></div>
-    <div class="bluejay-hero__content">
-        <p class="eyebrow">HOTEL ERDI · <?= e(tr('MIKPRITJE ME STIL')) ?></p>
-        <h1><?= e(tr('Zbuloni një vend përtej pritshmërive.')) ?></h1>
-        <p><?= e(tr('Rehati, elegancë dhe kujtime të bukura — mikpritje e menduar deri në detajin e fundit.')) ?></p>
-        <div class="bluejay-hero__actions">
-            <a class="button button--gold" href="#rooms"><?= e(tr('Eksploro dhomat')) ?> <span aria-hidden="true">→</span></a>
-            <a class="bluejay-text-link" href="#about"><span aria-hidden="true">▶</span> <?= e(tr('Zbulo Hotel Erdi')) ?></a>
+<section class="luxe-scroll" id="home">
+    <div class="luxe-hero">
+        <div class="luxe-hero__scene" aria-hidden="true">
+            <img class="luxe-hero__exterior" src="/images/hotel-exterior.svg" alt="">
+            <img class="luxe-hero__interior" src="/images/rooms/dhomasuite2.jpeg" alt="">
+            <span class="luxe-hero__shade"></span>
+            <span class="luxe-hero__grain"></span>
         </div>
+        <div class="luxe-hero__story">
+            <div class="luxe-hero__chapter luxe-hero__chapter--arrival">
+                <p class="eyebrow">HOTEL ERDI · <?= e(tr('MIKPRITJE ME STIL')) ?></p>
+                <h1><?= e(tr('Aty ku koha ngadalëson.')) ?></h1>
+                <p><?= e(tr('Një mbrëmje e qetë, një qëndrim që mbetet.')) ?></p>
+            </div>
+            <div class="luxe-hero__chapter luxe-hero__chapter--stay">
+                <p class="eyebrow"><?= e(tr('HOTEL ERDI')) ?> · <?= e(tr('PRISHTINË')) ?></p>
+                <h2><?= e(tr('Tuajën, sa qëndroni.')) ?></h2>
+                <div class="luxe-hero__actions">
+                    <a class="button button--gold" href="#rooms"><?= e(tr('Eksploro dhomat')) ?> <span aria-hidden="true">→</span></a>
+                    <a class="luxe-text-link" href="#about"><span aria-hidden="true">▶</span> <?= e(tr('Zbulo Hotel Erdi')) ?></a>
+                </div>
+            </div>
+        </div>
+        <form class="bluejay-search luxe-search" action="/availability" method="get" aria-label="<?= e(tr('Kërko disponueshmërinë')) ?>">
+            <div class="bluejay-search__tabs"><span class="is-active">▱ &nbsp; <?= e(tr('Rezervo qëndrimin')) ?></span><a href="/availability">▦ &nbsp; <?= e(tr('Kontrollo datat')) ?></a></div>
+            <div class="bluejay-search__fields">
+                <label for="home-check-in"><?= e(tr('Mbërritja')) ?><input id="home-check-in" type="date" name="check_in" min="<?= e(date('Y-m-d')) ?>" required></label>
+                <label for="home-check-out"><?= e(tr('Largimi')) ?><input id="home-check-out" type="date" name="check_out" min="<?= e(date('Y-m-d')) ?>" required></label>
+                <label><?= e(tr('Mysafirë')) ?><select name="guests"><option value="1">1 <?= e(tr('mysafir')) ?></option><?php for ($guestCount = 2; $guestCount <= 6; $guestCount++): ?><option value="<?= $guestCount ?>"><?= $guestCount ?> <?= e(tr('mysafirë')) ?></option><?php endfor; ?></select></label>
+            </div>
+            <button class="button button--gold" type="submit"><?= e(tr('Kërko disponueshmërinë')) ?> <span aria-hidden="true">→</span></button>
+        </form>
+        <a class="bluejay-scroll luxe-scroll-cue" href="#rooms"><span aria-hidden="true">↓</span> <?= e(tr('Zbrit poshtë')) ?></a>
+        <span class="luxe-hero__counter" aria-hidden="true">01 <span></span> 02</span>
     </div>
-
-    <form class="bluejay-search" action="/availability" method="get" aria-label="<?= e(tr('Kërko disponueshmërinë')) ?>">
-        <div class="bluejay-search__tabs"><span class="is-active">▱ &nbsp; <?= e(tr('Rezervo qëndrimin')) ?></span><a href="/availability">▦ &nbsp; <?= e(tr('Kontrollo datat')) ?></a></div>
-        <div class="bluejay-search__fields">
-            <label for="home-check-in"><?= e(tr('Mbërritja')) ?><input id="home-check-in" type="date" name="check_in" min="<?= e(date('Y-m-d')) ?>" required></label>
-            <label for="home-check-out"><?= e(tr('Largimi')) ?><input id="home-check-out" type="date" name="check_out" min="<?= e(date('Y-m-d')) ?>" required></label>
-            <label><?= e(tr('Mysafirë')) ?><select name="guests"><option value="1">1 <?= e(tr('mysafir')) ?></option><?php for ($guestCount = 2; $guestCount <= 6; $guestCount++): ?><option value="<?= $guestCount ?>"><?= $guestCount ?> <?= e(tr('mysafirë')) ?></option><?php endfor; ?></select></label>
-        </div>
-        <button class="button button--gold" type="submit"><?= e(tr('Kërko disponueshmërinë')) ?> <span aria-hidden="true">→</span></button>
-    </form>
-    <a class="bluejay-scroll" href="#rooms"><span aria-hidden="true">↓</span> <?= e(tr('Zbrit poshtë')) ?></a>
 </section>
 
 <section class="bluejay-trust" aria-label="<?= e(tr('Përfitimet e Hotel Erdi')) ?>"><span>✦ <?= e(tr('Mikpritje personale')) ?></span><span>◷ <?= e(tr('Recepsion 24/7')) ?></span><span>✓ <?= e(tr('Rezervim i sigurt')) ?></span><a href="tel:+38345957115">☎ 045 957 115</a></section>
@@ -41,16 +49,28 @@ $serviceIcons = ['✦', '♨', '◌', '✧', '⌁'];
 <section class="bluejay-section" id="rooms">
     <div class="bluejay-section__heading">
         <div><p class="eyebrow"><?= e(tr('DHOMA LUKSOZE')) ?></p><h2><?= e(tr('Dhomat tona')) ?></h2><p><?= e(tr('Elegancë në çdo detaj.')) ?></p></div>
-        <a class="bluejay-text-link" href="/availability"><?= e(tr('Shiko disponueshmërinë')) ?> <span aria-hidden="true">→</span></a>
+        <a class="bluejay-text-link" href="/room-types"><?= e(tr('Shiko të gjitha dhomat')) ?> <span aria-hidden="true">→</span></a>
     </div>
     <div class="bluejay-room-grid">
-        <?php foreach (array_slice($roomTypes, 0, 3) as $index => $roomType): ?>
+        <?php foreach (array_slice($roomTypes, 0, 3) as $roomType): ?>
+            <?php
+            $roomTypeName = \HotelHub\Core\Locale::current() === 'en' && trim((string) ($roomType['name_en'] ?? '')) !== ''
+                ? trim((string) $roomType['name_en'])
+                : $roomType['name'];
+            $roomTypeDescription = \HotelHub\Core\Locale::current() === 'en'
+                ? trim((string) ($roomType['description_en'] ?? ''))
+                : trim((string) ($roomType['description'] ?? ''));
+            if ($roomTypeDescription === '') {
+                $roomTypeDescription = trim((string) ($roomType['description'] ?? ''));
+            }
+            $capacityLabel = (int) $roomType['capacity'] === 1 ? tr('person') : tr('people');
+            ?>
             <article class="bluejay-room-card">
-                <img src="https://images.unsplash.com/<?= e($roomImages[$index % count($roomImages)]) ?>?auto=format&amp;fit=crop&amp;w=900&amp;q=82" alt="<?= e($roomType['name']) ?> në Hotel Erdi" loading="lazy">
+                <img src="<?= e(room_type_image_url($roomType['image_path'] ?? null, $roomType['name'] ?? null)) ?>" alt="<?= e($roomTypeName) ?>" width="900" height="600" sizes="(max-width: 700px) 100vw, (max-width: 1100px) 50vw, 33vw" loading="lazy" decoding="async">
                 <div class="bluejay-room-card__body">
-                    <div class="bluejay-room-card__title"><h3><?= e($roomType['name']) ?></h3><strong><?= e(money($roomType['base_price'])) ?><small> / <?= e(tr('natë')) ?></small></strong></div>
-                    <p><?= e($roomType['description'] ?: 'Hapësirë e qetë dhe e rehatshme për qëndrimin tuaj.') ?></p>
-                    <div class="bluejay-room-card__meta"><span>♙ <?= e($roomType['capacity']) ?> <?= e(tr('persona')) ?></span><a href="/availability"><?= e(tr('Rezervo')) ?> <span aria-hidden="true">→</span></a></div>
+                    <div class="bluejay-room-card__title"><h3><a href="/room-types/<?= e($roomType['id']) ?>"><?= e($roomTypeName) ?></a></h3><strong><?= e(money($roomType['base_price'])) ?><small> / <?= e(tr('natë')) ?></small></strong></div>
+                    <p><?= e($roomTypeDescription !== '' ? $roomTypeDescription : tr('Një hapësirë e rehatshme për qëndrimin tuaj.')) ?></p>
+                    <div class="bluejay-room-card__meta"><span>♙ <?= e($roomType['capacity']) ?> <?= e($capacityLabel) ?></span><a href="/room-types/<?= e($roomType['id']) ?>"><?= e(tr('Shiko dhomën')) ?> <span aria-hidden="true">→</span></a></div>
                 </div>
             </article>
         <?php endforeach; ?>

@@ -1,9 +1,10 @@
 <section class="page-heading">
     <p class="eyebrow">Rezervim i ri</p>
-    <h1><?= $room !== null ? 'Dhoma ' . e($room['number']) . ' · ' . e($room['room_type_name']) : 'Rezervim i ri' ?></h1>
+    <h1><?= $room !== null ? 'Dhoma ' . e($room['number']) . ' · ' . e($room['room_type_name']) : ($roomType !== null ? e($roomType['name']) : 'Rezervim i ri') ?></h1>
     <?php if ($room !== null): ?>
         <p class="muted">Kati <?= e($room['floor']) ?> · deri në <?= e($room['capacity']) ?> persona</p>
     <?php endif; ?>
+    <?php if (!$isStaff && $roomType !== null): ?><p class="muted"><?= e($roomType['capacity']) ?> <?= e(tr('persona')) ?> · <?= e(money($roomType['base_price'])) ?> / <?= e(tr('natë')) ?></p><?php endif; ?>
 </section>
 
 <?php if ($conflict !== null): ?>
@@ -31,7 +32,7 @@
     <p class="muted">Llogaria juaj përfiton 10% zbritje për qëndrime të përfunduara më parë.</p>
 <?php endif; ?>
 
-<?php if ($room === null && !$isStaff): ?>
+<?php if ($room === null && !$isStaff && $roomType === null): ?>
     <section class="panel empty-state">
         <h2>Zgjidhni fillimisht një dhomë</h2>
         <p>Kërkoni dhoma të lira sipas datave dhe klikoni "Rezervo".</p>
@@ -56,8 +57,8 @@
                 <?= field_error($errors, 'room_id') ?>
             </div>
         <?php else: ?>
-            <input type="hidden" name="room_id" value="<?= e($old['room_id'] ?? '') ?>">
-            <?= field_error($errors, 'room_id') ?>
+            <input type="hidden" name="room_type_id" value="<?= e($roomType['id']) ?>">
+            <?= field_error($errors, 'room_type_id') ?>
         <?php endif; ?>
 
         <div>

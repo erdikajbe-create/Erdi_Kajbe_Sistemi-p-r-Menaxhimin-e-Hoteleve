@@ -58,7 +58,9 @@ final readonly class RoomApiController
         // PATCH: fushat që mungojnë mbajnë vlerën ekzistuese
         $current = [
             'name' => $type['name'],
+            'name_en' => (string) ($type['name_en'] ?? ''),
             'description' => (string) $type['description'],
+            'description_en' => (string) ($type['description_en'] ?? ''),
             'base_price' => $type['base_price'],
             'capacity' => (string) $type['capacity'],
             'amenities' => array_map('strval', array_column($type['amenities'], 'id')),

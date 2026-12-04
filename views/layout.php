@@ -64,6 +64,7 @@ $isNavActive = static fn (string $href): bool => $currentPath === $href || ($hre
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
     <title><?= e($title) ?> · Hotel Erdi</title>
     <link rel="stylesheet" href="/css/style.css">
+    <?php if (!$isStaffApp): ?><link rel="stylesheet" href="/css/luxe.css"><?php endif; ?>
 </head>
 <body class="page-<?= e(preg_replace('/[^a-z0-9-]/i', '-', $pageKey)) ?><?= $isStaffApp ? ' page--staff-app' : '' ?>">
 <?php if ($isStaffApp): ?>
@@ -100,7 +101,7 @@ $isNavActive = static fn (string $href): bool => $currentPath === $href || ($hre
             <?php if ($currentPath === '/'): ?>
                 <a href="#home"><?= e(tr('Kryefaqja')) ?></a><a href="#rooms"><?= e(tr('Dhomat')) ?></a><a href="#services"><?= e(tr('Shërbimet')) ?></a><a href="#gallery"><?= e(tr('Galeria')) ?></a><a href="#faq"><?= e(tr('Pyetje')) ?></a><a href="#about"><?= e(tr('Rreth nesh')) ?></a><a href="#contact"><?= e(tr('Kontakt')) ?></a>
             <?php else: ?>
-                <a href="/"><?= e(tr('Kryefaqja')) ?></a><a href="/availability" <?= $currentPath === '/availability' ? 'aria-current="page"' : '' ?>><?= e(tr('Disponueshmëria')) ?></a><a href="/map">Harta e hotelit</a>
+                <a href="/"><?= e(tr('Kryefaqja')) ?></a><a href="/room-types" <?= $currentPath === '/room-types' || str_starts_with($currentPath, '/room-types/') ? 'aria-current="page"' : '' ?>><?= e(tr('Dhomat')) ?></a><a href="/availability" <?= $currentPath === '/availability' ? 'aria-current="page"' : '' ?>><?= e(tr('Disponueshmëria')) ?></a><a href="/map">Harta e hotelit</a>
             <?php endif; ?>
             <?php if ($currentUser !== null): ?>
                 <?php if ($currentUser['role'] === 'guest'): ?><a href="/account"><?= e(tr('Llogaria ime')) ?></a><span class="nav-user"><?= e($currentUser['name']) ?></span><form method="post" action="/logout" class="inline-form"><?= csrf_field() ?><button class="link-button" type="submit"><?= e(tr('Dil')) ?></button></form>

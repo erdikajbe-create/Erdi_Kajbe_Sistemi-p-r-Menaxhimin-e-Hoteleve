@@ -18,10 +18,16 @@ final readonly class AvailabilityController
 
     public function index(): void
     {
+        $selectedTypeId = filter_var($_GET['room_type_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $selectedRoomType = $selectedTypeId === false || $selectedTypeId === null
+            ? null
+            : $this->roomTypes->find((int) $selectedTypeId);
         Response::html(View::render('availability/index', [
-            'title' => 'Kërko dhoma të lira',
+            'title' => \HotelHub\Core\Locale::translate('Kërko dhoma të lira'),
             'today' => date('Y-m-d'),
             'roomTypes' => $this->roomTypes->all(),
+            'selectedRoomType' => $selectedRoomType,
+            'selectedRoomTypeId' => $selectedTypeId === false || $selectedTypeId === null ? null : (int) $selectedTypeId,
             'search' => [
                 'check_in' => is_string($_GET['check_in'] ?? null) ? $_GET['check_in'] : '',
                 'check_out' => is_string($_GET['check_out'] ?? null) ? $_GET['check_out'] : '',

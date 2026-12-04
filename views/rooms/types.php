@@ -14,12 +14,17 @@
 
 <section class="panel">
     <h2>Shto lloj dhome</h2>
-    <form method="post" action="/admin/room-types" class="form-grid">
+    <form method="post" action="/admin/room-types" class="form-grid" enctype="multipart/form-data">
         <input type="hidden" name="_csrf" value="<?= e(\HotelHub\Core\Csrf::token()) ?>">
         <div>
             <label for="name">Emri</label>
             <input id="name" name="name" maxlength="80" required value="<?= e($old['name'] ?? '') ?>">
             <?php if (isset($errors['name'])): ?><small class="field-error"><?= e($errors['name']) ?></small><?php endif; ?>
+        </div>
+        <div>
+            <label for="name-en">Name in English</label>
+            <input id="name-en" name="name_en" maxlength="80" value="<?= e($old['name_en'] ?? '') ?>">
+            <?php if (isset($errors['name_en'])): ?><small class="field-error"><?= e($errors['name_en']) ?></small><?php endif; ?>
         </div>
         <div>
             <label for="base_price">Çmimi për natë (€)</label>
@@ -37,6 +42,16 @@
             <label for="description">Përshkrimi</label>
             <textarea id="description" name="description" rows="3"><?= e($old['description'] ?? '') ?></textarea>
             <?php if (isset($errors['description'])): ?><small class="field-error"><?= e($errors['description']) ?></small><?php endif; ?>
+        </div>
+        <div class="form-grid__wide">
+            <label for="description-en">Description in English</label>
+            <textarea id="description-en" name="description_en" rows="3"><?= e($old['description_en'] ?? '') ?></textarea>
+            <?php if (isset($errors['description_en'])): ?><small class="field-error"><?= e($errors['description_en']) ?></small><?php endif; ?>
+        </div>
+        <div class="form-grid__wide">
+            <label for="room-type-image">Fotografia (JPG, PNG ose WebP; deri 5 MB)</label>
+            <input id="room-type-image" name="image" type="file" accept="image/jpeg,image/png,image/webp">
+            <?php if (isset($errors['image'])): ?><small class="field-error"><?= e($errors['image']) ?></small><?php endif; ?>
         </div>
         <fieldset class="form-grid__wide checkbox-group">
             <legend>Pajisjet</legend>
@@ -63,8 +78,8 @@
     <?php endif; ?>
     <div class="management-list" data-search-results>
         <?php foreach ($types as $type): ?>
-            <article class="management-item room-type-item" data-search-item data-search-text="<?= e($type['name'] . ' ' . $type['description'] . ' ' . $type['capacity'] . ' ' . $type['base_price'] . ' ' . implode(' ', array_column($type['amenities'], 'name'))) ?>">
-                <form method="post" action="/admin/room-types/<?= e($type['id']) ?>" class="form-grid">
+            <article class="management-item room-type-item" data-search-item data-search-text="<?= e($type['name'] . ' ' . $type['name_en'] . ' ' . $type['description'] . ' ' . $type['description_en'] . ' ' . $type['capacity'] . ' ' . $type['base_price'] . ' ' . implode(' ', array_column($type['amenities'], 'name')) . ' ' . implode(' ', array_column($type['amenities'], 'name_en'))) ?>">
+                <form method="post" action="/admin/room-types/<?= e($type['id']) ?>" class="form-grid" enctype="multipart/form-data">
                     <input type="hidden" name="_csrf" value="<?= e(\HotelHub\Core\Csrf::token()) ?>">
                     <input type="hidden" name="id" value="<?= e($type['id']) ?>">
                     <div>
@@ -73,6 +88,14 @@
                             value="<?= e($formType === (int) $type['id'] ? ($old['name'] ?? $type['name']) : $type['name']) ?>">
                         <?php if ($formType === (int) $type['id'] && isset($errors['name'])): ?>
                             <small class="field-error"><?= e($errors['name']) ?></small>
+                        <?php endif; ?>
+                    </div>
+                    <div>
+                        <label for="type-name-en-<?= e($type['id']) ?>">Name in English</label>
+                        <input id="type-name-en-<?= e($type['id']) ?>" name="name_en" maxlength="80"
+                            value="<?= e($formType === (int) $type['id'] ? ($old['name_en'] ?? $type['name_en']) : $type['name_en']) ?>">
+                        <?php if ($formType === (int) $type['id'] && isset($errors['name_en'])): ?>
+                            <small class="field-error"><?= e($errors['name_en']) ?></small>
                         <?php endif; ?>
                     </div>
                     <div>
@@ -94,6 +117,19 @@
                     <div class="form-grid__wide">
                         <label for="type-description-<?= e($type['id']) ?>">Përshkrimi</label>
                         <textarea id="type-description-<?= e($type['id']) ?>" name="description" rows="2"><?= e($formType === (int) $type['id'] ? ($old['description'] ?? $type['description']) : $type['description']) ?></textarea>
+                    </div>
+                    <div class="form-grid__wide">
+                        <label for="type-description-en-<?= e($type['id']) ?>">Description in English</label>
+                        <textarea id="type-description-en-<?= e($type['id']) ?>" name="description_en" rows="2"><?= e($formType === (int) $type['id'] ? ($old['description_en'] ?? $type['description_en']) : $type['description_en']) ?></textarea>
+                        <?php if ($formType === (int) $type['id'] && isset($errors['description_en'])): ?><small class="field-error"><?= e($errors['description_en']) ?></small><?php endif; ?>
+                    </div>
+                    <div class="form-grid__wide room-type-image-editor">
+                        <img src="<?= e(room_type_image_url($type['image_path'] ?? null, $type['name'] ?? null)) ?>" alt="<?= e($type['name']) ?>" width="120" height="80" loading="lazy" decoding="async">
+                        <div><label for="type-image-<?= e($type['id']) ?>">Ndrysho fotografinë (JPG, PNG ose WebP; deri 5 MB)</label>
+                            <input id="type-image-<?= e($type['id']) ?>" name="image" type="file" accept="image/jpeg,image/png,image/webp">
+                            <?php if ($formType === (int) $type['id'] && isset($errors['image'])): ?><small class="field-error"><?= e($errors['image']) ?></small><?php endif; ?>
+                            <?php if (!empty($type['image_path'])): ?><label class="checkbox-label"><input type="checkbox" name="remove_image" value="1"> Hiqe fotografinë</label><?php endif; ?>
+                        </div>
                     </div>
                     <fieldset class="form-grid__wide checkbox-group">
                         <legend>Pajisjet</legend>
@@ -131,8 +167,11 @@
     <form method="post" action="/admin/amenities" class="inline-form">
         <input type="hidden" name="_csrf" value="<?= e(\HotelHub\Core\Csrf::token()) ?>">
         <label for="amenity-name">Emri i pajisjes</label>
-        <input id="amenity-name" name="name" maxlength="80" required>
+        <input id="amenity-name" name="name" maxlength="80" required value="<?= e($old['name'] ?? '') ?>">
+        <label for="amenity-name-en">Name in English</label>
+        <input id="amenity-name-en" name="name_en" maxlength="80" value="<?= e($old['name_en'] ?? '') ?>">
         <?php if (isset($errors['amenity_name'])): ?><small class="field-error"><?= e($errors['amenity_name']) ?></small><?php endif; ?>
+        <?php if (isset($errors['amenity_name_en'])): ?><small class="field-error"><?= e($errors['amenity_name_en']) ?></small><?php endif; ?>
         <?php if (isset($errors['name']) && $formType === null): ?><small class="field-error"><?= e($errors['name']) ?></small><?php endif; ?>
         <button class="button" type="submit">Shto pajisjen</button>
     </form>
@@ -143,11 +182,17 @@
                     <input type="hidden" name="_csrf" value="<?= e(\HotelHub\Core\Csrf::token()) ?>">
                     <label class="sr-only" for="amenity-<?= e($amenity['id']) ?>">Emri i pajisjes</label>
                     <input id="amenity-<?= e($amenity['id']) ?>" name="name" maxlength="80" required
-                        value="<?= e($amenity['name']) ?>">
+                        value="<?= e(isset($errors['amenity_name_' . $amenity['id']]) ? ($old['name'] ?? $amenity['name']) : $amenity['name']) ?>">
+                    <label class="sr-only" for="amenity-en-<?= e($amenity['id']) ?>">Name in English</label>
+                    <input id="amenity-en-<?= e($amenity['id']) ?>" name="name_en" maxlength="80"
+                        value="<?= e(isset($errors['amenity_name_en_' . $amenity['id']]) ? ($old['name_en'] ?? $amenity['name_en']) : $amenity['name_en']) ?>">
                     <button class="link-button" type="submit">Ruaj</button>
                 </form>
                 <?php if (isset($errors['amenity_name_' . $amenity['id']])): ?>
                     <small class="field-error"><?= e($errors['amenity_name_' . $amenity['id']]) ?></small>
+                <?php endif; ?>
+                <?php if (isset($errors['amenity_name_en_' . $amenity['id']])): ?>
+                    <small class="field-error"><?= e($errors['amenity_name_en_' . $amenity['id']]) ?></small>
                 <?php endif; ?>
                 <form method="post" action="/admin/amenities/<?= e($amenity['id']) ?>/delete" class="inline-form">
                     <input type="hidden" name="_csrf" value="<?= e(\HotelHub\Core\Csrf::token()) ?>">

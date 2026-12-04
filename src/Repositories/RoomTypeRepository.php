@@ -15,11 +15,11 @@ final readonly class RoomTypeRepository
     public function all(): array
     {
         $statement = $this->pdo->query(
-            'SELECT id, name, description, base_price, capacity FROM room_types ORDER BY name',
+            'SELECT id, name, name_en, description, description_en, image_path, base_price, capacity FROM room_types ORDER BY name',
         );
         $types = $statement->fetchAll();
         $amenities = $this->pdo->query(
-            'SELECT art.room_type_id, a.id, a.name FROM amenity_room_type art '
+            'SELECT art.room_type_id, a.id, a.name, a.name_en FROM amenity_room_type art '
             . 'JOIN amenities a ON a.id = art.amenity_id ORDER BY a.name',
         )->fetchAll();
         $byType = [];
@@ -39,7 +39,7 @@ final readonly class RoomTypeRepository
     public function find(int $id): ?array
     {
         $statement = $this->pdo->prepare(
-            'SELECT id, name, description, base_price, capacity FROM room_types WHERE id = :id',
+            'SELECT id, name, name_en, description, description_en, image_path, base_price, capacity FROM room_types WHERE id = :id',
         );
         $statement->execute(['id' => $id]);
         $type = $statement->fetch();
@@ -49,7 +49,7 @@ final readonly class RoomTypeRepository
         }
 
         $statement = $this->pdo->prepare(
-            'SELECT a.id, a.name FROM amenities a '
+            'SELECT a.id, a.name, a.name_en FROM amenities a '
             . 'JOIN amenity_room_type art ON art.amenity_id = a.id '
             . 'WHERE art.room_type_id = :id ORDER BY a.name',
         );
@@ -59,15 +59,18 @@ final readonly class RoomTypeRepository
         return $type;
     }
 
-    public function create(string $name, ?string $description, string $price, int $capacity): int
+    public function create(string $name, ?string $nameEn, ?string $description, ?string $descriptionEn, ?string $imagePath, string $price, int $capacity): int
     {
         $statement = $this->pdo->prepare(
-            'INSERT INTO room_types (name, description, base_price, capacity) '
-            . 'VALUES (:name, :description, :base_price, :capacity)',
+            'INSERT INTO room_types (name, name_en, description, description_en, image_path, base_price, capacity) '
+            . 'VALUES (:name, :name_en, :description, :description_en, :image_path, :base_price, :capacity)',
         );
         $statement->execute([
             'name' => $name,
+            'name_en' => $nameEn,
             'description' => $description,
+            'description_en' => $descriptionEn,
+            'image_path' => $imagePath,
             'base_price' => $price,
             'capacity' => $capacity,
         ]);
@@ -75,15 +78,18 @@ final readonly class RoomTypeRepository
         return (int) $this->pdo->lastInsertId();
     }
 
-    public function update(int $id, string $name, ?string $description, string $price, int $capacity): void
+    public function update(int $id, string $name, ?string $nameEn, ?string $description, ?string $descriptionEn, ?string $imagePath, string $price, int $capacity): void
     {
         $statement = $this->pdo->prepare(
-            'UPDATE room_types SET name = :name, description = :description, '
-            . 'base_price = :base_price, capacity = :capacity WHERE id = :id',
+            'UPDATE room_types SET name = :name, name_en = :name_en, description = :description, description_en = :description_en, '
+            . 'image_path = :image_path, base_price = :base_price, capacity = :capacity WHERE id = :id',
         );
         $statement->execute([
             'name' => $name,
+            'name_en' => $nameEn,
             'description' => $description,
+            'description_en' => $descriptionEn,
+            'image_path' => $imagePath,
             'base_price' => $price,
             'capacity' => $capacity,
             'id' => $id,
@@ -111,19 +117,19 @@ final readonly class RoomTypeRepository
 
     public function amenities(): array
     {
-        return $this->pdo->query('SELECT id, name FROM amenities ORDER BY name')->fetchAll();
+        return $this->pdo->query('SELECT id, name, name_en FROM amenities ORDER BY name')->fetchAll();
     }
 
-    public function createAmenity(string $name): void
+    public function createAmenity(string $name, ?string $nameEn): void
     {
-        $statement = $this->pdo->prepare('INSERT INTO amenities (name) VALUES (:name)');
-        $statement->execute(['name' => $name]);
+        $statement = $this->pdo->prepare('INSERT INTO amenities (name, name_en) VALUES (:name, :name_en)');
+        $statement->execute(['name' => $name, 'name_en' => $nameEn]);
     }
 
-    public function updateAmenity(int $id, string $name): void
+    public function updateAmenity(int $id, string $name, ?string $nameEn): void
     {
-        $statement = $this->pdo->prepare('UPDATE amenities SET name = :name WHERE id = :id');
-        $statement->execute(['name' => $name, 'id' => $id]);
+        $statement = $this->pdo->prepare('UPDATE amenities SET name = :name, name_en = :name_en WHERE id = :id');
+        $statement->execute(['name' => $name, 'name_en' => $nameEn, 'id' => $id]);
     }
 
     public function deleteAmenity(int $id): void
