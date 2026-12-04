@@ -29,6 +29,7 @@ use HotelHub\Controllers\PromotionController;
 use HotelHub\Controllers\PricingRuleController;
 use HotelHub\Controllers\WaitlistController;
 use HotelHub\Controllers\GuestRequestController;
+use HotelHub\Controllers\GuestIncidentController;
 use HotelHub\Controllers\GuestHistoryController;
 use HotelHub\Controllers\HotelOperationsController;
 use HotelHub\Controllers\GuestFacilitiesController;
@@ -53,6 +54,7 @@ use HotelHub\Repositories\PromotionRepository;
 use HotelHub\Repositories\WaitlistRepository;
 use HotelHub\Repositories\StaffTaskRepository;
 use HotelHub\Repositories\GuestRequestRepository;
+use HotelHub\Repositories\GuestIncidentRepository;
 use HotelHub\Repositories\GuestPreferenceRepository;
 use HotelHub\Repositories\HotelOperationsRepository;
 use HotelHub\Repositories\GuestFacilitiesRepository;
@@ -203,6 +205,10 @@ final class Application
         ]);
         $this->routes($router, GuestRequestController::class, [
             ['GET', '/requests', 'index'], ['POST', '/requests', 'store'], ['POST', '/requests/{id}', 'update'],
+        ]);
+        $this->routes($router, GuestIncidentController::class, [
+            ['GET', '/incidents', 'index'], ['POST', '/incidents', 'store'],
+            ['POST', '/incidents/{id}/comments', 'comment'], ['POST', '/incidents/{id}/update', 'update'],
         ]);
         $this->routes($router, GuestHistoryController::class, [['GET', '/admin/guests/{id}', 'show']]);
         $this->routes($router, ReservationController::class, [
@@ -355,6 +361,9 @@ final class Application
             HotelMapController::class => new HotelMapController($this->get(HotelMapRepository::class)),
             GuestRequestController::class => new GuestRequestController(
                 $this->get(GuestRequestRepository::class), $this->reservationService(), $this->get(UserRepository::class),
+            ),
+            GuestIncidentController::class => new GuestIncidentController(
+                $this->get(GuestIncidentRepository::class), $this->get(UserRepository::class), $this->get(AuditLogRepository::class),
             ),
             GuestHistoryController::class => new GuestHistoryController(
                 $this->get(UserRepository::class), $this->get(ReservationRepository::class), $this->invoiceService(),

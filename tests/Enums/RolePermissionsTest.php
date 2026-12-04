@@ -39,4 +39,14 @@ final class RolePermissionsTest extends TestCase
         self::assertFalse(RolePermissions::allows('receptionist', 'maintenance.manage'));
         self::assertFalse(RolePermissions::allows('guest', 'payments.record'));
     }
+
+    public function testGuestIncidentAccessIsLimitedToGuestsAndOperationalStaff(): void
+    {
+        self::assertTrue(RolePermissions::allows('admin', 'incidents.manage'));
+        self::assertTrue(RolePermissions::allows('receptionist', 'incidents.manage'));
+        self::assertTrue(RolePermissions::allows('housekeeping', 'incidents.view'));
+        self::assertTrue(RolePermissions::allows('maintenance', 'incidents.view'));
+        self::assertFalse(RolePermissions::allows('finance', 'incidents.view'));
+        self::assertFalse(RolePermissions::allows('guest', 'incidents.manage'));
+    }
 }

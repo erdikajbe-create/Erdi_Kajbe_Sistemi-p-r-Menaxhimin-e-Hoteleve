@@ -21,6 +21,7 @@ $staffLinks = match ($currentUser['role'] ?? '') {
         ['/admin/pricing', 'Rregullat e çmimeve', '€'],
         ['/admin/vouchers', 'Kuponët dhuratë', '▧'],
         ['/admin/waitlist', 'Lista e pritjes', '…'],
+        ['/incidents', 'Ankesat dhe incidentet', '!'],
         ['/requests', 'Kërkesat e mysafirëve', '✉'],
         ['/operations/inventory', 'Inventari dhe sendet', '▤'],
         ['/operations/facilities', 'Parking dhe transport', '▣'],
@@ -33,6 +34,7 @@ $staffLinks = match ($currentUser['role'] ?? '') {
     ],
     'receptionist' => [
         ['/dashboard', 'Dashboard', '▦'],
+        ['/incidents', 'Ankesat dhe incidentet', '!'],
         ['/requests', 'Kërkesat e mysafirëve', '✉'],
         ['/operations/inventory', 'Inventari dhe sendet', '▤'],
         ['/operations/facilities', 'Parking dhe transport', '▣'],
@@ -104,7 +106,7 @@ $isNavActive = static fn (string $href): bool => $currentPath === $href || ($hre
                 <a href="/"><?= e(tr('Kryefaqja')) ?></a><a href="/room-types" <?= $currentPath === '/room-types' || str_starts_with($currentPath, '/room-types/') ? 'aria-current="page"' : '' ?>><?= e(tr('Dhomat')) ?></a><a href="/availability" <?= $currentPath === '/availability' ? 'aria-current="page"' : '' ?>><?= e(tr('Disponueshmëria')) ?></a><a href="/map">Harta e hotelit</a>
             <?php endif; ?>
             <?php if ($currentUser !== null): ?>
-                <?php if ($currentUser['role'] === 'guest'): ?><a href="/account"><?= e(tr('Llogaria ime')) ?></a><span class="nav-user"><?= e($currentUser['name']) ?></span><form method="post" action="/logout" class="inline-form"><?= csrf_field() ?><button class="link-button" type="submit"><?= e(tr('Dil')) ?></button></form>
+                <?php if ($currentUser['role'] === 'guest'): ?><a href="/account"><?= e(tr('Llogaria ime')) ?></a><a href="/incidents"><?= e(tr('Ankesat e mia')) ?></a><span class="nav-user"><?= e($currentUser['name']) ?></span><form method="post" action="/logout" class="inline-form"><?= csrf_field() ?><button class="link-button" type="submit"><?= e(tr('Dil')) ?></button></form>
                 <?php else: ?><a class="button button--outline" href="<?= e(\HotelHub\Core\Auth::homeFor($currentUser['role'])) ?>">Hap panelin <span aria-hidden="true">→</span></a><?php endif; ?>
             <?php else: ?><a href="/login"><?= e(tr('Hyr')) ?></a><a class="button button--outline" href="/availability"><?= e(tr('Rezervo tani')) ?> <span aria-hidden="true">→</span></a><?php endif; ?>
             <form method="post" action="/language" class="locale-switcher"><?= csrf_field() ?><input type="hidden" name="return_to" value="<?= e($_SERVER['REQUEST_URI'] ?? '/') ?>"><label class="sr-only" for="public-locale">Language</label><select id="public-locale" name="locale" aria-label="Language" onchange="this.form.submit()"><option value="sq" <?= \HotelHub\Core\Locale::current() === 'sq' ? 'selected' : '' ?>>SQ</option><option value="en" <?= \HotelHub\Core\Locale::current() === 'en' ? 'selected' : '' ?>>EN</option></select></form>

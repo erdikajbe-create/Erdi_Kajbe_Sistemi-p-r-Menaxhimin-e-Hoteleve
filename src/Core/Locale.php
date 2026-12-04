@@ -204,6 +204,34 @@ final class Locale
             'Mbaron' => 'Ends',
             'netë' => 'nights',
         ];
+        $dictionary += [
+            'KOMUNIKIMI' => 'COMMUNICATION', 'Ankesat e mia' => 'My complaints',
+            'Ankesat dhe incidentet' => 'Complaints and incidents', 'Raportoni një problem dhe ndiqni zgjidhjen e tij.' => 'Report a problem and follow its resolution.',
+            'Raporto ankesë ose incident' => 'Report a complaint or incident', 'Nuk ka rezervime të përshtatshme për raportim.' => 'No eligible bookings are available for reporting.',
+            'Rezervimi' => 'Booking', 'Zgjidh rezervimin' => 'Choose a booking', 'Kategoria' => 'Category', 'Pastërtia' => 'Cleanliness',
+            'Zhurma' => 'Noise', 'Stafi' => 'Staff', 'Siguria' => 'Safety', 'Faturimi' => 'Billing', 'Shërbim tjetër' => 'Other service',
+            'Prioriteti' => 'Priority', 'E ulët' => 'Low', 'Normale' => 'Normal', 'E lartë' => 'High', 'Urgjente' => 'Urgent',
+            'Titulli' => 'Title', 'Përshkrimi' => 'Description', 'Përfshi numrin e dhomës për stafin' => 'Include the room number for staff',
+            'Afati fillestar i reagimit: urgjente 2 orë, e lartë 8 orë, normale 24 orë, e ulët 72 orë.' => 'Initial response targets: urgent 2 hours, high 8 hours, normal 24 hours, low 72 hours.',
+            'Dërgo raportimin' => 'Submit report', 'Radhë e rasteve' => 'Incident queue', 'Të gjitha' => 'All', 'Data' => 'Date',
+            'I ri' => 'New', 'Në shqyrtim' => 'In review', 'Në pritje' => 'Waiting', 'I zgjidhur' => 'Resolved', 'I mbyllur' => 'Closed',
+            'Nuk ka raste për t’u shfaqur.' => 'There are no cases to display.', 'Afati i reagimit' => 'Response deadline',
+            'Caktuar te' => 'Assigned to', 'Pa caktuar' => 'Unassigned', 'Biseda' => 'Conversation', 'Përgjigjja juaj' => 'Your reply',
+            'Përgjigju mysafirit' => 'Reply to guest', 'Shto përgjigje' => 'Add reply', 'Historiku i rastit' => 'Case history',
+            'created' => 'Case created', 'comment_added' => 'Reply added', 'status_changed' => 'Status changed', 'assigned' => 'Assignee changed',
+            'room' => 'Room', 'cleanliness' => 'Cleanliness', 'noise' => 'Noise', 'staff' => 'Staff', 'safety' => 'Safety', 'billing' => 'Billing', 'service_other' => 'Other service',
+            'low' => 'Low', 'normal' => 'Normal', 'high' => 'High', 'urgent' => 'Urgent', 'new' => 'New', 'in_review' => 'In review', 'waiting' => 'Waiting', 'resolved' => 'Resolved', 'closed' => 'Closed',
+            'Nuk keni leje për rastet.' => 'You are not allowed to access incident cases.',
+            'Kontrolloni fushat e ankesës dhe provoni përsëri.' => 'Check the complaint fields and try again.',
+            'Rezervimi nuk është i vlefshëm për këtë llogari.' => 'This booking is not available to this account.',
+            'Rasti i mbyllur nuk pranon më përgjigje.' => 'Closed cases no longer accept replies.',
+            'Përgjigjja duhet të jetë 1 deri në 3000 karaktere.' => 'The reply must be between 1 and 3000 characters.',
+            'Punonjësi nuk është i vlefshëm.' => 'The staff member is not valid.',
+            'Statusi nuk është i vlefshëm.' => 'The status is not valid.',
+            'Rasti u regjistrua me kodin ' => 'Case created with code ',
+            'Rasti u përditësua.' => 'Case updated.', 'Rasti nuk u gjet.' => 'Case not found.',
+            'Përgjigjja u shtua.' => 'Reply added.',
+        ];
         return $dictionary[$text] ?? $text;
     }
 }

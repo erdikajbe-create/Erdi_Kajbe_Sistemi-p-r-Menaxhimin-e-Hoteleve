@@ -1886,6 +1886,20 @@ body { background: #f5f6f8; }
 .hotel-assistant__form textarea:focus { border-color: #a88662; outline: 3px solid rgb(168 134 98 / 15%); }
 .hotel-assistant__form > button { display: grid; width: 2.5rem; height: 2.5rem; flex: 0 0 auto; place-items: center; border: 0; border-radius: .65rem; color: white; background: #a8825b; font-size: 1.25rem; cursor: pointer; }
 .hotel-assistant__form > button:disabled { opacity: .55; cursor: wait; }
+
+.incident-card { margin-block: 1rem; }
+.incident-card .incident-manage { margin-block: 1.25rem; padding-block: 1rem; border-block: 1px solid var(--line, #e3e8eb); }
+.incident-message { padding: .75rem 1rem; border-left: 3px solid var(--accent, #b79a68); background: var(--surface-soft, #f7f8f8); border-radius: 0 .5rem .5rem 0; }
+.incident-history { margin-top: 1rem; }
+.status-badge--urgent { background: #fee2e2; color: #991b1b; }
+.status-badge--high { background: #ffedd5; color: #9a3412; }
+.status-badge--normal { background: #e0f2fe; color: #075985; }
+.status-badge--low { background: #f1f5f9; color: #475569; }
+.status-badge--new { background: #dbeafe; color: #1e40af; }
+.status-badge--in_review { background: #ede9fe; color: #5b21b6; }
+.status-badge--waiting { background: #fef3c7; color: #92400e; }
+.status-badge--resolved { background: #dcfce7; color: #166534; }
+.status-badge--closed { background: #e2e8f0; color: #334155; }
 .hotel-assistant__note { margin: 0; padding: 0 .85rem .65rem; color: #8a949a; background: white; font-size: .59rem; line-height: 1.45; }
 .hotel-assistant__launcher { display: inline-flex; min-height: 3.2rem; align-items: center; gap: .55rem; padding: .65rem 1rem; border: 1px solid rgb(255 255 255 / 24%); border-radius: 2rem; color: white; background: #172a3a; box-shadow: 0 8px 28px rgb(4 15 25 / 28%); font: 600 .78rem "DM Sans", sans-serif; cursor: pointer; transition: transform .16s ease, background .16s ease; }
 .hotel-assistant__launcher:hover { transform: translateY(-2px); background: #294457; }
