@@ -2508,7 +2508,7 @@ body:not(.page--staff-app) .invoice table tfoot th { color: #c5b49e; }
         width: 100% !important;
         margin: 0 !important;
     }
-    body:has(#reservation-invoice) .detail-layout:has(> #reservation-invoice) > * {
+    body:has(#reservation-invoice) .detail-layout:has(> #reservation-invoice) > :not(#reservation-invoice) {
         display: none !important;
     }
     body:has(#reservation-invoice) #reservation-invoice {
