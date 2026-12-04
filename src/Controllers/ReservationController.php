@@ -279,6 +279,7 @@ final readonly class ReservationController
             'invoice' => $this->invoices->forReservation($reservation),
             'status' => ReservationStatus::from($reservation['status']),
             'isStaff' => $isStaff,
+            'isFinance' => $user['role'] === 'finance',
             'guestCanCancel' => $user['role'] === 'guest'
                 && StayRules::guestCanCancel($reservation['check_in'], new \DateTimeImmutable()),
             'isGuest' => $user['role'] === 'guest',

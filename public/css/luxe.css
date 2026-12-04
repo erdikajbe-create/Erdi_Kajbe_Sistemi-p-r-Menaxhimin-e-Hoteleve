@@ -2513,3 +2513,75 @@ body:not(.page--staff-app) .hotel-assistant__header {
         transition: none;
     }
 }
+
+body.page-account :is(.account-hero, .account-hero.page-heading) {
+    min-height: 12rem;
+    overflow: hidden;
+    padding: clamp(1.5rem, 4vw, 2.5rem);
+    border: 1px solid rgb(224 163 90 / 28%);
+    border-radius: 1.1rem;
+    background:
+        linear-gradient(100deg, rgb(18 13 10 / 98%) 0%, rgb(25 17 11 / 91%) 55%, rgb(34 22 13 / 76%) 100%),
+        url('/images/hotel-exterior.svg') right center / cover no-repeat;
+    box-shadow: 0 24px 70px rgb(0 0 0 / 28%);
+}
+body.page-account .account-hero::after {
+    right: clamp(1.5rem, 6vw, 5rem);
+    width: 8rem;
+    height: 8rem;
+    border-color: rgb(224 163 90 / 36%);
+    box-shadow: 0 0 0 1.35rem rgb(224 163 90 / 6%), 0 0 0 2.7rem rgb(224 163 90 / 3%);
+}
+body.page-account .account-hero h1 {
+    color: #fff6e6;
+    font-size: clamp(2.2rem, 4.5vw, 3.25rem);
+}
+body.page-account .account-hero .eyebrow { color: #e0a35a; }
+body.page-account .account-hero .muted { color: #c3ad91; }
+body.page-account .account-summary { margin-top: 1.25rem; }
+body.page-account .account-summary .stat {
+    position: relative;
+    min-height: 8.5rem;
+    overflow: hidden;
+    border-top: 2px solid rgb(224 163 90 / 62%);
+    background: linear-gradient(145deg, rgb(45 31 21 / 98%), rgb(30 21 15 / 98%));
+    transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+body.page-account .account-summary .stat:hover {
+    transform: translateY(-3px);
+    border-color: rgb(224 163 90 / 40%);
+    box-shadow: 0 25px 70px rgb(0 0 0 / 42%);
+}
+body.page-account .account-summary .stat__value {
+    color: #fff2df;
+    font-family: "Playfair Display", Georgia, serif;
+}
+body.page-account .guest-bookings,
+body.page-account .container > .panel {
+    border-color: rgb(233 205 165 / 16%);
+}
+body.page-account .guest-bookings .section-heading {
+    margin-bottom: 1.15rem;
+    padding-bottom: .9rem;
+    border-bottom: 1px solid rgb(233 205 165 / 13%);
+}
+body.page-account .guest-bookings .section-heading h2,
+body.page-account .container > .panel > .section-heading h2 {
+    color: #fff6e6;
+    font: 500 1.55rem/1.2 "Playfair Display", Georgia, serif;
+}
+body.page-account .guest-bookings .table-wrap { box-shadow: none; }
+body.page-account .guest-bookings .button--light {
+    border-color: rgb(224 163 90 / 48%);
+    color: #f0c98f;
+    background: transparent;
+}
+body.page-account .guest-bookings .button--light:hover {
+    color: #1b120b;
+    background: #f0c98f;
+}
+body.page-account .container > .panel .form-grid { padding-top: .5rem; }
+@media (max-width: 560px) {
+    body.page-account .account-hero { min-height: 10rem; padding: 1.3rem; }
+    body.page-account .account-hero::after { right: 1rem; width: 4rem; height: 4rem; }
+}

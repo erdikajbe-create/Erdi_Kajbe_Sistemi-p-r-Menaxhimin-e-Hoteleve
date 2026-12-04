@@ -2138,6 +2138,240 @@ table tbody tr:hover { background: #fbf8f2; }
 .report-filter__form .button { min-width: 8rem; }
 .report-stats { margin-block: 1rem; }
 .report-stats .stat { min-height: 9rem; }
+
+/* Premium back-office finish shared by the admin and reception workspaces. */
+.page--staff-app {
+    --staff-ink: #20313d;
+    --staff-muted: #78868e;
+    --staff-line: #e5e9e9;
+    --staff-gold: #bc9468;
+    background:
+        radial-gradient(ellipse at 86% 0, rgb(220 201 175 / 20%), transparent 34rem),
+        #f3f5f5;
+}
+.page--staff-app .staff-shell { background: transparent; }
+.page--staff-app .staff-sidebar {
+    background:
+        radial-gradient(ellipse at 0 0, rgb(204 166 122 / 15%), transparent 20rem),
+        linear-gradient(165deg, #1a2b38 0%, #111c25 75%);
+    box-shadow: 8px 0 32px rgb(19 31 39 / 8%);
+}
+.page--staff-app .brand--staff { padding-bottom: 1.4rem; }
+.page--staff-app .brand--staff .brand__mark {
+    border-color: rgb(218 185 147 / 58%);
+    color: #e6c9a5;
+    background: rgb(218 185 147 / 8%);
+    box-shadow: 0 0 0 5px rgb(218 185 147 / 5%);
+}
+.page--staff-app .staff-nav { gap: .28rem; }
+.page--staff-app .staff-nav a {
+    position: relative;
+    min-height: 2.7rem;
+    border-radius: .65rem;
+    color: #b6c0c6;
+    transition: color .18s ease, background .18s ease, border-color .18s ease, transform .18s ease;
+}
+.page--staff-app .staff-nav a:hover {
+    transform: translateX(2px);
+    border-color: rgb(255 255 255 / 6%);
+    color: #fff;
+    background: rgb(255 255 255 / 7%);
+}
+.page--staff-app .staff-nav a.is-active {
+    border-color: rgb(218 185 147 / 18%);
+    color: #fff;
+    background: linear-gradient(100deg, rgb(188 148 104 / 28%), rgb(255 255 255 / 5%));
+    box-shadow: inset 3px 0 #d9b78e;
+}
+.page--staff-app .staff-nav__icon { color: #d9b78e; }
+.page--staff-app .staff-sidebar__bottom { border-top-color: rgb(255 255 255 / 11%); }
+.page--staff-app .staff-profile {
+    margin: .25rem 0;
+    padding: .8rem .55rem;
+    border: 1px solid rgb(255 255 255 / 6%);
+    border-radius: .75rem;
+    background: rgb(255 255 255 / 4%);
+}
+.page--staff-app .staff-topbar {
+    min-height: 4.7rem;
+    border-bottom-color: #e5e9e9;
+    background: rgb(255 255 255 / 88%);
+    box-shadow: 0 8px 26px rgb(25 39 48 / 4%);
+    backdrop-filter: blur(16px);
+}
+.page--staff-app .staff-topbar > p {
+    color: #43535d;
+    font-size: .86rem;
+    font-weight: 650;
+}
+.page--staff-app .staff-topbar__user { color: var(--staff-ink); }
+.page--staff-app .staff-topbar__role {
+    padding: .24rem .55rem;
+    border-radius: 999px;
+    color: #806344;
+    background: #f3ece2;
+}
+.page--staff-app .staff-main { padding-top: clamp(1.5rem, 3vw, 2.5rem); }
+.page--staff-app .page-heading {
+    position: relative;
+    min-height: 8rem;
+    overflow: hidden;
+    align-items: center;
+    padding: 1.45rem clamp(1.25rem, 3vw, 2rem);
+    border: 1px solid #e8e1d6;
+    border-radius: 1rem;
+    background:
+        radial-gradient(ellipse at 93% -35%, rgb(188 148 104 / 23%), transparent 18rem),
+        linear-gradient(112deg, #fff 0%, #faf8f3 72%, #f1e9dd 100%);
+    box-shadow: 0 10px 28px rgb(32 49 61 / 4%);
+}
+.page--staff-app .page-heading::after {
+    position: absolute;
+    right: 2rem;
+    width: 5.4rem;
+    height: 5.4rem;
+    border: 1px solid rgb(188 148 104 / 30%);
+    border-radius: 50%;
+    box-shadow: 0 0 0 1rem rgb(188 148 104 / 5%), 0 0 0 2rem rgb(188 148 104 / 3%);
+    content: "";
+    pointer-events: none;
+}
+.page--staff-app .page-heading > * { position: relative; z-index: 1; }
+.page--staff-app .page-heading .eyebrow {
+    margin-bottom: .35rem;
+    color: #987653;
+    font-size: .66rem;
+    letter-spacing: .2em;
+}
+.page--staff-app .page-heading h1 {
+    color: #1b2c38;
+    font-family: "Playfair Display", Georgia, serif;
+    font-size: clamp(1.9rem, 3vw, 2.55rem);
+    font-weight: 500;
+    letter-spacing: -.035em;
+}
+.page--staff-app .page-heading > div > p:last-child { color: var(--staff-muted); }
+.page--staff-app .stat-grid { gap: 1rem; }
+.page--staff-app .stat {
+    min-height: 9.2rem;
+    overflow: hidden;
+    border: 1px solid var(--staff-line);
+    border-top: 2px solid #c7a77f;
+    border-radius: .9rem;
+    background: linear-gradient(145deg, #fff, #fcfbf8);
+    box-shadow: 0 8px 24px rgb(32 49 61 / 4%);
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+.page--staff-app .stat:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 30px rgb(32 49 61 / 8%);
+}
+.page--staff-app .stat__label { color: #78868e; }
+.page--staff-app .stat__value {
+    color: #20313d;
+    font-family: "Playfair Display", Georgia, serif;
+    font-weight: 500;
+}
+.page--staff-app .stat__hint { color: #849097; }
+.page--staff-app .meter { background: #eee9e1; }
+.page--staff-app .meter span { background: linear-gradient(90deg, #a98257, #dec59f); }
+.page--staff-app .dashboard-shortcuts { gap: 1rem; }
+.page--staff-app .dashboard-shortcuts a {
+    min-height: 5.2rem;
+    border-color: var(--staff-line);
+    border-radius: .9rem;
+    color: var(--staff-ink);
+    background: linear-gradient(145deg, #fff, #faf9f6);
+    box-shadow: 0 7px 22px rgb(32 49 61 / 4%);
+}
+.page--staff-app .dashboard-shortcuts a:hover {
+    border-color: #d4bd9f;
+    box-shadow: 0 14px 28px rgb(32 49 61 / 8%);
+}
+.page--staff-app .dashboard-shortcuts a > span {
+    border: 1px solid #eee4d7;
+    color: #95714c;
+    background: #f7f1e8;
+}
+.page--staff-app .panel {
+    border: 1px solid var(--staff-line);
+    border-top: 2px solid #d5bd9d;
+    border-radius: .9rem;
+    background: linear-gradient(150deg, #fff, #fdfcf9);
+    box-shadow: 0 8px 26px rgb(32 49 61 / 4%);
+}
+.page--staff-app .panel > h2,
+.page--staff-app .panel .section-heading h2 {
+    color: #243641;
+    font-family: "Playfair Display", Georgia, serif;
+    font-size: 1.35rem;
+    font-weight: 500;
+}
+.page--staff-app .stay-list li { border-bottom-color: #edf0ef; }
+.page--staff-app .stay-list a { color: #30434e; }
+.page--staff-app .stay-list a:hover { color: #987653; }
+.page--staff-app .table-wrap {
+    border-color: var(--staff-line);
+    border-radius: .85rem;
+    box-shadow: 0 5px 18px rgb(32 49 61 / 3%);
+}
+.page--staff-app table { color: #33434d; }
+.page--staff-app table thead th {
+    border-bottom: 1px solid #e7e9e8;
+    color: #856b4e;
+    background: #f7f4ee;
+    font-size: .67rem;
+    letter-spacing: .08em;
+}
+.page--staff-app table tbody tr:hover { background: #fbf8f2; }
+.page--staff-app table a { color: #816442; }
+.page--staff-app :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+    border-color: #dce2e3;
+    color: #263a45;
+    background-color: #fff;
+}
+.page--staff-app :is(input, select, textarea):focus {
+    border-color: #b58c60;
+    outline: 0;
+    box-shadow: 0 0 0 4px rgb(197 160 120 / 18%);
+}
+.page--staff-app label { color: #3d505b; }
+.page--staff-app .button {
+    border-color: #b78d5f;
+    color: #fff;
+    background: linear-gradient(135deg, #a77e52, #c09a6b);
+    box-shadow: 0 6px 16px rgb(167 126 82 / 18%);
+}
+.page--staff-app .button:hover {
+    border-color: #c9a779;
+    background: linear-gradient(135deg, #b78d5f, #d0ad7f);
+}
+.page--staff-app .button--light {
+    border-color: #e2e4e3;
+    color: #53636b;
+    background: #fff;
+    box-shadow: none;
+}
+.page--staff-app .button--light:hover {
+    border-color: #d1b895;
+    color: #765a3c;
+    background: #faf6ef;
+}
+.page--staff-app .flash { border-radius: .8rem; }
+.page--staff-app .status-badge { border: 1px solid rgb(32 49 61 / 5%); }
+.page--staff-app .staff-footer { border-top-color: #e3e7e7; }
+
+@media (max-width: 760px) {
+    .page--staff-app .page-heading { min-height: 0; }
+    .page--staff-app .page-heading::after { right: 1.4rem; width: 3.8rem; height: 3.8rem; }
+}
+@media (max-width: 560px) {
+    .page--staff-app .page-heading { padding: 1.15rem; }
+    .page--staff-app .page-heading::after { right: .8rem; }
+    .page--staff-app .page-heading .button { position: relative; z-index: 2; }
+    .page--staff-app .stat { min-height: 7.5rem; padding: 1rem; }
+    .page--staff-app .dashboard-shortcuts { gap: .65rem; }
+}
 .report-stats .stat__label { min-height: 2.5em; }
 .report-chart { margin-top: 1rem; }
 .report-unit { flex: 0 0 auto; padding: .35rem .65rem; border: 1px solid #e6dfd3; border-radius: 999px; color: #7c674c; background: #faf7f1; font-size: .68rem; font-weight: 750; letter-spacing: .08em; }

@@ -63,8 +63,8 @@ $isNavActive = static fn (string $href): bool => $currentPath === $href || ($hre
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
     <title><?= e($title) ?> · Hotel Erdi</title>
-    <link rel="stylesheet" href="/css/style.css">
-    <?php if (!$isStaffApp): ?><link rel="stylesheet" href="/css/luxe.css"><?php endif; ?>
+    <link rel="stylesheet" href="/css/style.css?v=<?= (int) filemtime(__DIR__ . '/../public/css/style.css') ?>">
+    <?php if (!$isStaffApp): ?><link rel="stylesheet" href="/css/luxe.css?v=<?= (int) filemtime(__DIR__ . '/../public/css/luxe.css') ?>"><?php endif; ?>
 </head>
 <body class="page-<?= e(preg_replace('/[^a-z0-9-]/i', '-', $pageKey)) ?><?= $isStaffApp ? ' page--staff-app' : '' ?>">
 <?php if ($isStaffApp): ?>
