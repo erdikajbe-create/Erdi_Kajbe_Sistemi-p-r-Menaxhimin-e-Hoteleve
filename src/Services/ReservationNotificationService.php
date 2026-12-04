@@ -11,13 +11,13 @@ use HotelHub\Repositories\ReservationRepository;
 use HotelHub\Repositories\SurveyRepository;
 use Throwable;
 
-final readonly class ReservationNotificationService
+final readonly class ReservationNotificationService implements RoomReadyNotification
 {
     public function __construct(
         private ReservationRepository $reservations,
-        private SmtpMailer $mailer,
+        private EmailSender $mailer,
         private ?GuestPreferenceRepository $preferences = null,
-        private ?TwilioMessagingService $messaging = null,
+        private ?GuestMessageSender $messaging = null,
         private ?MessageDeliveryRepository $messageLogs = null,
         private ?SurveyRepository $surveys = null,
         private string $appUrl = '',
@@ -64,6 +64,65 @@ final readonly class ReservationNotificationService
             catch (Throwable) { error_log(sprintf('HotelHub guest message notification failed (reservation %d, event %s).', $reservationId, $event)); }
         } catch (Throwable) {
             error_log(sprintf('HotelHub notification preparation failed (reservation %d, event %s).', $reservationId, $event));
+        }
+    }
+
+    public function roomBecameReady(int $roomId): void
+    {
+        try {
+            $reservation = $this->reservations->arrivalForRoom($roomId, date('Y-m-d'));
+            if ($reservation === null) return;
+
+            $reservationId = (int) $reservation['id'];
+            $userId = (int) ($reservation['guest_user_id'] ?? 0);
+            $preference = $userId > 0 ? ($this->preferences?->find($userId) ?? []) : [];
+            $language = ($preference['email_language'] ?? 'sq') === 'en' ? 'en' : 'sq';
+            $recipient = is_string($reservation['guest_email'] ?? null) ? trim($reservation['guest_email']) : null;
+            $subject = $language === 'en' ? 'Your room is ready for check-in' : 'Dhoma juaj Ã«shtÃ« gati pÃ«r check-in';
+            $name = trim((string) ($reservation['first_name'] ?? ''));
+            $body = $language === 'en'
+                ? "Hello {$name},\n\nYour room is ready for check-in.\nBooking code: {$reservation['code']}\nRoom: {$reservation['room_number']}\n\nPlease contact reception if you need assistance.\n"
+                : "PÃ«rshÃ«ndetje {$name},\n\nDhoma juaj Ã«shtÃ« gati pÃ«r check-in.\nKodi i rezervimit: {$reservation['code']}\nDhoma: {$reservation['room_number']}\n\nPÃ«r ndihmÃ«, kontaktoni recepsionin.\n";
+
+            if ($this->emailLogs !== null && $this->emailLogs->claim($reservationId, 'room_ready', $recipient, $language, true)) {
+                try {
+                    $this->mailer->send((string) $recipient, $subject, $body);
+                    $this->emailLogs->sent($reservationId, 'room_ready');
+                } catch (Throwable $exception) {
+                    try { $this->emailLogs->failed($reservationId, 'room_ready', $exception->getMessage()); } catch (Throwable) {}
+                    error_log(sprintf('HotelHub room-ready email failed (reservation %d).', $reservationId));
+                }
+            }
+
+            $this->sendRoomReadyMessage($reservation, $language, $preference);
+        } catch (Throwable) {
+            error_log(sprintf('HotelHub room-ready notification preparation failed (room %d).', $roomId));
+        }
+    }
+
+    private function sendRoomReadyMessage(array $reservation, string $language, array $preference): void
+    {
+        if ($this->preferences === null || $this->messaging === null || $this->messageLogs === null) return;
+        $userId = (int) ($reservation['guest_user_id'] ?? 0);
+        if ($userId < 1 || (int) ($preference['messaging_consent'] ?? 0) !== 1) return;
+        $channel = (string) ($preference['messaging_channel'] ?? '');
+        if (!in_array($channel, ['sms', 'whatsapp'], true) || !$this->messaging->isConfigured($channel)) return;
+        $phone = preg_replace('/[\\s().-]+/', '', (string) ($reservation['guest_phone'] ?? '')) ?? '';
+        if ($phone !== '' && $phone[0] !== '+') $phone = '+' . $phone;
+        if ($phone === '') return;
+        $code = (string) $reservation['code'];
+        $room = (string) $reservation['room_number'];
+        $body = $language === 'en'
+            ? "Hotel Erdi: your room is ready for check-in. Booking {$code}, room {$room}."
+            : "Hotel Erdi: dhoma juaj Ã«shtÃ« gati pÃ«r check-in. Rezervimi {$code}, dhoma {$room}.";
+        $key = hash('sha256', $reservation['id'] . ':' . $channel . ':room_ready');
+        if (!$this->messageLogs->claimOnce((int) $reservation['id'], $channel, 'room_ready', $key)) return;
+        try {
+            $result = $this->messaging->send($channel, $phone, $body);
+            if ($result['ok']) $this->messageLogs->sentOnce($key, $result['id'] ?? null);
+            else $this->messageLogs->failedOnce($key, (string) ($result['error'] ?? 'Message provider delivery failed.'));
+        } catch (Throwable $exception) {
+            $this->messageLogs->failedOnce($key, $exception->getMessage());
         }
     }
 

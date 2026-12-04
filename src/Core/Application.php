@@ -339,6 +339,18 @@ final class Application
                     $this->pdo(),
                     $this->get(RoomOperationsRepository::class),
                     $this->get(AuditLogRepository::class),
+                    new ReservationNotificationService(
+                        $this->get(ReservationRepository::class),
+                        new SmtpMailer($this->smtpConfig + [
+                            'host' => '', 'port' => 587, 'username' => '', 'password' => '', 'encryption' => 'tls', 'from' => '', 'from_name' => 'Hotel Erdi',
+                        ]),
+                        $this->get(GuestPreferenceRepository::class),
+                        new TwilioMessagingService($this->messagingConfig),
+                        $this->get(MessageDeliveryRepository::class),
+                        $this->get(SurveyRepository::class),
+                        (string) ($this->appConfig['url'] ?? ''),
+                        $this->get(EmailDeliveryRepository::class),
+                    ),
                 ),
                 $this->get(RoomOperationsRepository::class),
                 $this->get(UserRepository::class),

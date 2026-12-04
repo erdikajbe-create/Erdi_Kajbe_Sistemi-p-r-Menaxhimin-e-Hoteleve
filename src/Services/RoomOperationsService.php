@@ -14,6 +14,7 @@ use HotelHub\Repositories\AuditLogRepository;
 use PDO;
 use Throwable;
 use DateTimeImmutable;
+use HotelHub\Services\RoomReadyNotification;
 
 final readonly class RoomOperationsService
 {
@@ -21,6 +22,7 @@ final readonly class RoomOperationsService
         private PDO $pdo,
         private RoomOperationsRepository $operations,
         private ?AuditLogRepository $auditLogs = null,
+        private ?RoomReadyNotification $roomReadyNotifications = null,
     ) {
     }
 
@@ -31,7 +33,8 @@ final readonly class RoomOperationsService
             throw new ValidationException(['status' => 'Zgjidhni status të vlefshëm të pastrimit.']);
         }
 
-        $this->transaction(function () use ($roomId, $target, $actorId): void {
+        $becameReady = false;
+        $this->transaction(function () use ($roomId, $target, $actorId, &$becameReady): void {
             $room = $this->requireRoom($roomId);
             if ($room['status'] === RoomStatus::Occupied->value || $this->operations->hasActiveStay($roomId)) {
                 throw new AppException('Statusi i pastrimit nuk mund të ndryshohet kur dhoma ka mysafir.', 409);
@@ -46,6 +49,7 @@ final readonly class RoomOperationsService
             }
 
             $this->operations->updateHousekeepingStatus($roomId, $target->value);
+            $becameReady = $target === HousekeepingStatus::Ready;
             $this->operations->recordHousekeepingChange(
                 $roomId,
                 (string) $room['number'],
@@ -69,6 +73,7 @@ final readonly class RoomOperationsService
                 'room_status' => $nextRoomStatus->value,
             ]);
         });
+        if ($becameReady) $this->roomReadyNotifications?->roomBecameReady($roomId);
     }
 
     public function createMaintenanceIssue(array $input, int $actorId, bool $isAdmin = false, ?int $selfAssign = null): void

@@ -11,7 +11,7 @@ final readonly class EmailDeliveryRepository
     public function __construct(private PDO $pdo) {}
 
     /** Atomically reserves one delivery per reservation and event. */
-    public function claim(int $reservationId, string $event, ?string $recipient, string $language): bool
+    public function claim(int $reservationId, string $event, ?string $recipient, string $language, bool $retryFailed = false): bool
     {
         $statement = $this->pdo->prepare(
             "INSERT IGNORE INTO email_delivery_logs (reservation_id, event, recipient_email, language, status) "
@@ -23,7 +23,14 @@ final readonly class EmailDeliveryRepository
             'recipient' => $recipient,
             'language' => $language,
         ]);
-        return $statement->rowCount() === 1;
+        if ($statement->rowCount() === 1) return true;
+        if (!$retryFailed) return false;
+        $retry = $this->pdo->prepare(
+            "UPDATE email_delivery_logs SET status = 'sending', attempts = attempts + 1, recipient_email = :recipient, language = :language, error_message = NULL "
+            . "WHERE reservation_id = :reservation_id AND event = :event AND status = 'failed'",
+        );
+        $retry->execute(['reservation_id' => $reservationId, 'event' => $event, 'recipient' => $recipient, 'language' => $language]);
+        return $retry->rowCount() === 1;
     }
 
     public function sent(int $reservationId, string $event): void

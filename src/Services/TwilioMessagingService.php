@@ -6,9 +6,18 @@ namespace HotelHub\Services;
 
 use RuntimeException;
 
-final readonly class TwilioMessagingService
+final readonly class TwilioMessagingService implements GuestMessageSender
 {
     public function __construct(private array $config) {}
+
+    public function isConfigured(string $channel): bool
+    {
+        $from = (string) ($this->config[$channel === 'whatsapp' ? 'twilio_from_whatsapp' : 'twilio_from_sms'] ?? '');
+        return in_array($channel, ['sms', 'whatsapp'], true)
+            && trim((string) ($this->config['twilio_account_sid'] ?? '')) !== ''
+            && trim((string) ($this->config['twilio_auth_token'] ?? '')) !== ''
+            && trim($from) !== '';
+    }
 
     /** @return array{ok: bool, id?: string, error?: string} */
     public function send(string $channel, string $to, string $body): array

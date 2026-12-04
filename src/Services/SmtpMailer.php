@@ -6,7 +6,7 @@ namespace HotelHub\Services;
 
 use RuntimeException;
 
-final readonly class SmtpMailer
+final readonly class SmtpMailer implements EmailSender
 {
     /** @param array{host: string, port: int, username: string, password: string, encryption: string, from: string, from_name: string} $config */
     public function __construct(private array $config)

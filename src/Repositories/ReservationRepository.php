@@ -76,6 +76,20 @@ final readonly class ReservationRepository
         return $reservation === false ? null : $reservation;
     }
 
+    public function arrivalForRoom(int $roomId, string $date): ?array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT res.id, res.code, res.status, res.check_in, g.first_name, g.user_id AS guest_user_id, '
+            . 'g.email AS guest_email, g.phone AS guest_phone, r.number AS room_number '
+            . 'FROM reservations res JOIN guests g ON g.id = res.guest_id JOIN rooms r ON r.id = res.room_id '
+            . "LEFT JOIN room_housekeeping h ON h.room_id = r.id WHERE res.room_id = :room_id AND res.check_in = :check_in AND res.status = 'confirmed' "
+            . "AND r.status = 'available' AND COALESCE(h.status, 'ready') = 'ready' LIMIT 1",
+        );
+        $statement->execute(['room_id' => $roomId, 'check_in' => $date]);
+        $reservation = $statement->fetch();
+        return $reservation === false ? null : $reservation;
+    }
+
     /**
      * Bllokon rreshtin e rezervimit që dy veprime paralele (p.sh. check-out dhe pagesë)
      * të mos lexojnë të njëjtin status/bilanc.
