@@ -49,4 +49,14 @@ final class RolePermissionsTest extends TestCase
         self::assertFalse(RolePermissions::allows('finance', 'incidents.view'));
         self::assertFalse(RolePermissions::allows('guest', 'incidents.manage'));
     }
+
+    public function testOnlyAuthorizedFinanceAndFrontDeskRolesCanRecordPayments(): void
+    {
+        self::assertTrue(RolePermissions::allows('admin', 'payments.record'));
+        self::assertTrue(RolePermissions::allows('receptionist', 'payments.record'));
+        self::assertTrue(RolePermissions::allows('finance', 'payments.record'));
+        self::assertFalse(RolePermissions::allows('housekeeping', 'payments.record'));
+        self::assertFalse(RolePermissions::allows('maintenance', 'payments.record'));
+        self::assertFalse(RolePermissions::allows('guest', 'payments.record'));
+    }
 }

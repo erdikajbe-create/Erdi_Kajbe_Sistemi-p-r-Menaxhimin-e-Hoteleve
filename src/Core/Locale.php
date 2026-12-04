@@ -231,6 +231,13 @@ final class Locale
             'Rasti u regjistrua me kodin ' => 'Case created with code ',
             'Rasti u përditësua.' => 'Case updated.', 'Rasti nuk u gjet.' => 'Case not found.',
             'Përgjigjja u shtua.' => 'Reply added.',
+            'Kartë (terminal në recepsion)' => 'Card (front-desk terminal)',
+            'Para në dorë' => 'Cash', 'Kartë (terminal fizik)' => 'Card (physical terminal)',
+            'Transfer bankar' => 'Bank transfer', 'Kupon dhuratë' => 'Gift voucher',
+            'Konfirmoni se pagesa është pranuar në recepsion?' => 'Confirm the payment has been received at the front desk?',
+            'Pagesa me kartë regjistrohet këtu vetëm pasi të jetë kryer në terminalin fizik. HotelHub nuk ruan të dhënat e kartës.' => 'Record a card payment here only after it has been processed on the physical terminal. HotelHub does not store card data.',
+            'Invalid payment request token. Refresh the page.' => 'Invalid payment request token. Refresh the page.',
+            'This payment form was already used. Refresh the page.' => 'This payment form was already used. Refresh the page.',
         ];
         return $dictionary[$text] ?? $text;
     }

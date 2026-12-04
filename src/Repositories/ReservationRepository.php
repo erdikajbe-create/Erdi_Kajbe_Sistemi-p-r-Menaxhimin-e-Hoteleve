@@ -202,11 +202,11 @@ final readonly class ReservationRepository
 
     // ---- pagesat ----
 
-    public function addPayment(int $reservationId, string $amount, string $method, ?string $reference, int $userId): int
+    public function addPayment(int $reservationId, string $amount, string $method, ?string $reference, int $userId, ?string $idempotencyKey = null): int
     {
         $statement = $this->pdo->prepare(
-            'INSERT INTO payments (reservation_id, amount, method, reference, received_by) '
-            . 'VALUES (:reservation_id, :amount, :method, :reference, :received_by)',
+            'INSERT INTO payments (reservation_id, amount, method, reference, received_by, idempotency_key) '
+            . 'VALUES (:reservation_id, :amount, :method, :reference, :received_by, :idempotency_key)',
         );
         $statement->execute([
             'reservation_id' => $reservationId,
@@ -214,9 +214,18 @@ final readonly class ReservationRepository
             'method' => $method,
             'reference' => $reference,
             'received_by' => $userId,
+            'idempotency_key' => $idempotencyKey,
         ]);
 
         return (int) $this->pdo->lastInsertId();
+    }
+
+    public function paymentByIdempotencyKey(string $key): ?array
+    {
+        $statement = $this->pdo->prepare('SELECT id, reservation_id, amount, method, reference, received_by FROM payments WHERE idempotency_key = :key LIMIT 1');
+        $statement->execute(['key' => $key]);
+        $payment = $statement->fetch();
+        return $payment === false ? null : $payment;
     }
 
     /**

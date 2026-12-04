@@ -284,6 +284,7 @@ final readonly class ReservationController
                 && StayRules::guestCanCancel($reservation['check_in'], new \DateTimeImmutable()),
             'isGuest' => $user['role'] === 'guest',
             'canPay' => Auth::can('payments.record'),
+            'paymentIdempotencyKey' => $old['idempotency_key'] ?? bin2hex(random_bytes(32)),
             'canCheckInToday' => StayRules::canCheckInOn($reservation['check_in'], $reservation['check_out'], date('Y-m-d'))
                 && $reservation['room_status'] === 'available'
                 && ($reservation['housekeeping_status'] ?? 'ready') === 'ready',

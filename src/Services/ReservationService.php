@@ -661,22 +661,37 @@ final readonly class ReservationService
         $amount = str_replace(',', '.', trim(Input::string($input, 'amount')));
         $method = PaymentMethod::tryFrom(Input::string($input, 'method'));
         $reference = trim(Input::string($input, 'reference'));
+        $idempotencyKey = trim(Input::string($input, 'idempotency_key'));
+        if ($idempotencyKey === '') $idempotencyKey = bin2hex(random_bytes(32));
         $errors = [];
         if (!Money::isValid($amount) || Money::compare($amount, '0') <= 0) {
             $errors['amount'] = 'Shkruani një shumë pozitive me deri në dy shifra dhjetore.';
         }
-        if ($method === null) {
+        if ($method === null || $method === PaymentMethod::GiftVoucher) {
             $errors['method'] = 'Zgjidhni metodën e pagesës.';
         }
         if (mb_strlen($reference) > 100) {
             $errors['reference'] = 'Referenca nuk mund të kalojë 100 karaktere.';
         }
+        if (preg_match('/^[a-f0-9]{64}$/', $idempotencyKey) !== 1) {
+            $errors['idempotency_key'] = 'Invalid payment request token. Refresh the page.';
+        }
         if ($errors !== []) {
             throw new ValidationException($errors);
         }
 
-        return $this->transaction(function () use ($id, $amount, $method, $reference, $user): int {
+        return $this->transaction(function () use ($id, $amount, $method, $reference, $user, $idempotencyKey): int {
             $reservation = $this->lockReservation($id);
+            $existing = $this->reservations->paymentByIdempotencyKey($idempotencyKey);
+            if ($existing !== null) {
+                $samePayment = (int) $existing['reservation_id'] === $id
+                    && Money::compare((string) $existing['amount'], Money::normalize($amount)) === 0
+                    && $existing['method'] === $method->value
+                    && ($existing['reference'] ?? null) === ($reference === '' ? null : $reference)
+                    && (int) ($existing['received_by'] ?? 0) === (int) $user['id'];
+                if ($samePayment) return (int) $existing['id'];
+                throw new AppException('This payment form was already used. Refresh the page.', 409, null, 'PAYMENT_REQUEST_REPLAYED');
+            }
             $this->assertNoPendingOnlinePayment($id);
             if (!ReservationStatus::from($reservation['status'])->isOpen()) {
                 throw new AppException(
@@ -702,6 +717,7 @@ final readonly class ReservationService
                 $method->value,
                 $reference === '' ? null : $reference,
                 (int) $user['id'],
+                $idempotencyKey,
             );
             $newBalance = $this->balance($reservation);
             $this->auditLogs?->record((int) $user['id'], 'payment.recorded', 'payment', $paymentId, [

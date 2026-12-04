@@ -229,8 +229,9 @@ $canGuestReview = $isGuest && $status === ReservationStatus::CheckedOut && !$rev
     <?php if ($canPay): ?>
         <section class="panel">
             <h2>Regjistro pagesë</h2>
-            <form method="post" action="/reservations/<?= e($id) ?>/payments" class="form-grid" data-submit-once>
+            <form method="post" action="/reservations/<?= e($id) ?>/payments" class="form-grid" data-submit-once data-confirm="<?= e(tr('Konfirmoni se pagesa është pranuar në recepsion?')) ?>">
                 <?= csrf_field() ?>
+                <input type="hidden" name="idempotency_key" value="<?= e($paymentIdempotencyKey) ?>">
                 <div>
                     <label for="amount">Shuma (€)</label>
                     <input id="amount" name="amount" inputmode="decimal" required value="<?= e($old['amount'] ?? $balance) ?>">
@@ -239,12 +240,13 @@ $canGuestReview = $isGuest && $status === ReservationStatus::CheckedOut && !$rev
                 <div>
                     <label for="method">Metoda</label>
                     <select id="method" name="method" required>
-                        <?php foreach (PaymentMethod::cases() as $method): ?>
-                            <option value="<?= e($method->value) ?>" <?= ($old['method'] ?? '') === $method->value ? 'selected' : '' ?>><?= e($method->label()) ?></option>
+                        <?php foreach ([PaymentMethod::Cash, PaymentMethod::Card, PaymentMethod::BankTransfer] as $method): ?>
+                            <option value="<?= e($method->value) ?>" <?= ($old['method'] ?? '') === $method->value ? 'selected' : '' ?>><?= e(tr($method->label())) ?></option>
                         <?php endforeach; ?>
                     </select>
                     <?= field_error($errors, 'method') ?>
                 </div>
+                <p class="muted form-grid__wide"><?= e(tr('Pagesa me kartë regjistrohet këtu vetëm pasi të jetë kryer në terminalin fizik. HotelHub nuk ruan të dhënat e kartës.')) ?></p>
                 <div class="form-grid__wide">
                     <label for="reference">Referenca (opsionale)</label>
                     <input id="reference" name="reference" maxlength="100" value="<?= e($old['reference'] ?? '') ?>" placeholder="p.sh. Paradhënie, nr. transaksioni">

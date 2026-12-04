@@ -196,6 +196,39 @@ final class ReservationServiceTest extends DatabaseTestCase
         }
     }
 
+    public function testReceptionPaymentRequestIsIdempotentAndSupportsBankTransfer(): void
+    {
+        $reservationId = $this->reservations()->create([
+            'room_id' => '1', 'guest_id' => '2', 'check_in' => self::day(190), 'check_out' => self::day(191), 'adults' => '1',
+        ], self::STAFF);
+        $key = bin2hex(random_bytes(32));
+        $payload = ['amount' => '40.00', 'method' => 'bank_transfer', 'reference' => 'BANK-TEST-1', 'idempotency_key' => $key];
+        $service = $this->reservations();
+        $first = $service->addPayment($reservationId, $payload, self::STAFF);
+        $second = $service->addPayment($reservationId, $payload, self::STAFF);
+
+        self::assertSame($first, $second);
+        self::assertSame(1, (int) self::value('SELECT COUNT(*) FROM payments WHERE idempotency_key = ?', [$key]));
+        self::assertSame('0.00', $this->invoice($reservationId)['balance']);
+        self::assertSame(2, (int) self::value('SELECT received_by FROM payments WHERE id = ?', [$first]));
+
+        try {
+            $service->addPayment($reservationId, array_replace($payload, ['amount' => '39.00']), self::STAFF);
+            self::fail('Një token i ripërdorur për shumë tjetër duhej refuzuar.');
+        } catch (\HotelHub\Exceptions\AppException $exception) {
+            self::assertSame(409, $exception->getStatusCode());
+        }
+    }
+
+    public function testGuestCannotRecordReceptionPayment(): void
+    {
+        $reservationId = $this->reservations()->create([
+            'room_id' => '2', 'guest_id' => '2', 'check_in' => self::day(195), 'check_out' => self::day(196), 'adults' => '1',
+        ], self::GUEST);
+        $this->expectException(AppException::class);
+        $this->reservations()->addPayment($reservationId, ['amount' => '65', 'method' => 'cash'], self::GUEST);
+    }
+
     public function testDatabaseTriggerBlocksOverlapEvenWhenServicesAreBypassed(): void
     {
         $this->reservations()->create(['room_id' => '6', 'guest_id' => '2', 'check_in' => self::day(180), 'check_out' => self::day(182), 'adults' => '1'], self::STAFF);
