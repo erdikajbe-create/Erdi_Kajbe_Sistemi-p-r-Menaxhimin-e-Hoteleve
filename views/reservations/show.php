@@ -112,24 +112,52 @@ $canGuestReview = $isGuest && $status === ReservationStatus::CheckedOut && !$rev
         </div>
     </section>
 
-    <section class="panel invoice">
-        <h2>Fatura</h2>
+    <section class="panel invoice" id="reservation-invoice">
+        <header class="invoice__header">
+            <div class="invoice__brand">
+                <span class="invoice__brand-mark" aria-hidden="true">E</span>
+                <span><strong>Hotel Erdi</strong><small>LUXURY STAY</small></span>
+            </div>
+            <div class="invoice__title">
+                <p class="eyebrow">HOTEL ERDI</p>
+                <h2>Faturë</h2>
+                <p>Kodi i rezervimit <strong><?= e($invoice['code']) ?></strong></p>
+                <p>Data e lëshimit: <?= e(date_al(date('Y-m-d'))) ?></p>
+            </div>
+        </header>
+        <div class="invoice__details">
+            <div>
+                <span class="invoice__label">Faturuar për</span>
+                <strong><?= e($isFinance ? 'Mysafir' : $reservation['first_name'] . ' ' . $reservation['last_name']) ?></strong>
+                <?php if (!$isFinance && !empty($reservation['guest_email'])): ?><small><?= e($reservation['guest_email']) ?></small><?php endif; ?>
+                <?php if (!$isFinance && !empty($reservation['guest_phone'])): ?><small><?= e($reservation['guest_phone']) ?></small><?php endif; ?>
+            </div>
+            <div>
+                <span class="invoice__label">Detajet e qëndrimit</span>
+                <strong><?= e(date_al($reservation['check_in'])) ?> – <?= e(date_al($reservation['check_out'])) ?></strong>
+                <small><?= e($reservation['room_type_name']) ?> · Dhoma <?= e($reservation['room_number']) ?></small>
+                <small><?= e($invoice['nights']) ?> <?= $invoice['nights'] === 1 ? 'natë' : 'netë' ?></small>
+            </div>
+        </div>
         <table>
+            <thead>
+                <tr><th>Përshkrimi</th><th class="num">Shuma</th></tr>
+            </thead>
             <tbody>
                 <tr>
-                    <td><?= e($invoice['nights']) ?> <?= $invoice['nights'] === 1 ? 'natë' : 'netë' ?><?= $invoice['nightly_rates'] === [] ? ' × ' . e(money($invoice['price_per_night'])) : ' · tarifa sipas datës' ?></td>
+                    <td><strong>Qëndrimi në hotel</strong><small class="invoice__line-meta"><?= e($invoice['nights']) ?> <?= $invoice['nights'] === 1 ? 'natë' : 'netë' ?><?= $invoice['nightly_rates'] === [] ? ' × ' . e(money($invoice['price_per_night'])) : ' · tarifa sipas datës' ?></small></td>
                     <td class="num"><?= e(money($invoice['subtotal_amount'])) ?></td>
                 </tr>
                 <?php foreach ($invoice['nightly_rates'] as $night): ?><tr><td><?= e(date_al($night['date'])) ?><?= $night['rule_name'] ? ' · ' . e($night['rule_name']) : '' ?></td><td class="num"><?= e(money($night['rate'])) ?></td></tr><?php endforeach; ?>
-                <?php if (\HotelHub\Core\Money::compare($invoice['discount_amount'], '0') > 0): ?><tr><td><?= $invoice['promotion_name'] !== null ? 'Ofertë speciale: ' . e($invoice['promotion_name']) : 'Zbritje për mysafir të kthyer (' . e($invoice['discount_percent']) . '%)' ?></td><td class="num">−<?= e(money($invoice['discount_amount'])) ?></td></tr><?php endif; ?>
+                <?php if (\HotelHub\Core\Money::compare($invoice['discount_amount'], '0') > 0): ?><tr><td><strong><?= $invoice['promotion_name'] !== null ? 'Ofertë speciale: ' . e($invoice['promotion_name']) : 'Zbritje për mysafir të kthyer (' . e($invoice['discount_percent']) . '%)' ?></strong></td><td class="num">−<?= e(money($invoice['discount_amount'])) ?></td></tr><?php endif; ?>
                 <?php foreach ($invoice['services'] as $line): ?>
                     <tr>
-                        <td><?= e($line['name']) ?> × <?= e($line['quantity']) ?> <span class="muted">(<?= e(money($line['unit_price'])) ?> · <?= e(date_al($line['added_at'])) ?>)</span></td>
+                        <td><strong><?= e($line['name']) ?></strong><small class="invoice__line-meta">Sasia: <?= e($line['quantity']) ?> · <?= e(money($line['unit_price'])) ?> / njësi · <?= e(date_al($line['added_at'])) ?></small></td>
                         <td class="num"><?= e(money($line['line_total'])) ?></td>
                     </tr>
                 <?php endforeach; ?>
                 <?php if ($invoice['services'] === []): ?>
-                    <tr><td colspan="2" class="muted">Ende pa shërbime shtesë.</td></tr>
+                    <tr class="invoice__empty-row"><td colspan="2">Nuk ka shërbime shtesë.</td></tr>
                 <?php endif; ?>
             </tbody>
             <tfoot>

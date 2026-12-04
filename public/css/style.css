@@ -2372,6 +2372,187 @@ table tbody tr:hover { background: #fbf8f2; }
     .page--staff-app .stat { min-height: 7.5rem; padding: 1rem; }
     .page--staff-app .dashboard-shortcuts { gap: .65rem; }
 }
+
+.invoice { padding: clamp(1.25rem, 3vw, 2rem); }
+.invoice__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding-bottom: 1.35rem;
+    border-bottom: 1px solid var(--color-border);
+}
+.invoice__brand { display: flex; align-items: center; gap: .75rem; }
+.invoice__brand-mark {
+    display: grid;
+    width: 3rem;
+    height: 3rem;
+    place-items: center;
+    border: 1px solid rgb(197 160 120 / 60%);
+    border-radius: 50%;
+    color: #c5a078;
+    font: 500 1.7rem/1 "Playfair Display", Georgia, serif;
+}
+.invoice__brand > span:last-child { display: grid; gap: .15rem; }
+.invoice__brand strong { color: inherit; font-size: 1rem; }
+.invoice__brand small { color: var(--color-muted); font-size: .58rem; letter-spacing: .22em; }
+.invoice__title { text-align: right; }
+.invoice__title .eyebrow { margin: 0 0 .25rem; }
+.invoice__title h2 { margin: 0 0 .4rem; font-size: 1.8rem; }
+.invoice__title p { margin: .15rem 0 0; color: var(--color-muted); font-size: .76rem; }
+.invoice__title p strong { color: inherit; letter-spacing: .04em; }
+.invoice__details {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    padding: 1.25rem 0;
+    border-bottom: 1px solid var(--color-border);
+}
+.invoice__details > div { display: grid; align-content: start; gap: .25rem; }
+.invoice__label {
+    margin-bottom: .2rem;
+    color: var(--color-muted);
+    font-size: .65rem;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+}
+.invoice__details strong { font-size: .86rem; }
+.invoice__details small,
+.invoice__line-meta { color: var(--color-muted); font-size: .73rem; }
+.invoice__line-meta { display: block; margin-top: .18rem; }
+.invoice table { width: 100%; margin-top: 1rem; border-collapse: collapse; }
+.invoice table thead th {
+    padding: .7rem .8rem;
+    border-bottom: 1px solid var(--color-border);
+    color: var(--color-muted);
+    background: transparent;
+    font-size: .66rem;
+    letter-spacing: .08em;
+}
+.invoice table thead th:first-child { text-align: left; }
+.invoice table tbody td { padding: .8rem; border-bottom: 1px solid var(--color-border); }
+.invoice table tbody td:first-child { width: 78%; }
+.invoice table .num { font-variant-numeric: tabular-nums; }
+.invoice__empty-row td { color: var(--color-muted); font-size: .78rem; }
+.invoice table tfoot tr:first-child th,
+.invoice table tfoot tr:first-child td { padding-top: 1rem; border-top: 1px solid var(--color-border); }
+.invoice table tfoot th,
+.invoice table tfoot td { padding: .45rem .8rem; }
+.invoice table tfoot th { color: var(--color-muted); text-align: right; }
+.invoice table tfoot tr:first-child th,
+.invoice table tfoot tr:first-child td { color: inherit; font-size: .95rem; }
+.invoice table tfoot tr:first-child td strong { font-size: 1.05rem; }
+.invoice .payment-list { margin-top: .4rem; }
+.invoice .payment-list li { padding: .65rem .8rem; border-bottom-color: var(--color-border); font-size: .77rem; }
+.invoice form { margin-top: 1rem; }
+.page--staff-app .invoice__brand-mark { color: #987653; }
+.page--staff-app .invoice__title h2 { color: #233642; }
+.page--staff-app .invoice__title .eyebrow { color: #987653; }
+.page--staff-app .invoice__details strong { color: #273a45; }
+
+body:not(.page--staff-app) .invoice__brand-mark { color: #f0c98f; }
+body:not(.page--staff-app) .invoice__title h2 { color: #fff6e6; }
+body:not(.page--staff-app) .invoice__details strong { color: #fff2df; }
+body:not(.page--staff-app) .invoice__label { color: #d3b891; }
+body:not(.page--staff-app) .invoice table thead th { color: #d3b891; }
+body:not(.page--staff-app) .invoice table tfoot th { color: #c5b49e; }
+
+@media (max-width: 560px) {
+    .invoice { padding: 1rem; }
+    .invoice__header { gap: .8rem; }
+    .invoice__brand { gap: .5rem; }
+    .invoice__brand-mark { width: 2.45rem; height: 2.45rem; }
+    .invoice__brand strong { font-size: .88rem; }
+    .invoice__title h2 { font-size: 1.5rem; }
+    .invoice__details { gap: .75rem; }
+    .invoice table tbody td,
+    .invoice table thead th,
+    .invoice table tfoot th,
+    .invoice table tfoot td { padding-inline: .4rem; }
+}
+
+@media print {
+    @page { size: A4 portrait; margin: 14mm; }
+    html:has(#reservation-invoice),
+    body:has(#reservation-invoice) {
+        min-width: 0 !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        color: #202b33 !important;
+        background: #fff !important;
+    }
+    body:has(#reservation-invoice) .staff-sidebar,
+    body:has(#reservation-invoice) .staff-topbar,
+    body:has(#reservation-invoice) .staff-footer,
+    body:has(#reservation-invoice) .site-header,
+    body:has(#reservation-invoice) .site-footer,
+    body:has(#reservation-invoice) .hotel-assistant,
+    body:has(#reservation-invoice) #main-content > * {
+        display: none !important;
+    }
+    body:has(#reservation-invoice) .staff-shell,
+    body:has(#reservation-invoice) .staff-workspace,
+    body:has(#reservation-invoice) #main-content {
+        display: block !important;
+        width: 100% !important;
+        max-width: none !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+        box-shadow: none !important;
+    }
+    body:has(#reservation-invoice) #main-content > .detail-layout:has(> #reservation-invoice) {
+        display: block !important;
+        width: 100% !important;
+        margin: 0 !important;
+    }
+    body:has(#reservation-invoice) .detail-layout:has(> #reservation-invoice) > * {
+        display: none !important;
+    }
+    body:has(#reservation-invoice) #reservation-invoice {
+        display: block !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        color: #202b33 !important;
+        background: #fff !important;
+        box-shadow: none !important;
+        font: 10pt/1.45 "DM Sans", Arial, sans-serif !important;
+    }
+    #reservation-invoice .invoice__header,
+    #reservation-invoice .invoice__details { border-color: #d9dfe1 !important; }
+    #reservation-invoice .invoice__brand-mark {
+        border-color: #b58c60 !important;
+        color: #8d6842 !important;
+    }
+    #reservation-invoice :is(h2, strong, td, th, .invoice__details strong) { color: #202b33 !important; }
+    #reservation-invoice :is(p, small, .invoice__label, .invoice__line-meta, .invoice__empty-row td, tfoot th) {
+        color: #65727a !important;
+    }
+    #reservation-invoice .invoice__title .eyebrow { color: #8d6842 !important; }
+    #reservation-invoice table { margin-top: 6mm !important; }
+    #reservation-invoice table thead th {
+        color: #485861 !important;
+        background: #f2f4f4 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+    #reservation-invoice table tbody tr,
+    #reservation-invoice table tfoot tr { break-inside: avoid; }
+    #reservation-invoice table :is(th, td) { border-color: #dfe4e5 !important; }
+    #reservation-invoice .invoice__balance :is(th, td) {
+        border-top: 1px solid #aeb8bb !important;
+        color: #202b33 !important;
+        font-size: 11pt !important;
+    }
+    #reservation-invoice .payment-list li { border-color: #dfe4e5 !important; }
+    #reservation-invoice form { display: none !important; }
+}
 .report-stats .stat__label { min-height: 2.5em; }
 .report-chart { margin-top: 1rem; }
 .report-unit { flex: 0 0 auto; padding: .35rem .65rem; border: 1px solid #e6dfd3; border-radius: 999px; color: #7c674c; background: #faf7f1; font-size: .68rem; font-weight: 750; letter-spacing: .08em; }
