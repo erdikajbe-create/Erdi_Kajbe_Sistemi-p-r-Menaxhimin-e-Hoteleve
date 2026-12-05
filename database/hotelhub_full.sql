@@ -2311,6 +2311,9 @@ CREATE TABLE IF NOT EXISTS guest_preparation_history (
 INSERT INTO users (name, email, password_hash, role, phone) VALUES
 ('HotelHub Admin',  'admin123@hotelhub.test',  '$2y$12$2ggtDcjtnlWSy26pg78itOZ5jnKWRQXFU1XwyFHqCbL3drrqwdCJq', 'admin',        '+38344000001'),
 ('HotelHub Reception', 'recepsion.123@hotelhub.test', '$2y$12$2ggtDcjtnlWSy26pg78itOZ5jnKWRQXFU1XwyFHqCbL3drrqwdCJq', 'receptionist', '+38344000002'),
+('HotelHub Housekeeping', 'pastrimi@hotelhub.test', '$2y$12$2ggtDcjtnlWSy26pg78itOZ5jnKWRQXFU1XwyFHqCbL3drrqwdCJq', 'housekeeping', '+38344000004'),
+('HotelHub Maintenance', 'mirembajtja@hotelhub.test', '$2y$12$2ggtDcjtnlWSy26pg78itOZ5jnKWRQXFU1XwyFHqCbL3drrqwdCJq', 'maintenance', '+38344000005'),
+('HotelHub Finance', 'financa@hotelhub.test', '$2y$12$2ggtDcjtnlWSy26pg78itOZ5jnKWRQXFU1XwyFHqCbL3drrqwdCJq', 'finance', '+38344000006'),
 ('Besa Mysafire',   'besa@example.test',      '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'guest',        '+38344000003');
 
 INSERT INTO room_types (name, description, base_price, capacity) VALUES
