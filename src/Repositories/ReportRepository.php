@@ -12,6 +12,36 @@ final readonly class ReportRepository
     {
     }
 
+    /** @return array{summary:array{count:int,total:string,overdue_count:int,overdue_total:string},rows:list<array<string,mixed>>} */
+    public function receivablesOverview(int $limit = 50): array
+    {
+        $limit = max(1, min(100, $limit));
+        $summary = $this->pdo->query(
+            "SELECT COUNT(*) AS open_count, COALESCE(SUM(i.balance), 0) AS open_total, "
+            . "COALESCE(SUM(r.check_out < CURRENT_DATE), 0) AS overdue_count, "
+            . "COALESCE(SUM(IF(r.check_out < CURRENT_DATE, i.balance, 0)), 0) AS overdue_total "
+            . "FROM v_invoice i JOIN reservations r ON r.id = i.reservation_id "
+            . "WHERE i.balance > 0 AND r.status IN ('confirmed','checked_in','checked_out')",
+        )->fetch() ?: [];
+        $rows = $this->pdo->query(
+            "SELECT r.id AS reservation_id, r.code, r.check_in, r.check_out, r.status, "
+            . "CONCAT(g.first_name, ' ', g.last_name) AS guest_name, rm.number AS room_number, i.balance, "
+            . "(r.check_out < CURRENT_DATE) AS is_overdue "
+            . "FROM v_invoice i JOIN reservations r ON r.id = i.reservation_id "
+            . "JOIN guests g ON g.id = r.guest_id JOIN rooms rm ON rm.id = r.room_id "
+            . "WHERE i.balance > 0 AND r.status IN ('confirmed','checked_in','checked_out') "
+            . "ORDER BY (r.check_out < CURRENT_DATE) DESC, r.check_out ASC, i.balance DESC LIMIT {$limit}",
+        )->fetchAll();
+
+        return [
+            'summary' => [
+                'count' => (int) ($summary['open_count'] ?? 0), 'total' => (string) ($summary['open_total'] ?? '0.00'),
+                'overdue_count' => (int) ($summary['overdue_count'] ?? 0), 'overdue_total' => (string) ($summary['overdue_total'] ?? '0.00'),
+            ],
+            'rows' => $rows,
+        ];
+    }
+
     /** @return array{reservations:int,pending:int,cancelled:int,no_shows:int,eligible:int,revenue:string,payment_count:int,occupied_nights:int,room_nights:int} */
     public function summary(string $from, string $to, int $days): array
     {

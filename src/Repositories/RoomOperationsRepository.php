@@ -24,16 +24,33 @@ final readonly class RoomOperationsRepository
         return $room === false ? null : $room;
     }
 
-    public function rooms(): array
+    public function rooms(array $filters = []): array
     {
-        return $this->pdo->query(
-            'SELECT r.id, r.number, r.floor, r.status, COALESCE(h.status, \'ready\') AS housekeeping_status, '
+        $clauses = [];
+        $params = [];
+        if (in_array(($filters['housekeeping_status'] ?? ''), ['needs_cleaning', 'in_cleaning', 'ready'], true)) {
+            $clauses[] = "COALESCE(h.status, 'ready') = :housekeeping_status";
+            $params['housekeeping_status'] = $filters['housekeeping_status'];
+        }
+        if (($filters['floor'] ?? '') !== '' && filter_var($filters['floor'], FILTER_VALIDATE_INT) !== false) {
+            $clauses[] = 'r.floor = :floor';
+            $params['floor'] = (int) $filters['floor'];
+        }
+        if (($filters['search'] ?? '') !== '') {
+            $clauses[] = 'r.number LIKE :room_search';
+            $params['room_search'] = '%' . $filters['search'] . '%';
+        }
+        $sql = 'SELECT r.id, r.number, r.floor, r.status, COALESCE(h.status, \'ready\') AS housekeeping_status, '
             . 'rt.name AS room_type_name, '
             . '(SELECT COUNT(*) FROM maintenance_issues mi WHERE mi.room_id = r.id '
             . "AND mi.status IN ('open','in_progress') AND mi.blocks_room = 1) AS active_maintenance_count "
             . 'FROM rooms r JOIN room_types rt ON rt.id = r.room_type_id '
-            . 'LEFT JOIN room_housekeeping h ON h.room_id = r.id ORDER BY r.number',
-        )->fetchAll();
+            . 'LEFT JOIN room_housekeeping h ON h.room_id = r.id '
+            . ($clauses === [] ? '' : 'WHERE ' . implode(' AND ', $clauses) . ' ')
+            . 'ORDER BY r.floor, r.number';
+        $statement = $this->pdo->prepare($sql);
+        $statement->execute($params);
+        return $statement->fetchAll();
     }
 
     public function maintenanceIssues(array $filters = [], ?int $assignedTo = null): array

@@ -36,12 +36,19 @@ $counts = array_count_values(array_column($rooms, 'housekeeping_status'));
 <?php if ($canViewHousekeeping): ?>
 <section class="operations-stats" aria-label="Përmbledhje e pastrimit">
     <?php foreach ($housekeepingLabels as $status => $label): ?>
-        <article class="stat"><span><?= e($label) ?></span><strong><?= (int) ($counts[$status] ?? 0) ?></strong></article>
+        <article class="stat"><span><?= e(tr($label)) ?></span><strong><?= (int) ($counts[$status] ?? 0) ?></strong></article>
     <?php endforeach; ?>
 </section>
 
 <section class="panel">
     <h2>Gjendja e pastrimit sipas dhomës</h2>
+    <form method="get" action="/operations" class="filter-bar">
+        <label for="room-search"><?= e(tr('Kërko dhomën')) ?><input id="room-search" name="room_search" value="<?= e($housekeepingFilters['search'] ?? '') ?>" maxlength="30" placeholder="<?= e(tr('Numri i dhomës')) ?>"></label>
+        <label for="housekeeping-status-filter"><?= e(tr('Statusi')) ?><select id="housekeeping-status-filter" name="housekeeping_status"><option value=""><?= e(tr('Të gjitha')) ?></option><?php foreach ($housekeepingLabels as $status => $label): ?><option value="<?= e($status) ?>" <?= ($housekeepingFilters['housekeeping_status'] ?? '') === $status ? 'selected' : '' ?>><?= e(tr($label)) ?></option><?php endforeach; ?></select></label>
+        <label for="housekeeping-floor-filter"><?= e(tr('Kati')) ?><input id="housekeeping-floor-filter" name="floor" type="number" min="0" max="200" value="<?= e($housekeepingFilters['floor'] ?? '') ?>"></label>
+        <button class="button button--secondary" type="submit"><?= e(tr('Filtro')) ?></button>
+        <a class="button button--light" href="/operations"><?= e(tr('Pastro filtrat')) ?></a>
+    </form>
     <div class="operations-room-grid">
         <?php foreach ($rooms as $room): ?>
             <?php $housekeepingStatus = (string) $room['housekeeping_status']; ?>
@@ -129,6 +136,7 @@ $counts = array_count_values(array_column($rooms, 'housekeeping_status'));
         <article class="stat"><span><?= e(tr('Mesatarja e zgjidhjes')) ?></span><strong><?= $maintenanceMetrics['avg_resolution_minutes'] === null ? '—' : e(round($maintenanceMetrics['avg_resolution_minutes'] / 60, 1) . ' h') ?></strong></article>
         <article class="stat"><span><?= e(tr('Dhoma jo gati')) ?></span><strong><?= e(count($notReadyRooms)) ?></strong></article>
     </div>
+    <p class="filter-bar"><a class="button button--secondary" href="/operations?priority=urgent#maintenance"><?= e(tr('Shiko raportimet urgjente')) ?></a><a class="button button--secondary" href="/operations?overdue=1#maintenance"><?= e(tr('Shiko raportimet e vonuara')) ?></a></p>
     <p class="muted"><?= e(tr('Afatet fillestare: urgjente 2 ore, e larte 8 ore, normale 24 ore, e ulet 72 ore. Mesatarja llogaritet nga raportimi deri te zgjidhja.')) ?></p>
     <?php if ($notReadyRooms !== []): ?><p><strong><?= e(tr('Dhoma jo gati')) ?>:</strong> <?php foreach ($notReadyRooms as $notReady): ?><span class="status-badge status-badge--<?= e($notReady['status']) ?>"><?= e($notReady['number']) ?></span> <?php endforeach; ?></p><?php endif; ?>
     <form method="get" action="/operations" class="form-grid" id="maintenance">

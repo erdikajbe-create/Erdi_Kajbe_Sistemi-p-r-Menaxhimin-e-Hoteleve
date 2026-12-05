@@ -41,6 +41,20 @@ $occupancyMeter = max(0, min(100, (float) $occupancy));
     <article class="stat"><p class="stat__label"><?= e(tr('Zënia e dhomave')) ?></p><p class="stat__value"><?= e($occupancy) ?><span>%</span></p><div class="meter"><span style="width:<?= e($occupancyMeter) ?>%"></span></div><p class="stat__hint"><?= e($summary['occupied_nights']) ?> / <?= e($summary['room_nights']) ?> <?= e(tr('netë dhome')) ?></p></article>
 </section>
 
+<section class="panel report-table-panel">
+    <div class="section-heading"><div><p class="eyebrow"><?= e(tr('ARKËTIMET')) ?></p><h2><?= e(tr('Bilancet e papaguara')) ?></h2><p class="muted"><?= e(tr('Rezervime aktive me bilanc pozitiv; bilanci llogaritet nga fatura ekzistuese.')) ?></p><small class="muted"><?= e(tr('Shfaqen deri në 50 rezervime; përmbledhja përfshin të gjitha bilancet e hapura.')) ?></small></div></div>
+    <section class="operations-stats" aria-label="<?= e(tr('Bilancet e hapura')) ?>">
+        <article class="stat"><span><?= e(tr('Rezervime me bilanc')) ?></span><strong><?= (int) $receivables['summary']['count'] ?></strong></article>
+        <article class="stat"><span><?= e(tr('Shuma e mbetur')) ?></span><strong><?= e(money($receivables['summary']['total'])) ?></strong></article>
+        <article class="stat"><span><?= e(tr('Të vonuara pas check-out')) ?></span><strong><?= (int) $receivables['summary']['overdue_count'] ?></strong><small><?= e(money($receivables['summary']['overdue_total'])) ?></small></article>
+    </section>
+    <?php if ($receivables['rows'] === []): ?><p class="empty-state"><?= e(tr('Nuk ka bilance të papaguara për rezervimet aktive.')) ?></p><?php else: ?>
+        <div class="table-wrap"><table class="responsive-table"><thead><tr><th><?= e(tr('Rezervimi')) ?></th><th><?= e(tr('Mysafiri')) ?></th><th><?= e(tr('Dhoma')) ?></th><th><?= e(tr('Check-out')) ?></th><th><?= e(tr('Bilanci')) ?></th><th></th></tr></thead><tbody>
+        <?php foreach ($receivables['rows'] as $item): ?><tr><td><code><?= e($item['code']) ?></code><?php if ((int) $item['is_overdue'] === 1): ?><br><span class="status-badge status-badge--overdue"><?= e(tr('E vonuar')) ?></span><?php endif; ?></td><td><?= e($item['guest_name']) ?></td><td><?= e($item['room_number']) ?></td><td><?= e($item['check_out']) ?></td><td><strong><?= e(money($item['balance'])) ?></strong></td><td><a class="button button--secondary" href="/reservations/<?= (int) $item['reservation_id'] ?>"><?= e(tr('Hap faturën')) ?></a></td></tr><?php endforeach; ?>
+        </tbody></table></div>
+    <?php endif; ?>
+</section>
+
 <section class="panel report-chart">
     <div class="section-heading"><div><p class="eyebrow"><?= e(tr('TË ARDHURAT')) ?></p><h2><?= e(tr('Të ardhurat sipas muajit')) ?></h2></div><span class="report-unit">EUR</span></div>
     <?php if ($months === []): ?>

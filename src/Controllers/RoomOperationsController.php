@@ -34,7 +34,18 @@ final readonly class RoomOperationsController
         $manageTasks = Auth::can('operations.tasks.manage');
         $filters = $this->operations->maintenanceFilters($_GET);
         $maintenanceScope = $user['role'] === 'maintenance' ? (int) $user['id'] : null;
-        $rooms = $this->repository->rooms();
+        $housekeepingFilters = [
+            'housekeeping_status' => Input::string($_GET, 'housekeeping_status'),
+            'floor' => Input::string($_GET, 'floor'),
+            'search' => mb_substr(trim(Input::string($_GET, 'room_search')), 0, 30),
+        ];
+        if (!in_array($housekeepingFilters['housekeeping_status'], ['', 'needs_cleaning', 'in_cleaning', 'ready'], true)) {
+            $housekeepingFilters['housekeeping_status'] = '';
+        }
+        if ($housekeepingFilters['floor'] !== '' && filter_var($housekeepingFilters['floor'], FILTER_VALIDATE_INT) === false) {
+            $housekeepingFilters['floor'] = '';
+        }
+        $rooms = $this->repository->rooms($housekeepingFilters);
         $notReadyRooms = array_values(array_filter($rooms, static fn (array $room): bool =>
             in_array($room['status'], ['maintenance', 'cleaning'], true) || $room['housekeeping_status'] !== 'ready'));
         Response::html(View::render('operations/index', [
@@ -48,6 +59,7 @@ final readonly class RoomOperationsController
             'maintenanceStaff' => array_values(array_filter($this->users->listMaintenanceStaff(), static fn (array $person): bool =>
                 $user['role'] !== 'maintenance' || (int) $person['id'] === (int) $user['id'])),
             'history' => $this->repository->housekeepingHistory(),
+            'housekeepingFilters' => $housekeepingFilters,
             'staff' => Auth::can('maintenance.report') ? $this->users->listOperationalStaff() : [],
             'canViewHousekeeping' => Auth::can('housekeeping.view'),
             'canManageHousekeeping' => Auth::can('housekeeping.manage'),

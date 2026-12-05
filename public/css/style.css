@@ -1893,6 +1893,7 @@ body { background: #f5f6f8; }
 .incident-message { padding: .75rem 1rem; border-left: 3px solid var(--accent, #b79a68); background: var(--surface-soft, #f7f8f8); border-radius: 0 .5rem .5rem 0; }
 .incident-history { margin-top: 1rem; }
 .status-badge--urgent { background: #fee2e2; color: #991b1b; }
+.status-badge--overdue { background: #fee2e2; color: #991b1b; }
 .status-badge--high { background: #ffedd5; color: #9a3412; }
 .status-badge--normal { background: #e0f2fe; color: #075985; }
 .status-badge--low { background: #f1f5f9; color: #475569; }

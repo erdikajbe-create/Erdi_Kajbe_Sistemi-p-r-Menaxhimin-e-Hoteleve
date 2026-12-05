@@ -24,11 +24,13 @@ final readonly class ReportController
         Auth::requirePermission('reports.financial');
         [$from, $to, $days] = $this->period();
         $data = $this->reportData($from, $to, $days);
+        $receivables = $this->reports->receivablesOverview();
 
         Response::html(View::render('reports/index', [
             'title' => 'Raportet', 'from' => $from, 'to' => $to,
             'generatedAt' => date('Y-m-d H:i:s'),
             ...$data,
+            'receivables' => $receivables,
             'occupancy' => $data['summary']['room_nights'] > 0
                 ? round($data['summary']['occupied_nights'] / $data['summary']['room_nights'] * 100, 1)
                 : 0,
