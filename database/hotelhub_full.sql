@@ -1,4 +1,4 @@
--- HotelHub: databaza e plote (skema + migrimet 001-045 + te dhena demo).
+-- HotelHub: databaza e plote (skema + migrimet 001-046 + te dhena demo).
 -- Importoje vetem ne databaze te RE ose BOSH. Ky skedar nuk fshin databaze ekzistuese.
 CREATE DATABASE IF NOT EXISTS hotelhub CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE hotelhub;
@@ -2304,6 +2304,57 @@ CREATE TABLE IF NOT EXISTS guest_preparation_history (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
+-- ===== 046_restore_reservation_update_trigger.sql =====
+-- Restore the reservation update guard after the complete SQL snapshot is imported.
+-- The guard must allow no-show transitions introduced by migration 019.
+DROP TRIGGER IF EXISTS trg_reservations_bu;
+DELIMITER $$
+CREATE TRIGGER trg_reservations_bu
+BEFORE UPDATE ON reservations
+FOR EACH ROW
+BEGIN
+    DECLARE v_capacity TINYINT UNSIGNED;
+    DECLARE v_overlaps INT DEFAULT 0;
+    DECLARE v_services DECIMAL(10,2) DEFAULT 0;
+    DECLARE v_paid DECIMAL(10,2) DEFAULT 0;
+
+    IF NEW.status <> OLD.status AND NOT (
+           (OLD.status = 'pending' AND NEW.status IN ('confirmed','cancelled'))
+        OR (OLD.status = 'confirmed' AND NEW.status IN ('checked_in','cancelled','no_show'))
+        OR (OLD.status = 'checked_in' AND NEW.status = 'checked_out')
+    ) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Kalim i palejuar i statusit te rezervimit';
+    END IF;
+
+    IF NEW.status = 'checked_out' AND OLD.status <> 'checked_out' THEN
+        SELECT COALESCE(SUM(quantity * unit_price), 0) INTO v_services
+          FROM reservation_service WHERE reservation_id = OLD.id;
+        SELECT COALESCE(SUM(amount), 0) INTO v_paid
+          FROM payments WHERE reservation_id = OLD.id;
+        IF NEW.total_amount + v_services - v_paid <> 0 THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Check-out nuk lejohet: bilanci nuk eshte 0';
+        END IF;
+    END IF;
+
+    IF NEW.room_id <> OLD.room_id OR NEW.check_in <> OLD.check_in OR NEW.check_out <> OLD.check_out
+       OR NEW.adults <> OLD.adults OR NEW.children <> OLD.children
+       OR (NEW.status <> 'cancelled' AND OLD.status = 'cancelled') THEN
+        SELECT rt.capacity INTO v_capacity FROM rooms r JOIN room_types rt ON rt.id = r.room_type_id WHERE r.id = NEW.room_id;
+        IF NEW.adults + NEW.children > v_capacity THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Numri i personave kalon kapacitetin e dhomes';
+        END IF;
+        IF NEW.status NOT IN ('cancelled','no_show') THEN
+            SELECT COUNT(*) INTO v_overlaps FROM reservations x
+             WHERE x.room_id = NEW.room_id AND x.id <> OLD.id AND x.status NOT IN ('cancelled','no_show')
+               AND x.check_in < NEW.check_out AND x.check_out > NEW.check_in;
+            IF v_overlaps > 0 THEN
+                SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Dhoma nuk eshte me e lire';
+            END IF;
+        END IF;
+    END IF;
+END$$
+DELIMITER ;
+
 -- ===== seed.sql =====
 -- Kredencialet lokale: stafi përdor HotelHub2026; mysafiri demo përdor password.
 -- Nëse nuk ke zgjedhur databazën: USE hotelhub;
@@ -2345,7 +2396,7 @@ INSERT INTO rooms (room_type_id, number, floor, status) VALUES
 (4,'403',4,'available'),(4,'404',4,'available'),(4,'405',4,'available'),(4,'406',4,'available');
 
 INSERT INTO guests (user_id, first_name, last_name, email, phone, document_number) VALUES
-(3,    'Besa',  'Mysafire', 'besa@example.test',  '+38344000003', 'ID1234567'),
+(6,    'Besa',  'Mysafire', 'besa@example.test',  '+38344000003', 'ID1234567'),
 (NULL, 'Arben', 'Krasniqi', 'arben@example.test', '+38344111222', 'ID7654321');
 
 INSERT INTO services (name, price, active) VALUES
@@ -2353,7 +2404,7 @@ INSERT INTO services (name, price, active) VALUES
 
 -- 1) pending nga mysafiri online (dhoma 201, 3 netë × 65)
 INSERT INTO reservations (code, guest_id, room_id, created_by, check_in, check_out, adults, children, status, subtotal_amount, total_amount)
-VALUES ('A1B2C3D4', 1, 3, 3, CURDATE() + INTERVAL 10 DAY, CURDATE() + INTERVAL 13 DAY, 2, 0, 'pending', 195.00, 195.00);
+VALUES ('A1B2C3D4', 1, 3, 6, CURDATE() + INTERVAL 10 DAY, CURDATE() + INTERVAL 13 DAY, 2, 0, 'pending', 195.00, 195.00);
 
 -- 2) confirmed, mbërrin sot (Suite 401, 2 netë × 120)
 INSERT INTO reservations (code, guest_id, room_id, created_by, check_in, check_out, adults, children, status, subtotal_amount, total_amount)
@@ -2373,7 +2424,7 @@ INSERT INTO payments (reservation_id, amount, method, received_by, paid_at) VALU
 
 -- 5) e anuluar (nuk bllokon datat e rezervimit 1)
 INSERT INTO reservations (code, guest_id, room_id, created_by, check_in, check_out, adults, children, status, subtotal_amount, total_amount)
-VALUES ('T1U2V3W4', 1, 3, 3, CURDATE() + INTERVAL 10 DAY, CURDATE() + INTERVAL 12 DAY, 2, 0, 'cancelled', 130.00, 130.00);
+VALUES ('T1U2V3W4', 1, 3, 6, CURDATE() + INTERVAL 10 DAY, CURDATE() + INTERVAL 12 DAY, 2, 0, 'cancelled', 130.00, 130.00);
 
 
 -- ===== seed_vip_room.sql =====
@@ -2400,4 +2451,4 @@ CREATE TABLE hotelhub_schema_migrations (
 INSERT INTO hotelhub_schema_migrations (version) VALUES
     (1),(2),(3),(4),(5),(6),(7),(8),(9),(10),(11),(12),(13),(14),(15),
     (16),(17),(18),(19),(20),(21),(22),(23),(24),(25),(26),(27),(28),(29),(30),
-    (31),(32),(33),(34),(35),(36),(37),(38),(39),(40),(41),(42),(43),(44),(45);
+    (31),(32),(33),(34),(35),(36),(37),(38),(39),(40),(41),(42),(43),(44),(45),(46);

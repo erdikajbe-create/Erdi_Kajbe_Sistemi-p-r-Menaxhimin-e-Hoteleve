@@ -38,7 +38,7 @@ INSERT INTO rooms (room_type_id, number, floor, status) VALUES
 (4,'403',4,'available'),(4,'404',4,'available'),(4,'405',4,'available'),(4,'406',4,'available');
 
 INSERT INTO guests (user_id, first_name, last_name, email, phone, document_number) VALUES
-(3,    'Besa',  'Mysafire', 'besa@example.test',  '+38344000003', 'ID1234567'),
+(6,    'Besa',  'Mysafire', 'besa@example.test',  '+38344000003', 'ID1234567'),
 (NULL, 'Arben', 'Krasniqi', 'arben@example.test', '+38344111222', 'ID7654321');
 
 INSERT INTO services (name, price, active) VALUES
@@ -46,7 +46,7 @@ INSERT INTO services (name, price, active) VALUES
 
 -- 1) pending nga mysafiri online (dhoma 201, 3 netë × 65)
 INSERT INTO reservations (code, guest_id, room_id, created_by, check_in, check_out, adults, children, status, subtotal_amount, total_amount)
-VALUES ('A1B2C3D4', 1, 3, 3, CURDATE() + INTERVAL 10 DAY, CURDATE() + INTERVAL 13 DAY, 2, 0, 'pending', 195.00, 195.00);
+VALUES ('A1B2C3D4', 1, 3, 6, CURDATE() + INTERVAL 10 DAY, CURDATE() + INTERVAL 13 DAY, 2, 0, 'pending', 195.00, 195.00);
 
 -- 2) confirmed, mbërrin sot (Suite 401, 2 netë × 120)
 INSERT INTO reservations (code, guest_id, room_id, created_by, check_in, check_out, adults, children, status, subtotal_amount, total_amount)
@@ -66,4 +66,4 @@ INSERT INTO payments (reservation_id, amount, method, received_by, paid_at) VALU
 
 -- 5) e anuluar (nuk bllokon datat e rezervimit 1)
 INSERT INTO reservations (code, guest_id, room_id, created_by, check_in, check_out, adults, children, status, subtotal_amount, total_amount)
-VALUES ('T1U2V3W4', 1, 3, 3, CURDATE() + INTERVAL 10 DAY, CURDATE() + INTERVAL 12 DAY, 2, 0, 'cancelled', 130.00, 130.00);
+VALUES ('T1U2V3W4', 1, 3, 6, CURDATE() + INTERVAL 10 DAY, CURDATE() + INTERVAL 12 DAY, 2, 0, 'cancelled', 130.00, 130.00);
