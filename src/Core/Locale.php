@@ -264,6 +264,13 @@ final class Locale
             'Pagesa me kartë regjistrohet këtu vetëm pasi të jetë kryer në terminalin fizik. HotelHub nuk ruan të dhënat e kartës.' => 'Record a card payment here only after it has been processed on the physical terminal. HotelHub does not store card data.',
             'Invalid payment request token. Refresh the page.' => 'Invalid payment request token. Refresh the page.',
             'This payment form was already used. Refresh the page.' => 'This payment form was already used. Refresh the page.',
+            'Energjia dhe uji' => 'Energy and water',
+            'Matësi nuk pranon lexim manual.' => 'This meter does not accept manual readings.',
+            'Regjistro lexim' => 'Record reading', 'Llogarit konsumin' => 'Calculate consumption',
+            'Regjistro matës të ri' => 'Register a meter', 'Regjistro lexim nga CSV' => 'Import readings from CSV',
+            'Parapamja' => 'Preview', 'Konfirmo importin' => 'Confirm import', 'Matësit' => 'Meters',
+            'Raporti i periudhës' => 'Period report', 'Sinjalet operative' => 'Operational alerts',
+            'Tarifa dhe buxheti' => 'Tariffs and budget', 'Rregulla të sinjalizimeve' => 'Alert thresholds',
         ];
         return $dictionary[$text] ?? $text;
     }

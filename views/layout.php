@@ -27,6 +27,7 @@ $staffLinks = match ($currentUser['role'] ?? '') {
         ['/operations/facilities', 'Parking dhe transport', '▣'],
         ['/operations/appointments', 'Terminet', '◷'],
         ['/admin/events', 'Sallat dhe eventet', '◆'],
+        ['/utilities', 'Energjia dhe uji', '♨'],
         ['/map', 'Harta e hotelit', '⌖'],
         ['/admin/staff', 'Stafi', '♙'],
         ['/admin/reports', 'Raportet', '▥'],
@@ -44,15 +45,18 @@ $staffLinks = match ($currentUser['role'] ?? '') {
         ['/reservations', 'Rezervimet', '▤'],
         ['/rooms', 'Dhomat', '▱'],
         ['/operations', 'Pastrimi dhe mirëmbajtja', '⚒'],
+        ['/utilities', 'Energjia dhe uji', '♨'],
     ],
     'housekeeping', 'maintenance' => [
         ['/operations', 'Pastrimi dhe mirëmbajtja', '⚒'],
         ['/operations/inventory', 'Inventari dhe sendet', '▤'],
+        ['/utilities', 'Energjia dhe uji', '♨'],
     ],
     'finance' => [
         ['/reservations', 'Pagesat', '▤'],
         ['/admin/reports', 'Raportet financiare', '▥'],
         ['/admin/events', 'Raportet e eventeve', '◆'],
+        ['/utilities', 'Energjia dhe uji', '♨'],
     ],
     default => [],
 };

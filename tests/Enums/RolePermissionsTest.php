@@ -59,4 +59,16 @@ final class RolePermissionsTest extends TestCase
         self::assertFalse(RolePermissions::allows('maintenance', 'payments.record'));
         self::assertFalse(RolePermissions::allows('guest', 'payments.record'));
     }
+
+    public function testUtilityManagementIsLimitedToOperationalRoles(): void
+    {
+        self::assertTrue(RolePermissions::allows('admin', 'utilities.manage'));
+        self::assertTrue(RolePermissions::allows('maintenance', 'utilities.manage'));
+        self::assertTrue(RolePermissions::allows('housekeeping', 'utilities.manage'));
+        self::assertTrue(RolePermissions::allows('receptionist', 'utilities.view'));
+        self::assertTrue(RolePermissions::allows('finance', 'utilities.view'));
+        self::assertFalse(RolePermissions::allows('receptionist', 'utilities.manage'));
+        self::assertFalse(RolePermissions::allows('finance', 'utilities.manage'));
+        self::assertFalse(RolePermissions::allows('guest', 'utilities.view'));
+    }
 }

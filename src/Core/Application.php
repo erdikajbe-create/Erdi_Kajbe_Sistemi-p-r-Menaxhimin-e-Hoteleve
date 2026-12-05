@@ -37,6 +37,7 @@ use HotelHub\Controllers\HotelMapController;
 use HotelHub\Controllers\AppointmentController;
 use HotelHub\Controllers\GiftVoucherController;
 use HotelHub\Controllers\SurveyController;
+use HotelHub\Controllers\UtilityController;
 use HotelHub\Controllers\EventManagementController;
 use HotelHub\Repositories\DashboardRepository;
 use HotelHub\Repositories\AuditLogRepository;
@@ -69,6 +70,7 @@ use HotelHub\Repositories\EmailDeliveryRepository;
 use HotelHub\Repositories\SurveyRepository;
 use HotelHub\Repositories\EventManagementRepository;
 use HotelHub\Repositories\EventOfferRepository;
+use HotelHub\Repositories\UtilityRepository;
 use HotelHub\Services\AuthService;
 use HotelHub\Services\AvailabilityService;
 use HotelHub\Services\RoomManagementService;
@@ -90,6 +92,8 @@ use HotelHub\Services\EventManagementService;
 use HotelHub\Services\EventSpaceImageStorage;
 use HotelHub\Services\EventOfferService;
 use HotelHub\Services\PrivateEventDocumentStorage;
+use HotelHub\Services\UtilityConsumptionCalculator;
+use HotelHub\Services\UtilityManagementService;
 use PDO;
 
 /**
@@ -233,6 +237,15 @@ final class Application
         $this->routes($router, GuestIncidentController::class, [
             ['GET', '/incidents', 'index'], ['POST', '/incidents', 'store'],
             ['POST', '/incidents/{id}/comments', 'comment'], ['POST', '/incidents/{id}/update', 'update'],
+        ]);
+        $this->routes($router, UtilityController::class, [
+            ['GET', '/utilities', 'index'], ['GET', '/utilities/export.csv', 'exportCsv'],
+            ['POST', '/utilities/meters', 'saveMeter'], ['POST', '/utilities/readings', 'addReading'],
+            ['POST', '/utilities/readings/import/preview', 'previewCsv'], ['POST', '/utilities/readings/import/commit', 'commitCsv'],
+            ['POST', '/utilities/readings/{id}/correct', 'correctReading'], ['POST', '/utilities/meters/{id}/replace', 'replaceMeter'],
+            ['POST', '/utilities/calculate', 'calculate'], ['POST', '/utilities/tariffs', 'saveTariff'],
+            ['POST', '/utilities/budgets', 'saveBudget'], ['POST', '/utilities/alerts/{id}', 'updateAlert'],
+            ['POST', '/utilities/thresholds', 'saveThreshold'],
         ]);
         $this->routes($router, GuestHistoryController::class, [['GET', '/admin/guests/{id}', 'show']]);
         $this->routes($router, ReservationController::class, [
@@ -434,6 +447,11 @@ final class Application
                 new EventOfferService(new EventOfferRepository($this->pdo(), $this->get(AuditLogRepository::class)), new EventManagementRepository($this->pdo(), $this->get(AuditLogRepository::class)), new PrivateEventDocumentStorage(), new SmtpMailer($this->smtpConfig + ['host'=>'','port'=>0,'username'=>'','password'=>'','encryption'=>'tls','from'=>'','from_name'=>'HotelHub']), (string)($this->appConfig['url'] ?? ''), (string)($this->appConfig['hotel_name'] ?? 'Hotel Erdi'), (string)($this->appConfig['hotel']['address'] ?? 'Hotel Erdi')),
                 new EventOfferRepository($this->pdo(), $this->get(AuditLogRepository::class)),
             ),
+            UtilityController::class => new UtilityController(
+                $this->get(UtilityRepository::class),
+                new UtilityManagementService($this->get(UtilityRepository::class), new UtilityConsumptionCalculator(), new SmtpMailer($this->smtpConfig + ['host'=>'','port'=>0,'username'=>'','password'=>'','encryption'=>'tls','from'=>'','from_name'=>'HotelHub']), $this->get(StaffTaskRepository::class)),
+                $this->get(UserRepository::class),
+            ),
             DashboardController::class => new DashboardController($this->get(DashboardRepository::class)),
             AuthApiController::class => new AuthApiController($this->authService()),
             AssistantApiController::class => new AssistantApiController(new HotelAssistantService(
@@ -526,6 +544,9 @@ final class Application
                 $this->pdo(),
                 $this->get(AuditLogRepository::class),
             );
+        }
+        if ($repository === UtilityRepository::class) {
+            return $this->instances[$repository] ??= new UtilityRepository($this->pdo(), $this->get(AuditLogRepository::class));
         }
 
         return $this->instances[$repository] ??= new $repository($this->pdo());
