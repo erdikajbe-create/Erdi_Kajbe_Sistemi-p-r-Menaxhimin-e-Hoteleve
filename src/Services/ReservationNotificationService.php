@@ -38,7 +38,7 @@ final readonly class ReservationNotificationService implements RoomReadyNotifica
                 try {
                     $token = $this->surveys->issue((int) $reservation['id']);
                     if ($token !== null) {
-                        $body .= ($language === 'en' ? "\nRate your stay (link expires in 30 days): " : "\nVlerësoni qëndrimin (lidhja skadon pas 30 ditësh): ")
+                        $body .= ($language === 'en' ? "\nRate your stay (link expires in 30 days): " : "\nVlerÃ«soni qÃ«ndrimin (lidhja skadon pas 30 ditÃ«sh): ")
                             . rtrim($this->appUrl, '/') . '/survey/' . $token . "\n";
                     }
                 } catch (Throwable) {
@@ -78,11 +78,11 @@ final readonly class ReservationNotificationService implements RoomReadyNotifica
             $preference = $userId > 0 ? ($this->preferences?->find($userId) ?? []) : [];
             $language = ($preference['email_language'] ?? 'sq') === 'en' ? 'en' : 'sq';
             $recipient = is_string($reservation['guest_email'] ?? null) ? trim($reservation['guest_email']) : null;
-            $subject = $language === 'en' ? 'Your room is ready for check-in' : 'Dhoma juaj Ã«shtÃ« gati pÃ«r check-in';
+            $subject = $language === 'en' ? 'Your room is ready for check-in' : "Dhoma juaj \u{00EB}sht\u{00EB} gati p\u{00EB}r check-in";
             $name = trim((string) ($reservation['first_name'] ?? ''));
             $body = $language === 'en'
                 ? "Hello {$name},\n\nYour room is ready for check-in.\nBooking code: {$reservation['code']}\nRoom: {$reservation['room_number']}\n\nPlease contact reception if you need assistance.\n"
-                : "PÃ«rshÃ«ndetje {$name},\n\nDhoma juaj Ã«shtÃ« gati pÃ«r check-in.\nKodi i rezervimit: {$reservation['code']}\nDhoma: {$reservation['room_number']}\n\nPÃ«r ndihmÃ«, kontaktoni recepsionin.\n";
+                : "P\u{00EB}rsh\u{00EB}ndetje {$name},\n\nDhoma juaj \u{00EB}sht\u{00EB} gati p\u{00EB}r check-in.\nKodi i rezervimit: {$reservation['code']}\nDhoma: {$reservation['room_number']}\n\nP\u{00EB}r ndihm\u{00EB}, kontaktoni recepsionin.\n";
 
             if ($this->emailLogs !== null && $this->emailLogs->claim($reservationId, 'room_ready', $recipient, $language, true)) {
                 try {
@@ -114,7 +114,7 @@ final readonly class ReservationNotificationService implements RoomReadyNotifica
         $room = (string) $reservation['room_number'];
         $body = $language === 'en'
             ? "Hotel Erdi: your room is ready for check-in. Booking {$code}, room {$room}."
-            : "Hotel Erdi: dhoma juaj Ã«shtÃ« gati pÃ«r check-in. Rezervimi {$code}, dhoma {$room}.";
+            : "Hotel Erdi: dhoma juaj \u{00EB}sht\u{00EB} gati p\u{00EB}r check-in. Rezervimi {$code}, dhoma {$room}.";
         $key = hash('sha256', $reservation['id'] . ':' . $channel . ':room_ready');
         if (!$this->messageLogs->claimOnce((int) $reservation['id'], $channel, 'room_ready', $key)) return;
         try {
@@ -135,19 +135,19 @@ final readonly class ReservationNotificationService implements RoomReadyNotifica
             $lines = [
                 "Hello {$firstName},", '', $status . '.',
                 'Booking code: ' . $reservation['code'],
-                'Room: ' . $reservation['room_number'] . ($roomType !== '' ? ' · ' . $roomType : ''),
+                'Room: ' . $reservation['room_number'] . ($roomType !== '' ? ' Â· ' . $roomType : ''),
                 'Arrival: ' . $reservation['check_in'], 'Departure: ' . $reservation['check_out'],
                 'Room total: ' . $reservation['total_amount'] . ' EUR', '',
                 'For assistance, contact Hotel Erdi reception.',
             ];
         } else {
             $lines = [
-                "Përshëndetje {$firstName},", '', $status . '.',
+                "PÃ«rshÃ«ndetje {$firstName},", '', $status . '.',
                 'Kodi i rezervimit: ' . $reservation['code'],
-                'Dhoma: ' . $reservation['room_number'] . ($roomType !== '' ? ' · ' . $roomType : ''),
-                'Mbërritja: ' . $reservation['check_in'], 'Largimi: ' . $reservation['check_out'],
-                'Totali i dhomës: ' . $reservation['total_amount'] . ' EUR', '',
-                'Për ndihmë kontaktoni recepsionin e Hotel Erdi.',
+                'Dhoma: ' . $reservation['room_number'] . ($roomType !== '' ? ' Â· ' . $roomType : ''),
+                'MbÃ«rritja: ' . $reservation['check_in'], 'Largimi: ' . $reservation['check_out'],
+                'Totali i dhomÃ«s: ' . $reservation['total_amount'] . ' EUR', '',
+                'PÃ«r ndihmÃ« kontaktoni recepsionin e Hotel Erdi.',
             ];
         }
         return implode("\n", $lines) . "\n";
@@ -157,14 +157,14 @@ final readonly class ReservationNotificationService implements RoomReadyNotifica
     private function copy(string $event, string $language): array
     {
         $messages = [
-            'requested' => ['Kërkesa juaj për qëndrim u regjistrua', 'Në pritje të konfirmimit', 'Your booking request was received', 'Pending confirmation'],
+            'requested' => ['KÃ«rkesa juaj pÃ«r qÃ«ndrim u regjistrua', 'NÃ« pritje tÃ« konfirmimit', 'Your booking request was received', 'Pending confirmation'],
             'confirmed' => ['Rezervimi juaj u konfirmua', 'Rezervimi u konfirmua', 'Your reservation is confirmed', 'Your reservation has been confirmed'],
             'cancelled' => ['Rezervimi juaj u anulua', 'Rezervimi u anulua', 'Your reservation was cancelled', 'Your reservation has been cancelled'],
             'paid' => ['Pagesa juaj u pranua', 'Pagesa u regjistrua', 'Your payment was received', 'Payment recorded'],
-            'no_show' => ['Përditësim i rezervimit tuaj', 'Statusi i rezervimit u përditësua', 'Reservation update', 'Reservation status updated'],
-            'checked_out' => ['Qëndrimi përfundoi', 'Qëndrimi juaj përfundoi', 'Your stay is complete', 'Your stay has ended'],
+            'no_show' => ['PÃ«rditÃ«sim i rezervimit tuaj', 'Statusi i rezervimit u pÃ«rditÃ«sua', 'Reservation update', 'Reservation status updated'],
+            'checked_out' => ['QÃ«ndrimi pÃ«rfundoi', 'QÃ«ndrimi juaj pÃ«rfundoi', 'Your stay is complete', 'Your stay has ended'],
         ];
-        $entry = $messages[$event] ?? ['Përditësim i rezervimit tuaj', 'Rezervimi u përditësua', 'Reservation update', 'Your reservation was updated'];
+        $entry = $messages[$event] ?? ['PÃ«rditÃ«sim i rezervimit tuaj', 'Rezervimi u pÃ«rditÃ«sua', 'Reservation update', 'Your reservation was updated'];
         return $language === 'en' ? [$entry[2], $entry[3]] : [$entry[0], $entry[1]];
     }
 
@@ -181,7 +181,7 @@ final readonly class ReservationNotificationService implements RoomReadyNotifica
         $phone = preg_replace('/[\s().-]+/', '', (string) ($reservation['guest_phone'] ?? '')) ?? '';
         if ($phone !== '' && $phone[0] !== '+') $phone = '+' . $phone;
         if ($phone === '') return;
-        $message = sprintf('Hotel Erdi: %s. Rezervimi %s, %s–%s.', $status, $reservation['code'], $reservation['check_in'], $reservation['check_out']);
+        $message = sprintf('Hotel Erdi: %s. Rezervimi %s, %sâ€“%s.', $status, $reservation['code'], $reservation['check_in'], $reservation['check_out']);
         $result = $this->messaging->send($channel, $phone, $message);
         $this->messageLogs->record((int) $reservation['id'], $channel, $event, $result['ok'] ? 'sent' : 'failed', $result['id'] ?? null, $result['ok'] ? null : 'Message provider delivery failed.');
     }

@@ -37,6 +37,9 @@ INSERT INTO rooms (room_type_id, number, floor, status) VALUES
 (3,'306',3,'available'),(3,'307',3,'available'),(3,'308',3,'available'),
 (4,'403',4,'available'),(4,'404',4,'available'),(4,'405',4,'available'),(4,'406',4,'available');
 
+INSERT IGNORE INTO room_housekeeping (room_id, status)
+SELECT id, IF(status = 'cleaning', 'needs_cleaning', 'ready') FROM rooms;
+
 INSERT INTO guests (user_id, first_name, last_name, email, phone, document_number) VALUES
 (6,    'Besa',  'Mysafire', 'besa@example.test',  '+38344000003', 'ID1234567'),
 (NULL, 'Arben', 'Krasniqi', 'arben@example.test', '+38344111222', 'ID7654321');

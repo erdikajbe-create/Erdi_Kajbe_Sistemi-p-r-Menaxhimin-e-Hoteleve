@@ -21,6 +21,8 @@ final class RoomReadinessNotificationTest extends DatabaseTestCase
     public function testReadyArrivalUsesPreferredLanguageConsentAndDedupe(): void
     {
         $reservationId=$this->arrival(1,true,'sms','en');
+        self::$pdo->prepare("UPDATE rooms SET status='available' WHERE id=1")->execute();
+        self::$pdo->prepare("UPDATE room_housekeeping SET status='ready' WHERE room_id=1")->execute();
         $email=new class implements EmailSender { public array $sent=[]; public function send(string $to,string $subject,string $body):void{$this->sent[]=compact('to','subject','body');} };
         $messenger=new class implements GuestMessageSender { public array $sent=[]; public function isConfigured(string $channel):bool{return true;} public function send(string $channel,string $to,string $body):array{$this->sent[]=compact('channel','to','body');return ['ok'=>true,'id'=>'fake-message-1'];} };
         $notifications=$this->notifications($email,$messenger);
@@ -42,6 +44,8 @@ final class RoomReadinessNotificationTest extends DatabaseTestCase
     public function testNoMessageWithoutConsentAndNoNotificationForNonArrival(): void
     {
         $reservationId=$this->arrival(10,false,'whatsapp','sq');
+        self::$pdo->prepare("UPDATE rooms SET status='available' WHERE id=10")->execute();
+        self::$pdo->prepare("UPDATE room_housekeeping SET status='ready' WHERE room_id=10")->execute();
         $email=new class implements EmailSender { public array $sent=[]; public function send(string $to,string $subject,string $body):void{$this->sent[]=compact('to','subject','body');} };
         $messenger=new class implements GuestMessageSender { public array $sent=[]; public function isConfigured(string $channel):bool{return true;} public function send(string $channel,string $to,string $body):array{$this->sent[]=compact('channel','to','body');return ['ok'=>true];} };
         $notifications=$this->notifications($email,$messenger);
@@ -92,8 +96,9 @@ final class RoomReadinessNotificationTest extends DatabaseTestCase
         if (!in_array($status,['confirmed','pending','cancelled','checked_out'],true)) throw new \InvalidArgumentException('Invalid test status.');
         $q=self::$pdo->prepare('INSERT INTO reservations(code,guest_id,room_id,created_by,check_in,check_out,adults,children,status,total_amount) VALUES(?,?,?,2,CURDATE(),DATE_ADD(CURDATE(),INTERVAL 1 DAY),1,0,?,40)');
         $q->execute([$code,1,$roomId,$status]);$id=(int)self::$pdo->lastInsertId();
-        $pref=self::$pdo->prepare('INSERT INTO guest_preferences(user_id,messaging_consent,messaging_channel,email_language) VALUES(3,?,?,?) ON DUPLICATE KEY UPDATE messaging_consent=VALUES(messaging_consent),messaging_channel=VALUES(messaging_channel),email_language=VALUES(email_language)');
-        $pref->execute([$consent?1:0,$channel,$language]);
+        $guestUserId=(int)self::value('SELECT user_id FROM guests WHERE id=1');
+        $pref=self::$pdo->prepare('INSERT INTO guest_preferences(user_id,messaging_consent,messaging_channel,email_language) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE messaging_consent=VALUES(messaging_consent),messaging_channel=VALUES(messaging_channel),email_language=VALUES(email_language)');
+        $pref->execute([$guestUserId,$consent?1:0,$channel,$language]);
         // Seed guest one is linked to the demo guest account and has a verified-format phone/email.
         return $id;
     }

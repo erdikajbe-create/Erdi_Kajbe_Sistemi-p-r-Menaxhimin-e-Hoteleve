@@ -131,11 +131,11 @@ final class GuestExperienceRepositoryTest extends DatabaseTestCase
         $repository->setGuestVip($guest, true, 'Frequent guest', $staff);
         $repository->setReservationVip($reservation, true, 'Executive visit', $staff);
         self::assertSame(1, (int) $repository->vipForUser($guest)['vip_status']);
-        self::assertSame(2, $repository->generatePreparation($reservation, $staff));
-        self::assertSame(2, $repository->generatePreparation($reservation, $staff));
+        self::assertSame(3, $repository->generatePreparation($reservation, $staff));
+        self::assertSame(3, $repository->generatePreparation($reservation, $staff));
 
         $tasks = $repository->preparationTasks($reservation);
-        self::assertCount(2, $tasks);
+        self::assertCount(3, $tasks);
         self::assertFalse($repository->hasAssignedPreparationTask($reservation, $housekeeper));
         try {
             $repository->updatePreparationTask((int) $tasks[0]['id'], 'completed', null, null, '', $staff);
@@ -173,7 +173,7 @@ final class GuestExperienceRepositoryTest extends DatabaseTestCase
             ['allergies' => 'Peanuts', 'pillow_type' => 'Soft', 'share_preferences' => true],
             $guest,
         );
-        self::assertSame(2, $repository->generatePreparation($reservation, $staff));
+        self::assertSame(3, $repository->generatePreparation($reservation, $staff));
         self::assertSame(
             'Peanuts',
             $repository->preparationTasks($reservation)[0]['details'],

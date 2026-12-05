@@ -1,4 +1,4 @@
--- HotelHub: databaza e plote (skema + migrimet 001-046 + te dhena demo).
+-- HotelHub: databaza e plote (skema + migrimet 001-047 + te dhena demo).
 -- Importoje vetem ne databaze te RE ose BOSH. Ky skedar nuk fshin databaze ekzistuese.
 CREATE DATABASE IF NOT EXISTS hotelhub CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE hotelhub;
@@ -2355,6 +2355,11 @@ BEGIN
 END$$
 DELIMITER ;
 
+-- ===== 047_seed_housekeeping_state_for_rooms.sql =====
+INSERT IGNORE INTO room_housekeeping (room_id, status)
+SELECT id, IF(status = 'cleaning', 'needs_cleaning', 'ready')
+FROM rooms;
+
 -- ===== seed.sql =====
 -- Kredencialet lokale: stafi përdor HotelHub2026; mysafiri demo përdor password.
 -- Nëse nuk ke zgjedhur databazën: USE hotelhub;
@@ -2394,6 +2399,9 @@ INSERT INTO rooms (room_type_id, number, floor, status) VALUES
 (3,'303',3,'available'),(3,'304',3,'available'),(3,'305',3,'available'),
 (3,'306',3,'available'),(3,'307',3,'available'),(3,'308',3,'available'),
 (4,'403',4,'available'),(4,'404',4,'available'),(4,'405',4,'available'),(4,'406',4,'available');
+
+INSERT IGNORE INTO room_housekeeping (room_id, status)
+SELECT id, IF(status = 'cleaning', 'needs_cleaning', 'ready') FROM rooms;
 
 INSERT INTO guests (user_id, first_name, last_name, email, phone, document_number) VALUES
 (6,    'Besa',  'Mysafire', 'besa@example.test',  '+38344000003', 'ID1234567'),
@@ -2451,4 +2459,4 @@ CREATE TABLE hotelhub_schema_migrations (
 INSERT INTO hotelhub_schema_migrations (version) VALUES
     (1),(2),(3),(4),(5),(6),(7),(8),(9),(10),(11),(12),(13),(14),(15),
     (16),(17),(18),(19),(20),(21),(22),(23),(24),(25),(26),(27),(28),(29),(30),
-    (31),(32),(33),(34),(35),(36),(37),(38),(39),(40),(41),(42),(43),(44),(45),(46);
+    (31),(32),(33),(34),(35),(36),(37),(38),(39),(40),(41),(42),(43),(44),(45),(46),(47);

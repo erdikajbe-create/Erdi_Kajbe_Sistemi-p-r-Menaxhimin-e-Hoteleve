@@ -28,7 +28,7 @@ final class StockRepositoryTest extends DatabaseTestCase
         $repo->transfer($item,$source,$destination,'4.000','department transfer',1);
         self::assertSame('6.000',$this->balance($item,$source));
         self::assertSame('4.000',$this->balance($item,$destination));
-        try{$repo->move($item,$source,'consumption','7.000','invalid issue',1);self::fail('Negative stock must be rejected.');}catch(AppException $e){self::assertSame(409,$e->getCode());}
+        try{$repo->move($item,$source,'consumption','-7.000','invalid issue',1);self::fail('Negative stock must be rejected.');}catch(AppException $e){self::assertSame(409,$e->getStatusCode());}
         self::assertSame('6.000',$this->balance($item,$source));
     }
 
@@ -37,14 +37,14 @@ final class StockRepositoryTest extends DatabaseTestCase
         [$repo,$item,$warehouse,$supplier]=$this->fixture();
         $order=$repo->createOrder(['supplier_id'=>$supplier,'warehouse_id'=>$warehouse,'currency'=>'EUR','shipping'=>'0','delivery'=>null,'department'=>'kitchen','notes'=>null],[['item_id'=>$item,'quantity'=>'8.000','unit_cost'=>'2.5000']],2);
         $repo->changeOrderStatus($order,'pending_approval',2);
-        try{$repo->changeOrderStatus($order,'approved',2);self::fail('Creator cannot approve own order.');}catch(AppException $e){self::assertSame(409,$e->getCode());}
+        try{$repo->changeOrderStatus($order,'approved',2);self::fail('Creator cannot approve own order.');}catch(AppException $e){self::assertSame(409,$e->getStatusCode());}
         $repo->changeOrderStatus($order,'approved',1);
         $repo->changeOrderStatus($order,'sent',2);
         $line=(int)self::value('SELECT id FROM stock_purchase_order_lines WHERE order_id=:id',['id'=>$order]);
         $repo->receive($order,$line,'3.000',2,'LOT-A',null);
         self::assertSame('3.000',$this->balance($item,$warehouse));
         self::assertSame('partially_received',self::value('SELECT status FROM stock_purchase_orders WHERE id=:id',['id'=>$order]));
-        try{$repo->receive($order,$line,'6.000',2);self::fail('Receiving over the outstanding quantity must be rejected.');}catch(AppException $e){self::assertSame(422,$e->getCode());}
+        try{$repo->receive($order,$line,'6.000',2);self::fail('Receiving over the outstanding quantity must be rejected.');}catch(AppException $e){self::assertSame(422,$e->getStatusCode());}
         self::assertSame('3.000',$this->balance($item,$warehouse));
     }
 

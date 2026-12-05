@@ -62,6 +62,7 @@ final class EventOfferRepositoryTest extends DatabaseTestCase
         $mailer=new RecordingOfferMailer();$service=new EventOfferService($repo,$events,new PrivateEventDocumentStorage(),$mailer,'https://hotel.example');
         $service->send($offer,$actor);
         self::assertSame('sent',self::value('SELECT status FROM event_offers WHERE id=:id',['id'=>$offer]));
+        self::assertStringContainsString('300.00 EUR',$mailer->body);
         self::assertStringContainsString('https://hotel.example/events/offers/'.$offer,$mailer->body);
         try {$service->viewForUser($offer,['id'=>$actor,'name'=>'Staff','role'=>'guest','email'=>'intruder@example.test']);self::fail('A different account must not view the offer.');}
         catch(AppException $e){self::assertSame(403,$e->getStatusCode());}

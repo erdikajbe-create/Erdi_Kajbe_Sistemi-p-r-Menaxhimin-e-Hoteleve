@@ -34,11 +34,11 @@ final class ReservationServiceTest extends DatabaseTestCase
     public function testGuestReservationIsPendingAndAlwaysForTheGuestHimself(): void
     {
         $id = $this->reservations()->create([
-            'room_id' => '3', 'guest_id' => '2', 'check_in' => self::day(110), 'check_out' => self::day(112), 'adults' => '2',
+            'room_type_id' => '2', 'guest_id' => '2', 'check_in' => self::day(110), 'check_out' => self::day(112), 'adults' => '2',
         ], self::GUEST);
 
         self::assertSame('pending', self::value('SELECT status FROM reservations WHERE id = ?', [$id]));
-        self::assertSame(3, (int) self::value(
+        self::assertSame(6, (int) self::value(
             'SELECT g.user_id FROM reservations r JOIN guests g ON g.id = r.guest_id WHERE r.id = ?',
             [$id],
         ), 'guest_id nga klienti injorohet');
@@ -96,7 +96,7 @@ final class ReservationServiceTest extends DatabaseTestCase
     public function testGuestCanCancelOnlyUntil24HoursBeforeArrival(): void
     {
         $arrival = self::day(140);
-        $id = $this->reservations()->create(['room_id' => '4', 'check_in' => $arrival, 'check_out' => self::day(141), 'adults' => '1'], self::GUEST);
+        $id = $this->reservations()->create(['room_type_id' => '2', 'check_in' => $arrival, 'check_out' => self::day(141), 'adults' => '1'], self::GUEST);
 
         try {
             $this->reservations($arrival . ' 09:00')->cancel($id, self::GUEST);
@@ -184,7 +184,7 @@ final class ReservationServiceTest extends DatabaseTestCase
 
     public function testGuestCannotPerformStaffActions(): void
     {
-        $id = $this->reservations()->create(['room_id' => '4', 'check_in' => self::day(170), 'check_out' => self::day(171), 'adults' => '1'], self::GUEST);
+        $id = $this->reservations()->create(['room_type_id' => '2', 'check_in' => self::day(170), 'check_out' => self::day(171), 'adults' => '1'], self::GUEST);
 
         foreach (['confirm', 'checkIn', 'checkOut'] as $method) {
             try {
@@ -223,7 +223,7 @@ final class ReservationServiceTest extends DatabaseTestCase
     public function testGuestCannotRecordReceptionPayment(): void
     {
         $reservationId = $this->reservations()->create([
-            'room_id' => '2', 'guest_id' => '2', 'check_in' => self::day(195), 'check_out' => self::day(196), 'adults' => '1',
+            'room_type_id' => '1', 'guest_id' => '2', 'check_in' => self::day(195), 'check_out' => self::day(196), 'adults' => '1',
         ], self::GUEST);
         $this->expectException(AppException::class);
         $this->reservations()->addPayment($reservationId, ['amount' => '65', 'method' => 'cash'], self::GUEST);

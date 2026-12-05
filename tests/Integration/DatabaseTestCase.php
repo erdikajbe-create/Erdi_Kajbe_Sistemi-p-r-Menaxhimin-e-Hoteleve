@@ -29,7 +29,7 @@ abstract class DatabaseTestCase extends TestCase
     protected static ?PDO $pdo = null;
 
     public const STAFF = ['id' => 2, 'name' => 'HotelHub Reception', 'email' => 'recepsion.123@hotelhub.test', 'role' => 'receptionist'];
-    public const GUEST = ['id' => 3, 'name' => 'Besa Mysafire', 'email' => 'besa@example.test', 'role' => 'guest'];
+    public const GUEST = ['id' => 6, 'name' => 'Besa Mysafire', 'email' => 'besa@example.test', 'role' => 'guest'];
 
     public static function setUpBeforeClass(): void
     {

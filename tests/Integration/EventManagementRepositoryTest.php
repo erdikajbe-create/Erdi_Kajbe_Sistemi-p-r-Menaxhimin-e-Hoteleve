@@ -26,7 +26,7 @@ final class EventManagementRepositoryTest extends DatabaseTestCase
         self::assertSame('paid',self::value('SELECT status FROM event_payment_installments WHERE id=:id',['id'=>$first]));
         self::assertSame('due',self::value('SELECT status FROM event_payment_installments WHERE id=:id',['id'=>$second]));
         self::assertSame('40.00', self::value('SELECT amount FROM event_booking_payments WHERE booking_id=:id', ['id' => $booking]));
-        self::assertSame('payment_recorded', self::value('SELECT action FROM event_booking_history WHERE booking_id=:id ORDER BY id DESC LIMIT 1', ['id' => $booking]));
+        self::assertSame(1, (int) self::value("SELECT COUNT(*) FROM event_booking_history WHERE booking_id=:id AND action='payment_recorded'", ['id' => $booking]));
         try {
             $repository->payment($booking, '60.01', 'card', null, $user);
             self::fail('Overpayment should be rejected.');
