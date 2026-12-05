@@ -14,7 +14,7 @@ $isStaffApp = $currentUser !== null
 $staffLinks = match ($currentUser['role'] ?? '') {
     'admin' => [
         ['/dashboard', 'Dashboard', '▦'],
-        ['/reservations', 'Rezervimet', '▤'],
+        ['/reservations', 'Rezervimet e dhomave', '▤'],
         ['/rooms', 'Dhomat', '▱'],
         ['/operations', 'Pastrimi dhe mirëmbajtja', '⚒'],
         ['/admin/room-types', 'Llojet e dhomave', '◇'],
@@ -28,7 +28,7 @@ $staffLinks = match ($currentUser['role'] ?? '') {
         ['/operations/inventory', 'Inventari dhe sendet', '▤'],
         ['/operations/facilities', 'Parking dhe transport', '▣'],
         ['/operations/appointments', 'Terminet', '◷'],
-        ['/admin/events', 'Sallat dhe eventet', '◆'],
+        ['/admin/events#bookings', 'Rezervimet e sallave', '◆'],
         ['/utilities', 'Energjia dhe uji', '♨'],
         ['/stock', 'Furnizimet dhe stoku', '▤'],
         ['/map', 'Harta e hotelit', '⌖'],
@@ -46,8 +46,8 @@ $staffLinks = match ($currentUser['role'] ?? '') {
         ['/operations/inventory', 'Inventari dhe sendet', '▤'],
         ['/operations/facilities', 'Parking dhe transport', '▣'],
         ['/operations/appointments', 'Terminet', '◷'],
-        ['/admin/events', 'Sallat dhe eventet', '◆'],
-        ['/reservations', 'Rezervimet', '▤'],
+        ['/admin/events#bookings', 'Rezervimet e sallave', '◆'],
+        ['/reservations', 'Rezervimet e dhomave', '▤'],
         ['/rooms', 'Dhomat', '▱'],
         ['/operations', 'Pastrimi dhe mirëmbajtja', '⚒'],
         ['/utilities', 'Energjia dhe uji', '♨'],
@@ -79,7 +79,10 @@ $staffLinks = match ($currentUser['role'] ?? '') {
     ],
     default => [],
 };
-$isNavActive = static fn (string $href): bool => $currentPath === $href || ($href !== '/' && str_starts_with($currentPath, $href . '/'));
+$isNavActive = static function (string $href) use ($currentPath): bool {
+    $path = parse_url($href, PHP_URL_PATH) ?: '/';
+    return $currentPath === $path || ($path !== '/' && str_starts_with($currentPath, $path . '/'));
+};
 ?>
 <!doctype html>
 <html lang="<?= e(\HotelHub\Core\Locale::current()) ?>">
@@ -135,7 +138,7 @@ $isNavActive = static fn (string $href): bool => $currentPath === $href || ($hre
                 <a href="/account"><?= e(tr('Llogaria ime')) ?></a><a href="/incidents"><?= e(tr('Ankesat e mia')) ?></a><span class="nav-user"><?= e($currentUser['name']) ?></span><form method="post" action="/logout" class="inline-form"><?= csrf_field() ?><button class="link-button" type="submit"><?= e(tr('Dil')) ?></button></form>
             <?php endif; ?>
             <a class="button button--outline" href="/login" aria-label="Hyr dhe zgjidh rolin e llogarisë"><?= e(tr('Hyr')) ?></a>
-            <?php if ($currentUser === null): ?><a class="button button--outline" href="/availability"><?= e(tr('Rezervo tani')) ?> <span aria-hidden="true">→</span></a><?php endif; ?>
+            <?php if ($currentUser === null): ?><a class="button button--outline" href="/book"><?= e(tr('Rezervo tani')) ?> <span aria-hidden="true">→</span></a><?php endif; ?>
             <form method="post" action="/language" class="locale-switcher"><?= csrf_field() ?><input type="hidden" name="return_to" value="<?= e($_SERVER['REQUEST_URI'] ?? '/') ?>"><label class="sr-only" for="public-locale">Language</label><select id="public-locale" name="locale" aria-label="Language" onchange="this.form.submit()"><option value="sq" <?= \HotelHub\Core\Locale::current() === 'sq' ? 'selected' : '' ?>>SQ</option><option value="en" <?= \HotelHub\Core\Locale::current() === 'en' ? 'selected' : '' ?>>EN</option></select></form>
         </nav>
     </header>

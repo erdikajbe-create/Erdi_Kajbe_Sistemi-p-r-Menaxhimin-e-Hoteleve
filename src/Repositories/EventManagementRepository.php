@@ -54,7 +54,7 @@ final readonly class EventManagementRepository
     public function createVendor(array $data,int $actor): int
     {$q=$this->pdo->prepare('INSERT INTO event_vendors(name,contact_name,email,phone,service_type,payment_terms,lead_days,notes) VALUES(:name,:contact,:email,:phone,:type,:terms,:lead,:notes)');$q->execute($data);$id=(int)$this->pdo->lastInsertId();$this->audit->record($actor,'event.vendor_created','event_vendor',$id,null,['name'=>$data['name']]);return $id;}
 
-    public function createBooking(array $data,array $resourceQty,?array $catering,?array $extra,int $actorId): int
+    public function createBooking(array $data,array $resourceQty,?array $catering,?array $extra,?int $actorId): int
     {
         $this->pdo->beginTransaction();try{
             $spaceQ=$this->pdo->prepare('SELECT * FROM event_spaces WHERE id=:id FOR UPDATE');$spaceQ->execute(['id'=>$data['space_id']]);$space=$spaceQ->fetch();if(!$space||$space['status']!=='active')throw new AppException('Salla nuk është aktive.',409);
@@ -126,6 +126,6 @@ final readonly class EventManagementRepository
     public function report(string $from,string $to): array
     {$q=$this->pdo->prepare("SELECT s.name space_name,COUNT(b.id) event_count,SUM(TIMESTAMPDIFF(MINUTE,b.starts_at,b.ends_at))/60 used_hours,SUM(b.total_amount) booked_revenue,SUM((SELECT COALESCE(SUM(p.amount),0) FROM event_booking_payments p WHERE p.booking_id=b.id)) paid_revenue FROM event_spaces s LEFT JOIN event_bookings b ON b.space_id=s.id AND b.starts_at>=:from AND b.starts_at<:to AND b.status NOT IN ('cancelled','inquiry') GROUP BY s.id ORDER BY s.name");$q->execute(['from'=>$from.' 00:00:00','to'=>(new \DateTimeImmutable($to))->modify('+1 day')->format('Y-m-d 00:00:00')]);$spaces=$q->fetchAll();$q=$this->pdo->prepare('SELECT COALESCE(SUM(amount),0) cost_total FROM event_costs ec JOIN event_bookings b ON b.id=ec.booking_id WHERE b.starts_at>=:from AND b.starts_at<:to');$q->execute(['from'=>$from.' 00:00:00','to'=>(new \DateTimeImmutable($to))->modify('+1 day')->format('Y-m-d 00:00:00')]);return ['spaces'=>$spaces,'cost_total'=>(string)$q->fetchColumn()];}
 
-    private function history(int $id,int $actor,string $action,?array $before,?array $after): void
+    private function history(int $id,?int $actor,string $action,?array $before,?array $after): void
     {$q=$this->pdo->prepare('INSERT INTO event_booking_history(booking_id,actor_id,action,before_data,after_data) VALUES(:id,:actor,:action,:before,:after)');$q->execute(['id'=>$id,'actor'=>$actor,'action'=>$action,'before'=>$before===null?null:json_encode($before,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),'after'=>$after===null?null:json_encode($after,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)]);}
 }

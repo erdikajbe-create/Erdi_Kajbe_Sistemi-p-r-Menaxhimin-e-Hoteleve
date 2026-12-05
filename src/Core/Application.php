@@ -12,6 +12,7 @@ use HotelHub\Controllers\Api\ReservationApiController;
 use HotelHub\Controllers\Api\RoomApiController;
 use HotelHub\Controllers\AuthController;
 use HotelHub\Controllers\AvailabilityController;
+use HotelHub\Controllers\BookingController;
 use HotelHub\Controllers\DashboardController;
 use HotelHub\Controllers\RoomController;
 use HotelHub\Controllers\RoomOperationsController;
@@ -237,6 +238,11 @@ final class Application
             ['POST', '/admin/events/offer-templates', 'saveOfferTemplate'], ['POST', '/admin/events/offer-templates/{id}', 'updateOfferTemplate'],
             ['GET', '/events/offers/{id}', 'viewOffer'], ['POST', '/events/offers/{id}/respond', 'respondToOffer'], ['GET', '/events/offers/{id}/pdf', 'offerPdf'],
         ]);
+        $this->routes($router, BookingController::class, [
+            ['GET', '/book', 'options'],
+            ['GET', '/events/request', 'eventRequest'],
+            ['POST', '/events/request', 'submitEventRequest'],
+        ]);
         $this->routes($router, AvailabilityController::class, [
             ['GET', '/availability', 'index'],
         ]);
@@ -437,6 +443,10 @@ final class Application
             RoomTypeController::class => new RoomTypeController($this->roomManagementService(), $this->get(RoomTypeRepository::class), new RoomImageStorage()),
             PublicRoomTypeController::class => new PublicRoomTypeController($this->get(RoomTypeRepository::class)),
             AvailabilityController::class => new AvailabilityController($this->availabilityService(), $this->get(RoomTypeRepository::class)),
+            BookingController::class => new BookingController(
+                new EventManagementService(new EventManagementRepository($this->pdo(), $this->get(AuditLogRepository::class)), new EventSpaceImageStorage(), (string)($this->appConfig['timezone'] ?? 'Europe/Belgrade')),
+                new EventManagementRepository($this->pdo(), $this->get(AuditLogRepository::class)),
+            ),
             WaitlistController::class => new WaitlistController(
                 new WaitlistService($this->get(WaitlistRepository::class), $this->get(RoomTypeRepository::class)),
                 $this->get(RoomTypeRepository::class), $this->get(AvailabilityRepository::class),
