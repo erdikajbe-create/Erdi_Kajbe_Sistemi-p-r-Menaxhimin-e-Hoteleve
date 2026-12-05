@@ -14,6 +14,7 @@ return [
         'debug' => filter_var($_ENV['APP_DEBUG'] ?? false, FILTER_VALIDATE_BOOL),
         'url' => $_ENV['APP_URL'] ?? 'http://localhost',
         'timezone' => $_ENV['APP_TIMEZONE'] ?? 'Europe/Belgrade',
+        'hotel_name' => $_ENV['HOTEL_NAME'] ?? 'Hotel Erdi',
     ],
     'database' => [
         'host' => $_ENV['DB_HOST'] ?? '127.0.0.1',

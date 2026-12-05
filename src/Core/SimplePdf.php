@@ -9,6 +9,17 @@ final class SimplePdf
     /** @param list<string> $lines */
     public static function download(string $filename, array $lines): never
     {
+        $pdf = self::generate($lines);
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: attachment; filename="' . preg_replace('/[^a-zA-Z0-9_.-]/', '-', $filename) . '"');
+        header('Content-Length: ' . strlen($pdf));
+        echo $pdf;
+        exit;
+    }
+
+    /** @param list<string> $lines */
+    public static function generate(array $lines): string
+    {
         $content = "BT\n/F1 18 Tf\n50 790 Td\n(" . self::escape(array_shift($lines) ?? 'Hotel Erdi') . ") Tj\n/F1 10 Tf\n";
         foreach (array_slice($lines, 0, 32) as $line) {
             $content .= "0 -21 Td\n(" . self::escape($line) . ") Tj\n";
@@ -33,11 +44,7 @@ final class SimplePdf
             $pdf .= sprintf("%010d 00000 n \n", $offset);
         }
         $pdf .= "trailer\n<< /Size " . (count($objects) + 1) . " /Root 1 0 R >>\nstartxref\n" . $xref . "\n%%EOF";
-        header('Content-Type: application/pdf');
-        header('Content-Disposition: attachment; filename="' . preg_replace('/[^a-zA-Z0-9_.-]/', '-', $filename) . '"');
-        header('Content-Length: ' . strlen($pdf));
-        echo $pdf;
-        exit;
+        return $pdf;
     }
 
     private static function escape(string $text): string

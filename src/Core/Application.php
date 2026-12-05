@@ -68,6 +68,7 @@ use HotelHub\Repositories\MessageDeliveryRepository;
 use HotelHub\Repositories\EmailDeliveryRepository;
 use HotelHub\Repositories\SurveyRepository;
 use HotelHub\Repositories\EventManagementRepository;
+use HotelHub\Repositories\EventOfferRepository;
 use HotelHub\Services\AuthService;
 use HotelHub\Services\AvailabilityService;
 use HotelHub\Services\RoomManagementService;
@@ -87,6 +88,8 @@ use HotelHub\Services\PricingService;
 use HotelHub\Services\RoomImageStorage;
 use HotelHub\Services\EventManagementService;
 use HotelHub\Services\EventSpaceImageStorage;
+use HotelHub\Services\EventOfferService;
+use HotelHub\Services\PrivateEventDocumentStorage;
 use PDO;
 
 /**
@@ -201,7 +204,7 @@ final class Application
             ['POST', '/reservations/{id}/appointments', 'book'],
         ]);
         $this->routes($router, EventManagementController::class, [
-            ['GET', '/admin/events', 'index'], ['GET', '/admin/events.csv', 'exportCsv'], ['GET', '/admin/events/{id}/print', 'printable'],
+            ['GET', '/admin/events', 'index'], ['GET', '/admin/events.csv', 'exportCsv'], ['GET', '/admin/events/{id}/print', 'printable'], ['GET', '/admin/events/{id}/confirmation.pdf', 'confirmationPdf'],
             ['POST', '/admin/events/spaces', 'createSpace'], ['POST', '/admin/events/spaces/{id}', 'updateSpace'],
             ['POST', '/admin/events/resources', 'createResource'], ['POST', '/admin/events/catering', 'createPackage'], ['POST', '/admin/events/vendors', 'createVendor'],
             ['POST', '/admin/events/bookings', 'createBooking'], ['POST', '/admin/events/bookings/{id}/status', 'updateStatus'],
@@ -210,6 +213,12 @@ final class Application
             ['POST', '/admin/events/bookings/{id}/orders', 'vendorOrder'], ['POST', '/admin/events/orders/{id}/status', 'orderStatus'],
             ['POST', '/admin/events/bookings/{id}/costs', 'cost'], ['POST', '/admin/events/bookings/{id}/post-event', 'postEvent'],
             ['POST', '/admin/events/blocks', 'blockSpace'],
+            ['POST', '/admin/events/bookings/{id}/offers', 'createOffer'], ['POST', '/admin/events/offers/{id}/send', 'sendOffer'],
+            ['POST', '/admin/events/offers/{id}/contracts', 'createContract'], ['POST', '/admin/events/bookings/{id}/documents', 'uploadEventDocument'],
+            ['GET', '/admin/events/documents/{id}', 'downloadEventDocument'], ['GET', '/admin/events/offers/{id}/pdf', 'offerPdf'],
+            ['GET', '/admin/events/offers/{id}/contract.pdf', 'contractPdf'], ['GET', '/admin/events/contracts/{id}', 'contractVersionPdf'], ['POST', '/admin/events/bookings/{id}/installments', 'createInstallment'],
+            ['POST', '/admin/events/offer-templates', 'saveOfferTemplate'], ['POST', '/admin/events/offer-templates/{id}', 'updateOfferTemplate'],
+            ['GET', '/events/offers/{id}', 'viewOffer'], ['POST', '/events/offers/{id}/respond', 'respondToOffer'], ['GET', '/events/offers/{id}/pdf', 'offerPdf'],
         ]);
         $this->routes($router, AvailabilityController::class, [
             ['GET', '/availability', 'index'],
@@ -422,6 +431,8 @@ final class Application
                 new EventManagementService(new EventManagementRepository($this->pdo(), $this->get(AuditLogRepository::class)), new EventSpaceImageStorage(), (string)($this->appConfig['timezone'] ?? 'Europe/Belgrade')),
                 new EventManagementRepository($this->pdo(), $this->get(AuditLogRepository::class)),
                 $this->get(UserRepository::class),
+                new EventOfferService(new EventOfferRepository($this->pdo(), $this->get(AuditLogRepository::class)), new EventManagementRepository($this->pdo(), $this->get(AuditLogRepository::class)), new PrivateEventDocumentStorage(), new SmtpMailer($this->smtpConfig + ['host'=>'','port'=>0,'username'=>'','password'=>'','encryption'=>'tls','from'=>'','from_name'=>'HotelHub']), (string)($this->appConfig['url'] ?? ''), (string)($this->appConfig['hotel_name'] ?? 'Hotel Erdi'), (string)($this->appConfig['hotel']['address'] ?? 'Hotel Erdi')),
+                new EventOfferRepository($this->pdo(), $this->get(AuditLogRepository::class)),
             ),
             DashboardController::class => new DashboardController($this->get(DashboardRepository::class)),
             AuthApiController::class => new AuthApiController($this->authService()),

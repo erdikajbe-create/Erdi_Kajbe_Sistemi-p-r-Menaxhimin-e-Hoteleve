@@ -29,7 +29,7 @@ session_set_cookie_params([
 ]);
 session_start();
 
-$application = new Application($config['database'], $config['openai'], $config['smtp'] ?? [], $config['stripe'] ?? [], $config['app'], $config['messaging'] ?? []);
+$application = new Application($config['database'], $config['openai'], $config['smtp'] ?? [], $config['stripe'] ?? [], $config['app'] + ['hotel' => $config['hotel'] ?? []], $config['messaging'] ?? []);
 $router = $application->router();
 
 $method = Request::method() === 'HEAD' ? 'GET' : Request::method();
