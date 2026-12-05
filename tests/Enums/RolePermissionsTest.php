@@ -94,4 +94,13 @@ final class RolePermissionsTest extends TestCase
         self::assertFalse(RolePermissions::allows('finance', 'staff_schedule.view_all'));
         self::assertFalse(RolePermissions::allows('guest', 'staff_schedule.view_own'));
     }
+
+    public function testParkingOperationsAndIncidentsRequireOperationalPermissions(): void
+    {
+        self::assertTrue(RolePermissions::allows('admin', 'parking.manage'));
+        self::assertTrue(RolePermissions::allows('receptionist', 'parking.operations'));
+        self::assertTrue(RolePermissions::allows('receptionist', 'parking.incidents.manage'));
+        self::assertFalse(RolePermissions::allows('guest', 'parking.operations'));
+        self::assertFalse(RolePermissions::allows('finance', 'parking.incidents.manage'));
+    }
 }

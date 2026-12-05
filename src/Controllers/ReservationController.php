@@ -295,6 +295,7 @@ final readonly class ReservationController
             'reviewExists' => $this->reviews?->existsForReservation($id) ?? false,
             'stripeEnabled' => trim((string) ($_ENV['STRIPE_SECRET_KEY'] ?? '')) !== '',
             'parkingRequests' => $this->facilities?->parkingRequests($id) ?? [],
+            'parkingRates' => $isGuest ? ($this->facilities?->rates() ?? []) : [],
             'transportRequests' => $this->facilities?->transportRequests($id) ?? [],
             'appointmentSlots' => $this->appointments?->slots($reservation['check_in'], $reservation['check_out']) ?? [],
             'appointments' => $this->appointments?->forReservation($id) ?? [],

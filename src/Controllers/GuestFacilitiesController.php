@@ -33,8 +33,11 @@ final readonly class GuestFacilitiesController
             Flash::add('error', 'Modeli ose targa janë shumë të gjata.');
             Response::redirect('/reservations/' . (int) $id);
         }
+        $country=strtoupper(trim(Input::string($_POST,'plate_country')));$color=trim(Input::string($_POST,'vehicle_color'));
+        if(($country!==''&&!preg_match('/^[A-Z]{2}$/',$country))||mb_strlen($color)>40){Flash::add('error','Shteti i targës ose ngjyra nuk është valide.');Response::redirect('/reservations/'.(int)$id);}
         try {
-            $this->facilities->createParking((int) $id, $reservation['check_in'] . ' 14:00:00', $reservation['check_out'] . ' 11:00:00', $model ?: null, $plate ?: null);
+            $type=Input::string($_POST,'space_type')?:'standard';if(!in_array($type,['standard','family','electric','accessible','vip'],true))throw new AppException('Lloji i vendit nuk është valid.',422);
+            $this->facilities->createParking((int)$id,$reservation['check_in'].' 14:00:00',$reservation['check_out'].' 11:00:00',$model?:null,$plate?:null,$country?:null,$color?:null,$type);
             Flash::add('success', 'Kërkesa për parking iu dërgua recepsionit.');
         } catch (\PDOException) {
             Flash::add('error', 'Kjo rezervim ka tashmë kërkesë për parking.');
@@ -75,30 +78,32 @@ final readonly class GuestFacilitiesController
     public function index(): void
     {
         Auth::requireRole('admin', 'receptionist');
-        Response::html(View::render('operations/facilities', [
-            'title' => 'Parking dhe transport', 'spaces' => $this->facilities->spaces(),
-            'parking' => $this->facilities->parkingRequests(), 'transport' => $this->facilities->transportRequests(),
-        ]));
+        $data=$this->facilities->dashboard();$search=trim(Input::string($_GET,'q'));$page=max(1,(int)Input::string($_GET,'page'));$data['requests']=$this->facilities->parkingRequests(null,$search,$page);Response::html(View::render('operations/facilities', ['title'=>'Parking dhe transport','spaces'=>$this->facilities->spaces(),'parking'=>$data['requests'],'transport'=>$this->facilities->transportRequests(),'parkingData'=>$data,'parkingSearch'=>$search,'parkingPage'=>$page,'parkingPages'=>max(1,(int)ceil($this->facilities->parkingRequestCount($search)/50))]));
     }
 
     public function createSpace(): void
     {
-        Auth::requireRole('admin');
+        $user=Auth::requireRole('admin');
         Csrf::verifyRequest();
-        $code = strtoupper(trim(Input::string($_POST, 'code')));
-        $notes = trim(Input::string($_POST, 'notes'));
-        if (!preg_match('/^[A-Z0-9-]{1,20}$/', $code) || mb_strlen($notes) > 250) {
+        $data=['id'=>(int)Input::string($_POST,'id'),'code'=>strtoupper(trim(Input::string($_POST,'code'))),'zone'=>trim(Input::string($_POST,'zone'))?:'Main','floor'=>trim(Input::string($_POST,'floor')),'sector'=>trim(Input::string($_POST,'sector')),'type'=>Input::string($_POST,'type')?:'standard','status'=>Input::string($_POST,'space_status')?:'free','reserved'=>Input::string($_POST,'reserved_for')?:'guest','capacity'=>(int)Input::string($_POST,'capacity')?:1,'length'=>Input::string($_POST,'max_length_cm'),'width'=>Input::string($_POST,'max_width_cm'),'height'=>Input::string($_POST,'max_height_cm'),'reason'=>trim(Input::string($_POST,'maintenance_reason')),'until'=>Input::string($_POST,'maintenance_until')?str_replace('T',' ',Input::string($_POST,'maintenance_until')).':00':'','connector'=>trim(Input::string($_POST,'charger_connector')),'power'=>Input::string($_POST,'charger_power_kw'),'charger'=>Input::string($_POST,'charger_status')?:'not_applicable','active'=>1,'notes'=>trim(Input::string($_POST,'notes'))];
+        if (!preg_match('/^[A-Z0-9-]{1,20}$/',$data['code'])||mb_strlen($data['zone'])>80||mb_strlen($data['floor'])>40||mb_strlen($data['sector'])>40||!in_array($data['type'],['standard','family','electric','accessible','vip'],true)||!in_array($data['status'],['free','reserved','occupied','out_of_service'],true)||!in_array($data['reserved'],['guest','staff','special'],true)||$data['capacity']<1||$data['capacity']>20||mb_strlen($data['notes'])>250||mb_strlen($data['reason'])>500) {
             Flash::add('error', 'Kodi i parkingut nuk është i vlefshëm.');
         } else {
-            try { $this->facilities->createSpace($code, $notes ?: null); Flash::add('success', 'Vendi i parkingut u shtua.'); }
+            try { $this->facilities->createOrUpdateSpace($data,(int)$user['id']); Flash::add('success', 'Vendi i parkingut u ruajt.'); }
             catch (\PDOException) { Flash::add('error', 'Ky kod parkingu ekziston tashmë.'); }
         }
         Response::redirect('/operations/facilities');
     }
 
+    public function movement(string $id): void {$u=Auth::requirePermission('parking.operations');Csrf::verifyRequest();$action=Input::string($_POST,'action');$this->facilities->registerMovement((int)$id,$action,(int)$u['id']);Flash::add('success',$action==='entry'?'Hyrja u regjistrua.':'Dalja u regjistrua.');Response::redirect('/operations/facilities');}
+    public function updateSpaceStatus(): void {$u=Auth::requirePermission('parking.manage');Csrf::verifyRequest();$id=(int)Input::string($_POST,'space_id');$status=Input::string($_POST,'space_status');$reason=trim(Input::string($_POST,'maintenance_reason'));$until=Input::string($_POST,'maintenance_until');if($id<1||!in_array($status,['free','reserved','out_of_service'],true)||mb_strlen($reason)>500)throw new AppException('Statusi i vendit nuk është valid.',422);$this->facilities->updateSpaceStatus($id,$status,$reason?:null,$until===''?null:str_replace('T',' ',$until).':00',(int)$u['id']);Flash::add('success','Statusi i vendit u ruajt.');Response::redirect('/operations/facilities');}
+    public function saveParkingRates(): void {$u=Auth::requireRole('admin');Csrf::verifyRequest();$unit=Input::string($_POST,'rate_unit');$rates=[];foreach(['standard','family','electric','accessible','vip'] as $key){$v=Input::string($_POST,$key.'_rate');if(!is_numeric($v)||(float)$v<0||(float)$v>100000)throw new AppException('Tarifa nuk është valide.',422);$rates[$key]=(float)$v;}if(!in_array($unit,['free','night','day','hour','flat'],true))throw new AppException('Njësia e tarifës nuk është valide.',422);$this->facilities->saveRates(['unit'=>$unit,'standard'=>$rates['standard'],'family'=>$rates['family'],'electric'=>$rates['electric'],'accessible'=>$rates['accessible'],'vip'=>$rates['vip']],(int)$u['id']);Flash::add('success','Tarifat e parkingut u ruajtën.');Response::redirect('/operations/facilities');}
+    public function reportIncident(): void {$u=Auth::requirePermission('parking.incidents.manage');Csrf::verifyRequest();$type=Input::string($_POST,'incident_type');$description=trim(Input::string($_POST,'description'));$space=Input::string($_POST,'space_id');$request=Input::string($_POST,'request_id');if(!in_array($type,['damage','accident','obstruction','lost_item','other'],true)||$description===''||mb_strlen($description)>3000)throw new AppException('Raporti i incidentit nuk është valid.',422);$this->facilities->reportParkingIncident($space===''?null:(int)$space,$request===''?null:(int)$request,(int)$u['id'],$type,$description);Flash::add('success','Incidenti u regjistrua.');Response::redirect('/operations/facilities');}
+    public function exportParking(): void {Auth::requirePermission('parking.operations');$from=Input::string($_GET,'from');$to=Input::string($_GET,'to');$valid=static fn($d)=>preg_match('/^\d{4}-\d{2}-\d{2}$/',$d)===1;if(!$valid($from)||!$valid($to)||$from>$to)throw new AppException('Periudha nuk është valide.',422);$out=fopen('php://output','wb');header('Content-Type: text/csv; charset=utf-8');header('Content-Disposition: attachment; filename="parking-'.$from.'-'.$to.'.csv"');fwrite($out,"\xEF\xBB\xBF");fputcsv($out,['Reservation','Guest','Plate','Country','Vehicle','Space','Start','End','Entry','Exit','Status','Fee','Unit']);foreach($this->facilities->exportParking($from,$to) as $row)fputcsv($out,array_map(static function($v){$v=(string)($v??'');return preg_match('/^[=+@\-\t\r]/',$v)?"'".$v:$v;},[$row['reservation_code'],$row['first_name'].' '.$row['last_name'],$row['license_plate'],$row['plate_country'],$row['vehicle_model'],$row['space_code'],$row['starts_at'],$row['ends_at'],$row['actual_entry_at'],$row['actual_exit_at'],$row['status'],$row['fee_amount'],$row['fee_unit']]));fclose($out);}
+
     public function assignParking(string $id): void
     {
-        $user = Auth::requireRole('admin', 'receptionist');
+        $user = Auth::requirePermission('parking.operations');
         Csrf::verifyRequest();
         $space = trim(Input::string($_POST, 'parking_space_id'));
         $status = Input::string($_POST, 'status');
@@ -114,7 +119,7 @@ final readonly class GuestFacilitiesController
 
     public function updateTransport(string $id): void
     {
-        Auth::requireRole('admin', 'receptionist');
+        Auth::requirePermission('parking.operations');
         Csrf::verifyRequest();
         $status = Input::string($_POST, 'status');
         $vehicle = trim(Input::string($_POST, 'vehicle'));

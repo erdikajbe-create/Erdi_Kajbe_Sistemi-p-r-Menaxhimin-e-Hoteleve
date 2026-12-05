@@ -198,8 +198,13 @@ final class Application
         ]);
         $this->routes($router, GuestFacilitiesController::class, [
             ['GET', '/operations/facilities', 'index'],
+            ['GET', '/operations/facilities/parking.csv', 'exportParking'],
             ['POST', '/operations/facilities/parking-spaces', 'createSpace'],
             ['POST', '/operations/facilities/parking/{id}', 'assignParking'],
+            ['POST', '/operations/facilities/parking/{id}/movement', 'movement'],
+            ['POST', '/operations/facilities/parking-spaces/status', 'updateSpaceStatus'],
+            ['POST', '/operations/facilities/parking-rates', 'saveParkingRates'],
+            ['POST', '/operations/facilities/parking-incidents', 'reportIncident'],
             ['POST', '/operations/facilities/transport/{id}', 'updateTransport'],
             ['POST', '/reservations/{id}/parking', 'requestParking'],
             ['POST', '/reservations/{id}/transport', 'requestTransport'],
@@ -585,6 +590,9 @@ final class Application
         }
         if ($repository === StaffSchedulingRepository::class) {
             return $this->instances[$repository] ??= new StaffSchedulingRepository($this->pdo(), $this->get(AuditLogRepository::class));
+        }
+        if ($repository === GuestFacilitiesRepository::class) {
+            return $this->instances[$repository] ??= new GuestFacilitiesRepository($this->pdo(), $this->get(AuditLogRepository::class));
         }
 
         return $this->instances[$repository] ??= new $repository($this->pdo());
