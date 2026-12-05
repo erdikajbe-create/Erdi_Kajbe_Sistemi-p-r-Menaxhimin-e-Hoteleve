@@ -9,6 +9,15 @@ $paymentLabels = [
     'stripe' => 'Stripe', 'gift_voucher' => 'Kupon dhuratë',
 ];
 $occupancyMeter = max(0, min(100, (float) $occupancy));
+$statusChartItems = array_map(static fn (array $row): array => [
+    'label' => tr($statusLabels[$row['status']] ?? $row['status']), 'value' => (int) $row['count'], 'formatted' => (string) $row['count'],
+], $statuses);
+$paymentChartItems = array_map(static fn (array $row): array => [
+    'label' => tr($paymentLabels[$row['method']] ?? $row['method']), 'value' => (float) $row['amount'], 'formatted' => money($row['amount']),
+], $paymentMethods);
+$serviceChartItems = array_map(static fn (array $row): array => [
+    'label' => (string) $row['name'], 'value' => (int) $row['quantity'], 'formatted' => (string) $row['quantity'],
+], $services);
 ?>
 <section class="page-heading page-heading--split report-heading">
     <div>
@@ -72,6 +81,7 @@ $occupancyMeter = max(0, min(100, (float) $occupancy));
 <div class="report-grid">
     <section class="panel report-table-panel">
         <div class="section-heading"><div><p class="eyebrow"><?= e(tr('REZERVIMET')) ?></p><h2><?= e(tr('Rezervimet sipas statusit')) ?></h2></div></div>
+        <?php if ($statuses !== []): $chartItems = $statusChartItems; $chartLabel = tr('Rezervimet sipas statusit'); require __DIR__ . '/../partials/bar-chart.php'; endif; ?>
         <?php if ($statuses === []): ?>
             <p class="muted"><?= e(tr('Nuk ka rezervime në këtë periudhë.')) ?></p>
         <?php else: ?>
@@ -84,6 +94,7 @@ $occupancyMeter = max(0, min(100, (float) $occupancy));
 
     <section class="panel report-table-panel">
         <div class="section-heading"><div><p class="eyebrow"><?= e(tr('ARKËTIMET')) ?></p><h2><?= e(tr('Pagesat sipas mënyrës')) ?></h2></div><span class="report-unit">EUR</span></div>
+        <?php if ($paymentMethods !== []): $chartItems = $paymentChartItems; $chartLabel = tr('Pagesat sipas mënyrës'); require __DIR__ . '/../partials/bar-chart.php'; endif; ?>
         <?php if ($paymentMethods === []): ?>
             <p class="muted"><?= e(tr('Nuk ka pagesa të regjistruara në këtë periudhë.')) ?></p>
         <?php else: ?>
@@ -96,6 +107,7 @@ $occupancyMeter = max(0, min(100, (float) $occupancy));
 
     <section class="panel report-table-panel report-table-panel--wide">
         <div class="section-heading"><div><p class="eyebrow"><?= e(tr('SHËRBIMET')) ?></p><h2><?= e(tr('Shërbimet më të përdorura')) ?></h2><p class="muted"><?= e(tr('Sipas datës kur shërbimi u shtua në faturë.')) ?></p></div><span class="report-unit">EUR</span></div>
+        <?php if ($services !== []): $chartItems = $serviceChartItems; $chartLabel = tr('Shërbimet më të përdorura'); require __DIR__ . '/../partials/bar-chart.php'; endif; ?>
         <?php if ($services === []): ?>
             <p class="muted"><?= e(tr('Nuk ka shërbime të regjistruara në këtë periudhë.')) ?></p>
         <?php else: ?>

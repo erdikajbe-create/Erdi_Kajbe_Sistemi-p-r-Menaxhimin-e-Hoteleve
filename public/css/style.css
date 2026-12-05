@@ -2596,3 +2596,30 @@ body:not(.page--staff-app) .invoice table tfoot th { color: #c5b49e; }
     .report-stats .stat { min-height: 0; }
 }
 .event-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(9rem,1fr));gap:.5rem;overflow-x:auto;margin-top:1rem}.event-calendar-day{min-height:8rem;padding:.65rem;border:1px solid var(--color-border);border-radius:.65rem;background:#fff}.event-calendar-day>strong{display:block;margin-bottom:.5rem}.event-calendar-item{display:block;margin:.35rem 0;padding:.5rem;border-radius:.45rem;background:#f3eee6;color:inherit;text-decoration:none;font-size:.85rem}.event-calendar-item span,.event-calendar-item strong,.event-calendar-item small{display:block}.event-calendar-item--confirmed,.event-calendar-item--in_progress{background:#e7f2e9}.event-calendar-item--cancelled,.event-calendar-item--blocked{background:#f7e9e7}.event-resource-picker{display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:.5rem}.event-resource-option{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.6rem;border:1px solid var(--color-border);border-radius:.5rem}.event-resource-option input{max-width:5rem}.event-extra{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:.75rem;border:1px solid var(--color-border);border-radius:.6rem}.event-extra legend{padding:0 .4rem}.event-extra>div{min-width:0}@media(max-width:760px){.event-calendar-grid{grid-template-columns:repeat(7,minmax(12rem,1fr));padding-bottom:.5rem}.event-calendar-day{min-height:6rem}}
+
+/* Native, responsive charts for the admin dashboard and financial reports. */
+.dashboard-occupancy-panel { margin-top: 1rem; }
+.dashboard-occupancy { display: grid; grid-template-columns: 9rem minmax(0, 1fr); align-items: center; gap: 1rem 1.5rem; }
+.occupancy-donut { display: grid; width: 9rem; aspect-ratio: 1; place-items: center; border-radius: 50%; background: conic-gradient(#1d6260 0 var(--occupancy), #e9e5dc var(--occupancy) 100%); }
+.occupancy-donut::before { content: ""; position: absolute; width: 6.5rem; aspect-ratio: 1; border-radius: 50%; background: var(--color-surface, #fff); }
+.occupancy-donut { position: relative; }
+.occupancy-donut span { z-index: 1; color: #173c3c; font-size: 1.5rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+.occupancy-legend { display: grid; gap: .65rem; margin: 0; padding: 0; list-style: none; }
+.occupancy-legend li { display: grid; grid-template-columns: .75rem minmax(0, 1fr) auto; align-items: center; gap: .65rem; }
+.occupancy-legend strong { font-variant-numeric: tabular-nums; }
+.occupancy-legend__swatch { width: .7rem; height: .7rem; border-radius: 50%; background: #1d6260; }
+.occupancy-legend__swatch--other { background: #e9e5dc; }
+.occupancy-note { grid-column: 1 / -1; margin: 0; font-size: .82rem; }
+.data-chart { margin: 0 0 1rem; padding: .8rem; border: 1px solid var(--color-border); border-radius: .75rem; background: #fcfbf8; }
+.data-chart li { grid-template-columns: minmax(5rem, 1fr) minmax(4rem, 2fr) minmax(4.5rem, auto); gap: .75rem; }
+.data-chart .bar-list__label { min-width: 0; overflow-wrap: anywhere; }
+.data-chart .bar-list__value { white-space: nowrap; font-size: .82rem; }
+@media (max-width: 480px) {
+    .dashboard-occupancy { grid-template-columns: 6.5rem minmax(0, 1fr); gap: .75rem; }
+    .occupancy-donut { width: 6.5rem; }
+    .occupancy-donut::before { width: 4.8rem; }
+    .occupancy-donut span { font-size: 1.15rem; }
+    .data-chart { padding: .6rem; }
+    .data-chart li { grid-template-columns: minmax(4rem, .9fr) minmax(2rem, 1.3fr) minmax(3.8rem, auto); gap: .4rem; }
+    .data-chart .bar-list__value { font-size: .72rem; }
+}

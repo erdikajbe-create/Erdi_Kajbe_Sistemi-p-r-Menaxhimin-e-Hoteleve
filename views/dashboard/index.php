@@ -1,6 +1,7 @@
 <?php
 $occupancy = $stats['total_rooms'] > 0 ? (int) round($stats['occupied_rooms'] / $stats['total_rooms'] * 100) : 0;
 $maxRevenue = max(array_map(static fn (array $row): float => (float) $row['revenue'], $revenue) ?: [0]);
+$unoccupiedRooms = max(0, $stats['total_rooms'] - $stats['occupied_rooms']);
 ?>
 <section class="page-heading page-heading--split">
     <div><p class="eyebrow"><?= e(tr('Pasqyra e ditës')) ?></p><h1>Dashboard</h1><p class="muted"><?= e(date_al($today)) ?></p></div>
@@ -19,6 +20,15 @@ $maxRevenue = max(array_map(static fn (array $row): float => (float) $row['reven
     <article class="stat"><p class="stat__label"><?= e(tr('Largime sot')) ?></p><p class="stat__value"><?= e($stats['departures_today']) ?></p><p class="stat__hint <?= $stats['overdue_departures'] ? 'stat__hint--warn' : '' ?>"><?= $stats['overdue_departures'] ? e($stats['overdue_departures']) . ' ' . e(tr('me vonesë pa check-out')) : e(tr('Asnjë vonesë')) ?></p></article>
     <?php if ($isAdmin): ?><article class="stat"><p class="stat__label"><?= e(tr('Të ardhurat e muajit')) ?></p><p class="stat__value stat__value--money"><?= e(money($stats['month_revenue'])) ?></p><p class="stat__hint"><?= e(tr('Nga pagesat e regjistruara')) ?></p></article><?php endif; ?>
 </section>
+
+<?php if ($isAdmin): ?><section class="panel dashboard-occupancy-panel">
+    <div class="section-heading"><div><p class="eyebrow"><?= e(tr('ANALITIKA E HOTELIT')) ?></p><h2><?= e(tr('Zënia e dhomave')) ?></h2></div><span class="muted"><?= e($stats['total_rooms']) ?> <?= e(tr('dhoma gjithsej')) ?></span></div>
+    <div class="dashboard-occupancy">
+        <div class="occupancy-donut" role="img" aria-label="<?= e(tr('Të zëna')) ?> <?= e($stats['occupied_rooms']) ?>, <?= e(tr('Jo të zëna')) ?> <?= e($unoccupiedRooms) ?>" style="--occupancy: <?= e($occupancy) ?>%"><span><?= e($occupancy) ?>%</span></div>
+        <ul class="occupancy-legend"><li><span class="occupancy-legend__swatch occupancy-legend__swatch--occupied"></span><span><?= e(tr('Të zëna')) ?></span><strong><?= e($stats['occupied_rooms']) ?></strong></li><li><span class="occupancy-legend__swatch occupancy-legend__swatch--other"></span><span><?= e(tr('Jo të zëna')) ?></span><strong><?= e($unoccupiedRooms) ?></strong></li></ul>
+        <p class="muted occupancy-note"><?= e(tr('Grafiku krahason dhomat me mysafirë të regjistruar me totalin e dhomave.')) ?></p>
+    </div>
+</section><?php endif; ?>
 
 <div class="detail-layout">
     <section class="panel"><h2><?= e(tr('Mbërritjet e sotme')) ?></h2>

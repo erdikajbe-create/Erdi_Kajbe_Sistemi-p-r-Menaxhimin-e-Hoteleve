@@ -105,6 +105,7 @@ final class Locale
             'Detajet' => 'Details', 'Rezervo qëndrimin →' => 'Book your stay →', 'Kontrollo disponueshmërinë' => 'Check availability', 'Fillo bisedë të re' => 'Start a new chat',
             'Shërbimet shtesë' => 'Extra services', 'Paneli' => 'Dashboard', 'Nga data' => 'From date', 'Deri më' => 'Through date', 'Përditëso' => 'Update', 'Eksporto Excel (CSV)' => 'Export Excel (CSV)', 'Shkarko PDF' => 'Download PDF',
             'Rezervime të nisura në periudhë' => 'Reservations starting in period', 'Pagesa të pranuara' => 'Payments received', 'Zënia e dhomave' => 'Room occupancy', 'Pagesat sipas muajit' => 'Payments by month', 'Paguar' => 'Paid', 'Bilanci i mbetur' => 'Balance due',
+            'Jo të zëna' => 'Not occupied', 'dhoma gjithsej' => 'rooms total', 'Grafiku krahason dhomat me mysafirë të regjistruar me totalin e dhomave.' => 'The chart compares rooms with checked-in guests to the total room count.',
             'Asistenti AI' => 'AI assistant', 'Shkruani mesazhin…' => 'Write a message…',
             'Zgjidhni periudhë të vlefshme deri në një vit.' => 'Choose a valid date range of up to one year.',
             'Ofertat speciale' => 'Special offers', 'Lista e pritjes' => 'Waiting list',
