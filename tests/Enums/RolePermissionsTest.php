@@ -71,4 +71,15 @@ final class RolePermissionsTest extends TestCase
         self::assertFalse(RolePermissions::allows('finance', 'utilities.manage'));
         self::assertFalse(RolePermissions::allows('guest', 'utilities.view'));
     }
+
+    public function testStockRolesSeparateOperationsFromFinancialApproval(): void
+    {
+        self::assertTrue(RolePermissions::allows('admin', 'stock.manage'));
+        self::assertTrue(RolePermissions::allows('housekeeping', 'stock.manage'));
+        self::assertTrue(RolePermissions::allows('maintenance', 'stock.receive'));
+        self::assertTrue(RolePermissions::allows('finance', 'stock.orders.approve'));
+        self::assertTrue(RolePermissions::allows('finance', 'stock.reports'));
+        self::assertFalse(RolePermissions::allows('finance', 'stock.manage'));
+        self::assertFalse(RolePermissions::allows('guest', 'stock.view'));
+    }
 }

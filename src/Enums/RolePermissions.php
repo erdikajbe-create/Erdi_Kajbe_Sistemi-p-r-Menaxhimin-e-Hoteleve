@@ -25,6 +25,7 @@ final class RolePermissions
             'events.manage',
             'events.payments',
             'utilities.view',
+            'stock.view',
         ],
         'housekeeping' => [
             'housekeeping.view',
@@ -36,6 +37,8 @@ final class RolePermissions
             'lost_found.manage',
             'utilities.view',
             'utilities.manage',
+            'stock.view',
+            'stock.manage',
         ],
         'maintenance' => [
             'maintenance.view',
@@ -48,6 +51,10 @@ final class RolePermissions
             'lost_found.manage',
             'utilities.view',
             'utilities.manage',
+            'stock.view',
+            'stock.manage',
+            'stock.receive',
+            'stock.orders.create',
         ],
         'finance' => [
             'reservations.view_all',
@@ -57,6 +64,9 @@ final class RolePermissions
             'events.financial',
             'events.payments',
             'utilities.view',
+            'stock.view',
+            'stock.orders.approve',
+            'stock.reports',
         ],
     ];
 

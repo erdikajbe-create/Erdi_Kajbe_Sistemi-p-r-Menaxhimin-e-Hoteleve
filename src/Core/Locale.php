@@ -271,6 +271,7 @@ final class Locale
             'Parapamja' => 'Preview', 'Konfirmo importin' => 'Confirm import', 'Matësit' => 'Meters',
             'Raporti i periudhës' => 'Period report', 'Sinjalet operative' => 'Operational alerts',
             'Tarifa dhe buxheti' => 'Tariffs and budget', 'Rregulla të sinjalizimeve' => 'Alert thresholds',
+            'Furnizimet dhe stoku' => 'Procurement and stock',
         ];
         return $dictionary[$text] ?? $text;
     }

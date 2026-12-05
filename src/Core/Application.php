@@ -38,6 +38,7 @@ use HotelHub\Controllers\AppointmentController;
 use HotelHub\Controllers\GiftVoucherController;
 use HotelHub\Controllers\SurveyController;
 use HotelHub\Controllers\UtilityController;
+use HotelHub\Controllers\StockController;
 use HotelHub\Controllers\EventManagementController;
 use HotelHub\Repositories\DashboardRepository;
 use HotelHub\Repositories\AuditLogRepository;
@@ -71,6 +72,7 @@ use HotelHub\Repositories\SurveyRepository;
 use HotelHub\Repositories\EventManagementRepository;
 use HotelHub\Repositories\EventOfferRepository;
 use HotelHub\Repositories\UtilityRepository;
+use HotelHub\Repositories\StockRepository;
 use HotelHub\Services\AuthService;
 use HotelHub\Services\AvailabilityService;
 use HotelHub\Services\RoomManagementService;
@@ -246,6 +248,15 @@ final class Application
             ['POST', '/utilities/calculate', 'calculate'], ['POST', '/utilities/tariffs', 'saveTariff'],
             ['POST', '/utilities/budgets', 'saveBudget'], ['POST', '/utilities/alerts/{id}', 'updateAlert'],
             ['POST', '/utilities/thresholds', 'saveThreshold'],
+        ]);
+        $this->routes($router, StockController::class, [
+            ['GET', '/stock', 'index'], ['GET', '/stock/export.csv', 'exportCsv'],
+            ['POST', '/stock/categories', 'createCategory'], ['POST', '/stock/warehouses', 'createWarehouse'],
+            ['POST', '/stock/suppliers', 'createSupplier'], ['POST', '/stock/items', 'createItem'],
+            ['POST', '/stock/movements', 'movement'], ['POST', '/stock/transfers', 'transfer'],
+            ['POST', '/stock/counts', 'physicalCount'],
+            ['POST', '/stock/orders', 'createOrder'], ['POST', '/stock/orders/{id}/status', 'orderStatus'],
+            ['POST', '/stock/orders/{id}/lines/{line}/receive', 'receive'],
         ]);
         $this->routes($router, GuestHistoryController::class, [['GET', '/admin/guests/{id}', 'show']]);
         $this->routes($router, ReservationController::class, [
@@ -452,6 +463,7 @@ final class Application
                 new UtilityManagementService($this->get(UtilityRepository::class), new UtilityConsumptionCalculator(), new SmtpMailer($this->smtpConfig + ['host'=>'','port'=>0,'username'=>'','password'=>'','encryption'=>'tls','from'=>'','from_name'=>'HotelHub']), $this->get(StaffTaskRepository::class)),
                 $this->get(UserRepository::class),
             ),
+            StockController::class => new StockController($this->get(StockRepository::class)),
             DashboardController::class => new DashboardController($this->get(DashboardRepository::class)),
             AuthApiController::class => new AuthApiController($this->authService()),
             AssistantApiController::class => new AssistantApiController(new HotelAssistantService(
@@ -547,6 +559,9 @@ final class Application
         }
         if ($repository === UtilityRepository::class) {
             return $this->instances[$repository] ??= new UtilityRepository($this->pdo(), $this->get(AuditLogRepository::class));
+        }
+        if ($repository === StockRepository::class) {
+            return $this->instances[$repository] ??= new StockRepository($this->pdo(), $this->get(AuditLogRepository::class));
         }
 
         return $this->instances[$repository] ??= new $repository($this->pdo());
