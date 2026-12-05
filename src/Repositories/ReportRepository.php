@@ -12,14 +12,20 @@ final readonly class ReportRepository
     {
     }
 
-    /** @return array{summary:array{count:int,total:string,overdue_count:int,overdue_total:string},rows:list<array<string,mixed>>} */
+    /** @return array{summary:array<string,int|string>,rows:list<array<string,mixed>>} */
     public function receivablesOverview(int $limit = 50): array
     {
         $limit = max(1, min(100, $limit));
         $summary = $this->pdo->query(
             "SELECT COUNT(*) AS open_count, COALESCE(SUM(i.balance), 0) AS open_total, "
             . "COALESCE(SUM(r.check_out < CURRENT_DATE), 0) AS overdue_count, "
-            . "COALESCE(SUM(IF(r.check_out < CURRENT_DATE, i.balance, 0)), 0) AS overdue_total "
+            . "COALESCE(SUM(IF(r.check_out < CURRENT_DATE, i.balance, 0)), 0) AS overdue_total, "
+            . "COALESCE(SUM(IF(DATEDIFF(CURRENT_DATE, r.check_out) BETWEEN 1 AND 7, 1, 0)), 0) AS age_1_7_count, "
+            . "COALESCE(SUM(IF(DATEDIFF(CURRENT_DATE, r.check_out) BETWEEN 1 AND 7, i.balance, 0)), 0) AS age_1_7_total, "
+            . "COALESCE(SUM(IF(DATEDIFF(CURRENT_DATE, r.check_out) BETWEEN 8 AND 30, 1, 0)), 0) AS age_8_30_count, "
+            . "COALESCE(SUM(IF(DATEDIFF(CURRENT_DATE, r.check_out) BETWEEN 8 AND 30, i.balance, 0)), 0) AS age_8_30_total, "
+            . "COALESCE(SUM(IF(DATEDIFF(CURRENT_DATE, r.check_out) > 30, 1, 0)), 0) AS age_30_plus_count, "
+            . "COALESCE(SUM(IF(DATEDIFF(CURRENT_DATE, r.check_out) > 30, i.balance, 0)), 0) AS age_30_plus_total "
             . "FROM v_invoice i JOIN reservations r ON r.id = i.reservation_id "
             . "WHERE i.balance > 0 AND r.status IN ('confirmed','checked_in','checked_out')",
         )->fetch() ?: [];
@@ -37,6 +43,9 @@ final readonly class ReportRepository
             'summary' => [
                 'count' => (int) ($summary['open_count'] ?? 0), 'total' => (string) ($summary['open_total'] ?? '0.00'),
                 'overdue_count' => (int) ($summary['overdue_count'] ?? 0), 'overdue_total' => (string) ($summary['overdue_total'] ?? '0.00'),
+                'age_1_7_count' => (int) ($summary['age_1_7_count'] ?? 0), 'age_1_7_total' => (string) ($summary['age_1_7_total'] ?? '0.00'),
+                'age_8_30_count' => (int) ($summary['age_8_30_count'] ?? 0), 'age_8_30_total' => (string) ($summary['age_8_30_total'] ?? '0.00'),
+                'age_30_plus_count' => (int) ($summary['age_30_plus_count'] ?? 0), 'age_30_plus_total' => (string) ($summary['age_30_plus_total'] ?? '0.00'),
             ],
             'rows' => $rows,
         ];

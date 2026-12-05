@@ -38,6 +38,7 @@ final readonly class RoomOperationsController
             'housekeeping_status' => Input::string($_GET, 'housekeeping_status'),
             'floor' => Input::string($_GET, 'floor'),
             'search' => mb_substr(trim(Input::string($_GET, 'room_search')), 0, 30),
+            'arrivals_today' => Input::string($_GET, 'arrivals_today') === '1' ? '1' : '',
         ];
         if (!in_array($housekeepingFilters['housekeeping_status'], ['', 'needs_cleaning', 'in_cleaning', 'ready'], true)) {
             $housekeepingFilters['housekeeping_status'] = '';

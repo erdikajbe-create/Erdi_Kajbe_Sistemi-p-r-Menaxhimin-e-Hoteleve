@@ -40,14 +40,18 @@ final readonly class RoomOperationsRepository
             $clauses[] = 'r.number LIKE :room_search';
             $params['room_search'] = '%' . $filters['search'] . '%';
         }
+        if (($filters['arrivals_today'] ?? '') === '1') {
+            $clauses[] = "EXISTS (SELECT 1 FROM reservations ar WHERE ar.room_id = r.id AND ar.check_in = CURRENT_DATE AND ar.status = 'confirmed')";
+        }
         $sql = 'SELECT r.id, r.number, r.floor, r.status, COALESCE(h.status, \'ready\') AS housekeeping_status, '
             . 'rt.name AS room_type_name, '
+            . "EXISTS (SELECT 1 FROM reservations ar WHERE ar.room_id = r.id AND ar.check_in = CURRENT_DATE AND ar.status = 'confirmed') AS arrival_today, "
             . '(SELECT COUNT(*) FROM maintenance_issues mi WHERE mi.room_id = r.id '
             . "AND mi.status IN ('open','in_progress') AND mi.blocks_room = 1) AS active_maintenance_count "
             . 'FROM rooms r JOIN room_types rt ON rt.id = r.room_type_id '
             . 'LEFT JOIN room_housekeeping h ON h.room_id = r.id '
             . ($clauses === [] ? '' : 'WHERE ' . implode(' AND ', $clauses) . ' ')
-            . 'ORDER BY r.floor, r.number';
+            . 'ORDER BY arrival_today DESC, r.floor, r.number';
         $statement = $this->pdo->prepare($sql);
         $statement->execute($params);
         return $statement->fetchAll();

@@ -46,6 +46,7 @@ $counts = array_count_values(array_column($rooms, 'housekeeping_status'));
         <label for="room-search"><?= e(tr('Kërko dhomën')) ?><input id="room-search" name="room_search" value="<?= e($housekeepingFilters['search'] ?? '') ?>" maxlength="30" placeholder="<?= e(tr('Numri i dhomës')) ?>"></label>
         <label for="housekeeping-status-filter"><?= e(tr('Statusi')) ?><select id="housekeeping-status-filter" name="housekeeping_status"><option value=""><?= e(tr('Të gjitha')) ?></option><?php foreach ($housekeepingLabels as $status => $label): ?><option value="<?= e($status) ?>" <?= ($housekeepingFilters['housekeeping_status'] ?? '') === $status ? 'selected' : '' ?>><?= e(tr($label)) ?></option><?php endforeach; ?></select></label>
         <label for="housekeeping-floor-filter"><?= e(tr('Kati')) ?><input id="housekeeping-floor-filter" name="floor" type="number" min="0" max="200" value="<?= e($housekeepingFilters['floor'] ?? '') ?>"></label>
+        <label class="checkbox-label"><input type="checkbox" name="arrivals_today" value="1" <?= ($housekeepingFilters['arrivals_today'] ?? '') === '1' ? 'checked' : '' ?>> <?= e(tr('Vetëm dhomat me mbërritje sot')) ?></label>
         <button class="button button--secondary" type="submit"><?= e(tr('Filtro')) ?></button>
         <a class="button button--light" href="/operations"><?= e(tr('Pastro filtrat')) ?></a>
     </form>
@@ -56,6 +57,7 @@ $counts = array_count_values(array_column($rooms, 'housekeeping_status'));
                 <div class="room-card__heading">
                     <div><p class="eyebrow"><?= e($room['room_type_name']) ?></p><h3>Dhoma <?= e($room['number']) ?></h3></div>
                     <span class="status-badge status-badge--<?= e($housekeepingStatus) ?>"><?= e($housekeepingLabels[$housekeepingStatus] ?? $housekeepingStatus) ?></span>
+                    <?php if ((int) ($room['arrival_today'] ?? 0) === 1): ?><span class="status-badge status-badge--pending"><?= e(tr('Mbërritje sot')) ?></span><?php endif; ?>
                 </div>
                 <p>Statusi i dhomës: <?= e(match ($room['status']) {
                     'available' => 'E lirë',
