@@ -107,7 +107,7 @@ final readonly class AuthService
         }
     }
 
-    public function authenticate(string $email, string $password, string $ip, ?string $expectedRole = null): void
+    public function authenticate(string $email, string $password, string $ip): void
     {
         $this->removeExpiredAttempts();
 
@@ -122,8 +122,7 @@ final readonly class AuthService
         }
 
         $user = $this->users->findByEmail(strtolower(trim($email)));
-        if ($user === null || !password_verify($password, $user['password_hash'])
-            || ($expectedRole !== null && $user['role'] !== $expectedRole)) {
+        if ($user === null || !password_verify($password, $user['password_hash'])) {
             $attempt = $this->pdo->prepare(
                 'INSERT INTO login_attempts (ip_address, email) VALUES (:ip, :email)',
             );

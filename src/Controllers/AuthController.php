@@ -10,7 +10,6 @@ use HotelHub\Core\Flash;
 use HotelHub\Core\Input;
 use HotelHub\Core\Response;
 use HotelHub\Core\View;
-use HotelHub\Enums\UserRole;
 use HotelHub\Exceptions\AppException;
 use HotelHub\Exceptions\ValidationException;
 use HotelHub\Repositories\UserRepository;
@@ -58,47 +57,27 @@ final readonly class AuthController
 
     public function loginForm(): void
     {
-        $selectedRole = Input::string($_GET, 'role');
-        if (UserRole::tryFrom($selectedRole) === null) {
-            $selectedRole = '';
-        }
         Response::html(View::render('auth/login', [
             'title' => 'Hyrja',
             'error' => null,
             'old' => [],
-            'selectedRole' => $selectedRole,
-            'roles' => UserRole::cases(),
         ]));
     }
 
     public function login(): void
     {
         Csrf::verify($_POST['_csrf'] ?? null);
-        $selectedRole = Input::string($_POST, 'role');
-        if (UserRole::tryFrom($selectedRole) === null) {
-            Response::html(View::render('auth/login', [
-                'title' => 'Hyrja',
-                'error' => 'Zgjidhni rolin e llogarisë suaj.',
-                'old' => Input::safeValues($_POST),
-                'selectedRole' => '',
-                'roles' => UserRole::cases(),
-            ]), 422);
-        }
-
         try {
             $this->auth->authenticate(
                 Input::string($_POST, 'email'),
                 Input::string($_POST, 'password'),
                 \HotelHub\Core\Request::ip(),
-                $selectedRole,
             );
         } catch (AppException $exception) {
             Response::html(View::render('auth/login', [
                 'title' => 'Hyrja',
                 'error' => $exception->getMessage(),
                 'old' => Input::safeValues($_POST),
-                'selectedRole' => $selectedRole,
-                'roles' => UserRole::cases(),
             ]), $exception->getStatusCode());
         }
 
