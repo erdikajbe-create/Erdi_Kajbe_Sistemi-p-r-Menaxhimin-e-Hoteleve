@@ -36,6 +36,11 @@ final class RolePermissions
             'staff_schedule.attendance.manage',
             'staff_schedule.settings',
             'staff_schedule.reports',
+            'guest_experience.view',
+            'guest_experience.manage',
+            'guest_experience.preparation.view',
+            'guest_experience.preparation.manage',
+            'guest_experience.preparation.update',
         ],
         'housekeeping' => [
             'housekeeping.view',
@@ -52,6 +57,9 @@ final class RolePermissions
             'staff_schedule.view_own',
             'staff_schedule.requests.create',
             'staff_schedule.attendance.self',
+            'guest_experience.view',
+            'guest_experience.preparation.view',
+            'guest_experience.preparation.update',
         ],
         'maintenance' => [
             'maintenance.view',

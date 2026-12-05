@@ -21,11 +21,11 @@ final readonly class AvailabilityController
         $selectedTypeId = filter_var($_GET['room_type_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $selectedRoomType = $selectedTypeId === false || $selectedTypeId === null
             ? null
-            : $this->roomTypes->find((int) $selectedTypeId);
+            : $this->roomTypes->findPublic((int) $selectedTypeId);
         Response::html(View::render('availability/index', [
             'title' => \HotelHub\Core\Locale::translate('Kërko dhoma të lira'),
             'today' => date('Y-m-d'),
-            'roomTypes' => $this->roomTypes->all(),
+            'roomTypes' => $this->roomTypes->publicAll(),
             'selectedRoomType' => $selectedRoomType,
             'selectedRoomTypeId' => $selectedTypeId === false || $selectedTypeId === null ? null : (int) $selectedTypeId,
             'search' => [

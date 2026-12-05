@@ -32,6 +32,7 @@ $staffLinks = match ($currentUser['role'] ?? '') {
         ['/map', 'Harta e hotelit', '⌖'],
         ['/admin/staff', 'Stafi', '♙'],
         ['/staff/schedule', 'Orari i stafit', '◷'],
+        ['/operations/guest-experience', 'VIP dhe përgatitja', '☆'],
         ['/admin/reports', 'Raportet', '▥'],
         ['/admin/audit-logs', 'Audit log', '≡'],
         ['/admin/reviews', 'Vlerësimet', '☆'],
@@ -50,8 +51,17 @@ $staffLinks = match ($currentUser['role'] ?? '') {
         ['/utilities', 'Energjia dhe uji', '♨'],
         ['/stock', 'Furnizimet dhe stoku', '▤'],
         ['/staff/schedule', 'Orari i stafit', '◷'],
+        ['/operations/guest-experience', 'VIP dhe përgatitja', '☆'],
     ],
-    'housekeeping', 'maintenance' => [
+    'housekeeping' => [
+        ['/operations', 'Pastrimi dhe mirëmbajtja', '⚒'],
+        ['/operations/inventory', 'Inventari dhe sendet', '▤'],
+        ['/utilities', 'Energjia dhe uji', '♨'],
+        ['/stock', 'Furnizimet dhe stoku', '▤'],
+        ['/staff/schedule', 'Orari im', '◷'],
+        ['/operations/guest-experience', 'Përgatitja e mysafirëve', '☆'],
+    ],
+    'maintenance' => [
         ['/operations', 'Pastrimi dhe mirëmbajtja', '⚒'],
         ['/operations/inventory', 'Inventari dhe sendet', '▤'],
         ['/utilities', 'Energjia dhe uji', '♨'],

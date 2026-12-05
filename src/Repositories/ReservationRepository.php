@@ -11,7 +11,7 @@ final readonly class ReservationRepository
     private const SELECT_DETAILS = 'SELECT res.id, res.code, res.guest_id, res.room_id, res.created_by, '
         . 'res.check_in, res.check_out, res.adults, res.children, res.status, res.total_amount, '
         . 'res.subtotal_amount, res.discount_percent, res.discount_amount, res.promotion_id, res.promotion_name, res.notes, '
-        . 'res.created_at, g.first_name, g.last_name, g.email AS guest_email, g.phone AS guest_phone, '
+        . 'res.created_at,res.is_vip,res.vip_reason,g.vip_status,g.first_name,g.last_name,g.email AS guest_email,g.phone AS guest_phone, '
         . 'g.document_number, g.user_id AS guest_user_id, r.number AS room_number, r.status AS room_status, '
         . "COALESCE(h.status, 'ready') AS housekeeping_status, "
         . 'rt.name AS room_type_name, rt.base_price, u.name AS created_by_name '
@@ -172,6 +172,7 @@ final readonly class ReservationRepository
             $params['q_id'] = ctype_digit($term) ? (int) $term : -1;
             $params['q_room'] = '%' . $escaped . '%';
         }
+        if (($filters['vip'] ?? '') === '1') $where[]='(res.is_vip=1 OR g.vip_status=1)';
 
         $sql = self::SELECT_DETAILS
             . ($where === [] ? '' : 'WHERE ' . implode(' AND ', $where) . ' ')

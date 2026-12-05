@@ -79,8 +79,68 @@ final readonly class AccountController
             $messagingConsent,
             $messagingConsent ? $channel : null,
             $emailLanguage,
+            actorId: (int) $user['id'],
         );
         Flash::add('success', 'Preferencat u ruajtën.');
+        Response::redirect('/account');
+    }
+
+    public function updateStayPreferences(): void
+    {
+        $user = Auth::requireRole('guest');
+        Csrf::verifyRequest();
+        $userId = (int) $user['id'];
+        $current = $this->preferences->find($userId);
+
+        if (isset($_POST['clear_stay_preferences'])) {
+            $this->preferences->clearStayPreferences($userId, $userId);
+            Flash::add('success', 'Preferencat e qëndrimit u fshinë.');
+            Response::redirect('/account');
+        }
+
+        $stay = [
+            'pillow_type' => trim(Input::string($_POST, 'pillow_type')),
+            'room_temperature' => trim(Input::string($_POST, 'room_temperature')),
+            'allergies' => trim(Input::string($_POST, 'allergies')),
+            'housekeeping_preference' => trim(Input::string($_POST, 'housekeeping_preference')),
+            'service_schedule' => trim(Input::string($_POST, 'service_schedule')),
+            'other_preferences' => trim(Input::string($_POST, 'other_preferences')),
+            'share_preferences' => isset($_POST['share_preferences']),
+        ];
+        $limits = [
+            'pillow_type' => 80,
+            'allergies' => 1000,
+            'housekeeping_preference' => 500,
+            'service_schedule' => 250,
+            'other_preferences' => 1000,
+        ];
+        foreach ($limits as $key => $max) {
+            if (mb_strlen($stay[$key]) > $max) {
+                throw new \HotelHub\Exceptions\AppException('Një preferencë e qëndrimit është tepër e gjatë.', 422);
+            }
+        }
+        if (
+            $stay['room_temperature'] !== ''
+            && (!is_numeric($stay['room_temperature'])
+                || (float) $stay['room_temperature'] < 12
+                || (float) $stay['room_temperature'] > 30)
+        ) {
+            throw new \HotelHub\Exceptions\AppException('Temperatura e dhomës duhet të jetë 12–30 °C.', 422);
+        }
+
+        $this->preferences->save(
+            $userId,
+            $current['food_preferences'] ?: null,
+            $current['birthday'],
+            $current['anniversary'],
+            (bool) $current['celebration_opt_in'],
+            (bool) $current['messaging_consent'],
+            $current['messaging_channel'],
+            $current['email_language'],
+            $stay,
+            $userId,
+        );
+        Flash::add('success', 'Preferencat e qëndrimit u ruajtën.');
         Response::redirect('/account');
     }
 }

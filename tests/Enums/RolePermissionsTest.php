@@ -103,4 +103,15 @@ final class RolePermissionsTest extends TestCase
         self::assertFalse(RolePermissions::allows('guest', 'parking.operations'));
         self::assertFalse(RolePermissions::allows('finance', 'parking.incidents.manage'));
     }
+
+    public function testGuestExperiencePermissionsSeparateVipAdministrationFromPreparation(): void
+    {
+        self::assertTrue(RolePermissions::allows('receptionist','guest_experience.manage'));
+        self::assertTrue(RolePermissions::allows('housekeeping','guest_experience.view'));
+        self::assertTrue(RolePermissions::allows('housekeeping','guest_experience.preparation.view'));
+        self::assertTrue(RolePermissions::allows('housekeeping','guest_experience.preparation.update'));
+        self::assertFalse(RolePermissions::allows('housekeeping','guest_experience.manage'));
+        self::assertFalse(RolePermissions::allows('finance','guest_experience.preparation.view'));
+        self::assertFalse(RolePermissions::allows('guest','guest_experience.view'));
+    }
 }

@@ -23,6 +23,7 @@ use HotelHub\Repositories\PromotionRepository;
 use HotelHub\Repositories\GuestFacilitiesRepository;
 use HotelHub\Repositories\AppointmentRepository;
 use HotelHub\Repositories\RoomTypeRepository;
+use HotelHub\Repositories\AvailabilityRepository;
 use HotelHub\Services\InvoiceService;
 use HotelHub\Services\ReservationService;
 
@@ -43,6 +44,7 @@ final readonly class ReservationController
         private ?GuestFacilitiesRepository $facilities = null,
         private ?AppointmentRepository $appointments = null,
         private ?RoomTypeRepository $roomTypes = null,
+        private ?AvailabilityRepository $availability = null,
     ) {
     }
 
@@ -52,12 +54,16 @@ final readonly class ReservationController
         $filters = Input::safeValues($_GET);
         $isStaff = Auth::isStaff();
         $canViewAll = Auth::can('reservations.view_all');
+        $canManageVip = Auth::can('guest_experience.manage');
+        if (!$canManageVip) unset($filters['vip']);
 
         Response::html(View::render('reservations/index', [
             'title' => $isStaff ? 'Rezervimet' : ($canViewAll ? 'Rezervime për financa' : 'Rezervimet e mia'),
             'reservations' => $this->reservations->listFor($filters, $user),
             'filters' => $filters,
             'isStaff' => $isStaff,
+            'user' => $user,
+            'canManageVip' => $canManageVip,
             'isFinance' => $user['role'] === 'finance',
             'canViewAll' => $canViewAll,
             'statuses' => ReservationStatus::cases(),
@@ -279,6 +285,7 @@ final readonly class ReservationController
             'invoice' => $this->invoices->forReservation($reservation),
             'status' => ReservationStatus::from($reservation['status']),
             'isStaff' => $isStaff,
+            'canManageVip' => Auth::can('guest_experience.manage'),
             'isFinance' => $user['role'] === 'finance',
             'guestCanCancel' => $user['role'] === 'guest'
                 && StayRules::guestCanCancel($reservation['check_in'], new \DateTimeImmutable()),
@@ -314,6 +321,7 @@ final readonly class ReservationController
         $roomId = (int) ($values['room_id'] ?? 0);
         $room = null;
         $roomType = null;
+        $roomUnavailable = false;
         if ($isStaff) {
             foreach ($this->rooms->all() as $candidate) {
                 if ((int) $candidate['id'] === $roomId) {
@@ -328,8 +336,17 @@ final readonly class ReservationController
                 $roomTypeId = (int) ($legacyRoom['room_type_id'] ?? 0);
                 if ($roomTypeId > 0) $values['room_type_id'] = (string) $roomTypeId;
             }
-            if ($roomTypeId > 0) $roomType = $this->roomTypes?->find($roomTypeId);
+            if ($roomTypeId > 0) $roomType = $this->roomTypes?->findPublic($roomTypeId);
             unset($values['room_id']);
+            $checkIn = is_string($values['check_in'] ?? null) ? $values['check_in'] : '';
+            $checkOut = is_string($values['check_out'] ?? null) ? $values['check_out'] : '';
+            $guestCount = (int) ($values['adults'] ?? $values['guests'] ?? 1) + (int) ($values['children'] ?? 0);
+            if ($roomType !== null && $this->availability !== null
+                && \HotelHub\Core\StayRules::isValidDate($checkIn)
+                && \HotelHub\Core\StayRules::isValidDate($checkOut) && $checkOut > $checkIn) {
+                $matchingTypes = $this->availability->search($checkIn, $checkOut, max(1, $guestCount), $roomTypeId);
+                $roomUnavailable = $matchingTypes === [] || !$matchingTypes[0]['is_available'];
+            }
         }
 
         $returningGuest = $user !== null && $user['role'] === 'guest'
@@ -352,6 +369,7 @@ final readonly class ReservationController
             'title' => 'Rezervim i ri',
             'room' => $room,
             'roomType' => $roomType,
+            'roomUnavailable' => $roomUnavailable,
             'rooms' => $isStaff ? $this->rooms->all() : [],
             'guests' => $isStaff ? $this->guests->all() : [],
             'isStaff' => $isStaff,

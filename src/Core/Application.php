@@ -31,6 +31,7 @@ use HotelHub\Controllers\WaitlistController;
 use HotelHub\Controllers\GuestRequestController;
 use HotelHub\Controllers\GuestIncidentController;
 use HotelHub\Controllers\GuestHistoryController;
+use HotelHub\Controllers\GuestExperienceController;
 use HotelHub\Controllers\HotelOperationsController;
 use HotelHub\Controllers\GuestFacilitiesController;
 use HotelHub\Controllers\HotelMapController;
@@ -60,6 +61,7 @@ use HotelHub\Repositories\StaffTaskRepository;
 use HotelHub\Repositories\GuestRequestRepository;
 use HotelHub\Repositories\GuestIncidentRepository;
 use HotelHub\Repositories\GuestPreferenceRepository;
+use HotelHub\Repositories\GuestExperienceRepository;
 use HotelHub\Repositories\HotelOperationsRepository;
 use HotelHub\Repositories\GuestFacilitiesRepository;
 use HotelHub\Repositories\HotelMapRepository;
@@ -143,7 +145,7 @@ final class Application
             Response::html(View::render('home', [
                 'title' => 'Hotel Erdi',
                 'user' => Auth::user(),
-                'roomTypes' => (new RoomTypeRepository($pdo))->all(),
+                'roomTypes' => (new RoomTypeRepository($pdo))->publicAll(),
                 'services' => (new ServiceRepository($pdo))->all(true),
                 'reviews' => (new ReviewRepository($pdo))->all(true, 6),
             ]));
@@ -278,6 +280,14 @@ final class Application
             ['POST','/staff/schedule/templates/apply','applyTemplate'],
         ]);
         $this->routes($router, GuestHistoryController::class, [['GET', '/admin/guests/{id}', 'show']]);
+        $this->routes($router, GuestExperienceController::class, [
+            ['GET','/operations/guest-experience','index'],
+            ['POST','/reservations/{id}/vip','markReservationVip'],
+            ['POST','/admin/guests/{id}/vip','markGuestVip'],
+            ['GET','/reservations/{id}/preparation','preparation'],
+            ['POST','/reservations/{id}/preparation/generate','generatePreparation'],
+            ['POST','/operations/guest-preparation/{id}','updateTask'],
+        ]);
         $this->routes($router, ReservationController::class, [
             ['GET', '/reservations', 'index'],
             ['GET', '/reservations/export.csv', 'exportCsv'],
@@ -318,7 +328,7 @@ final class Application
         $this->routes($router, DashboardController::class, [
             ['GET', '/dashboard', 'index'],
         ]);
-        $this->routes($router, AccountController::class, [['GET', '/account', 'index'], ['POST', '/account/preferences', 'updatePreferences']]);
+        $this->routes($router, AccountController::class, [['GET', '/account', 'index'], ['POST', '/account/preferences', 'updatePreferences'], ['POST','/account/stay-preferences','updateStayPreferences']]);
         $this->routes($router, ReportController::class, [
             ['GET', '/admin/reports', 'index'], ['GET', '/admin/reports.csv', 'exportCsv'], ['GET', '/admin/reports.pdf', 'exportPdf'],
         ]);
@@ -429,7 +439,7 @@ final class Application
             AvailabilityController::class => new AvailabilityController($this->availabilityService(), $this->get(RoomTypeRepository::class)),
             WaitlistController::class => new WaitlistController(
                 new WaitlistService($this->get(WaitlistRepository::class), $this->get(RoomTypeRepository::class)),
-                $this->get(RoomTypeRepository::class),
+                $this->get(RoomTypeRepository::class), $this->get(AvailabilityRepository::class),
             ),
             HotelOperationsController::class => new HotelOperationsController(
                 $this->get(HotelOperationsRepository::class), $this->get(RoomRepository::class),
@@ -446,8 +456,9 @@ final class Application
             ),
             GuestHistoryController::class => new GuestHistoryController(
                 $this->get(UserRepository::class), $this->get(ReservationRepository::class), $this->invoiceService(),
-                $this->get(ReviewRepository::class), $this->get(GuestPreferenceRepository::class),
+                $this->get(ReviewRepository::class), $this->get(GuestPreferenceRepository::class), $this->get(GuestExperienceRepository::class),
             ),
+            GuestExperienceController::class => new GuestExperienceController($this->get(GuestExperienceRepository::class)),
             ReservationController::class => new ReservationController(
                 $this->reservationService(), $this->invoiceService(), $this->get(RoomRepository::class),
                 $this->get(GuestRepository::class), $this->get(ServiceRepository::class),
@@ -593,6 +604,12 @@ final class Application
         }
         if ($repository === GuestFacilitiesRepository::class) {
             return $this->instances[$repository] ??= new GuestFacilitiesRepository($this->pdo(), $this->get(AuditLogRepository::class));
+        }
+        if ($repository === GuestPreferenceRepository::class) {
+            return $this->instances[$repository] ??= new GuestPreferenceRepository($this->pdo(), $this->get(AuditLogRepository::class));
+        }
+        if ($repository === GuestExperienceRepository::class) {
+            return $this->instances[$repository] ??= new GuestExperienceRepository($this->pdo(),$this->get(AuditLogRepository::class),$this->get(GuestPreferenceRepository::class));
         }
 
         return $this->instances[$repository] ??= new $repository($this->pdo());

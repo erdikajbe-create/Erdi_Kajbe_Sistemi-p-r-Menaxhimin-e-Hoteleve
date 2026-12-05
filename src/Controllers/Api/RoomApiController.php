@@ -39,7 +39,7 @@ final readonly class RoomApiController
     /** GET /api/room-types (të gjithë) */
     public function types(): void
     {
-        Response::json(['success' => true, 'data' => $this->types->all()]);
+        Response::json(['success' => true, 'data' => $this->types->publicAll()]);
     }
 
     public function createType(): void

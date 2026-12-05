@@ -9,6 +9,7 @@ use HotelHub\Core\Response;
 use HotelHub\Core\View;
 use HotelHub\Exceptions\NotFoundException;
 use HotelHub\Repositories\GuestPreferenceRepository;
+use HotelHub\Repositories\GuestExperienceRepository;
 use HotelHub\Repositories\ReservationRepository;
 use HotelHub\Repositories\ReviewRepository;
 use HotelHub\Repositories\UserRepository;
@@ -22,6 +23,7 @@ final readonly class GuestHistoryController
         private InvoiceService $invoices,
         private ReviewRepository $reviews,
         private GuestPreferenceRepository $preferences,
+        private GuestExperienceRepository $experience,
     ) {
     }
 
@@ -30,6 +32,7 @@ final readonly class GuestHistoryController
         Auth::requireRole('admin', 'receptionist');
         $user = $this->users->findById((int) $id);
         if ($user === null || $user['role'] !== 'guest') throw new NotFoundException('Profili i mysafirit nuk u gjet.');
+        $this->experience->logProfileView((int)$user['id'],(int)Auth::user()['id']);
         $rows = $this->reservations->search([], (int) $user['id'], 500);
         foreach ($rows as &$row) $row['invoice'] = $this->invoices->forReservation($row);
         unset($row);
@@ -53,6 +56,8 @@ final readonly class GuestHistoryController
         Response::html(View::render('guests/history', [
             'title' => 'Historiku i mysafirit', 'guest' => $user, 'reservations' => $rows,
             'reviews' => $reviews, 'preferences' => $preferences, 'celebrationInStay' => $celebrationInStay,
+            'vipProfile' => $this->experience->vipForUser((int)$user['id']),
+            'canManageVip'=>\HotelHub\Enums\RolePermissions::allows(Auth::user()['role'],'guest_experience.manage'),
         ]));
     }
 }

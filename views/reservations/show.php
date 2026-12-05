@@ -291,3 +291,25 @@ $canGuestReview = $isGuest && $status === ReservationStatus::CheckedOut && !$rev
 </section>
 <?php endif; ?>
 <?php if($isGuest&&in_array($reservation['status'],[ReservationStatus::Confirmed->value,ReservationStatus::CheckedIn->value],true)&&$parkingRequests===[]): ?><section class="panel"><h2>Tarifat e parkingut</h2><p class="muted">Tarifat për njësi (<?= e($parkingRates['rate_unit']??'free') ?>): Standard <?= e(number_format((float)($parkingRates['standard_rate']??0),2)) ?> · Familjar <?= e(number_format((float)($parkingRates['family_rate']??0),2)) ?> · Elektrik <?= e(number_format((float)($parkingRates['electric_rate']??0),2)) ?> · Qasje e posaçme <?= e(number_format((float)($parkingRates['accessible_rate']??0),2)) ?> · VIP <?= e(number_format((float)($parkingRates['vip_rate']??0),2)) ?>. Recepsioni konfirmon totalin para se të caktojë vendin.</p></section><?php endif ?>
+<?php if (\HotelHub\Enums\RolePermissions::allows($user['role'], 'guest_experience.preparation.view')): ?>
+    <section class="panel">
+        <h2><?= e(tr('Përgatitja dhe shenja VIP')) ?></h2>
+        <?php if (\HotelHub\Enums\RolePermissions::allows($user['role'], 'guest_experience.manage')): ?>
+            <p>
+                <?= e(tr((int) ($reservation['is_vip'] ?? 0) === 1
+                    ? 'Rezervimi është shënuar VIP.'
+                    : ((int) ($reservation['vip_status'] ?? 0) === 1 ? 'Profili i mysafirit është VIP.' : 'Nuk është shënuar VIP.'))) ?>
+            </p>
+            <form method="post" action="/reservations/<?= (int) $reservation['id'] ?>/vip" class="inline-form">
+                <?= csrf_field() ?>
+                <select name="is_vip">
+                    <option value="1" <?= (int) ($reservation['is_vip'] ?? 0) === 1 ? 'selected' : '' ?>><?= e(tr('Shëno VIP për këtë rezervim')) ?></option>
+                    <option value="0" <?= (int) ($reservation['is_vip'] ?? 0) === 0 ? 'selected' : '' ?>><?= e(tr('Hiq shenjën e rezervimit')) ?></option>
+                </select>
+                <input name="vip_reason" maxlength="250" value="<?= e($reservation['vip_reason'] ?? '') ?>" placeholder="<?= e(tr('Kategoria/arsyeja')) ?>">
+                <button class="button button--secondary"><?= e(tr('Ruaj')) ?></button>
+            </form>
+        <?php endif ?>
+        <a class="button button--light" href="/reservations/<?= (int) $reservation['id'] ?>/preparation"><?= e(tr('Hap listën e përgatitjes')) ?></a>
+    </section>
+<?php endif ?>

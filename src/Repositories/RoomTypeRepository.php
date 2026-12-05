@@ -36,6 +36,12 @@ final readonly class RoomTypeRepository
         return $types;
     }
 
+    /** Room types backed by at least one physical room; used on public booking pages. */
+    public function publicAll(): array
+    {
+        $statement=$this->pdo->query('SELECT id,name,name_en,description,description_en,image_path,base_price,capacity FROM room_types rt WHERE EXISTS (SELECT 1 FROM rooms r WHERE r.room_type_id=rt.id) ORDER BY base_price,name');$types=$statement->fetchAll();$amenities=$this->pdo->query('SELECT art.room_type_id,a.id,a.name,a.name_en FROM amenity_room_type art JOIN amenities a ON a.id=art.amenity_id ORDER BY a.name')->fetchAll();$byType=[];foreach($amenities as $amenity)$byType[(int)$amenity['room_type_id']][]=$amenity;foreach($types as &$type)$type['amenities']=$byType[(int)$type['id']]??[];unset($type);return $types;
+    }
+
     public function find(int $id): ?array
     {
         $statement = $this->pdo->prepare(
@@ -58,6 +64,8 @@ final readonly class RoomTypeRepository
 
         return $type;
     }
+
+    public function findPublic(int $id): ?array {$type=$this->find($id);if($type===null)return null;$q=$this->pdo->prepare('SELECT EXISTS(SELECT 1 FROM rooms WHERE room_type_id=:id)');$q->execute(['id'=>$id]);return (bool)$q->fetchColumn()?$type:null;}
 
     public function create(string $name, ?string $nameEn, ?string $description, ?string $descriptionEn, ?string $imagePath, string $price, int $capacity): int
     {

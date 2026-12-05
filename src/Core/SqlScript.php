@@ -25,6 +25,9 @@ final class SqlScript
         sort($files, SORT_STRING);
         if ($withSeed) {
             $files[] = $databaseDir . '/seed.sql';
+            if (is_file($databaseDir . '/seed_vip_room.sql')) {
+                $files[] = $databaseDir . '/seed_vip_room.sql';
+            }
         }
 
         return $files;

@@ -32,7 +32,13 @@
     <p class="muted">Llogaria juaj përfiton 10% zbritje për qëndrime të përfunduara më parë.</p>
 <?php endif; ?>
 
-<?php if ($room === null && !$isStaff && $roomType === null): ?>
+<?php if ($roomUnavailable): ?>
+    <section class="panel empty-state">
+        <h2>Kjo kategori dhome nuk është e disponueshme për datat e zgjedhura</h2>
+        <p>Zgjidhni data të tjera ose kërkoni dhoma të lira.</p>
+        <a class="button" href="/availability">Kërko dhoma</a>
+    </section>
+<?php elseif ($room === null && !$isStaff && $roomType === null): ?>
     <section class="panel empty-state">
         <h2>Zgjidhni fillimisht një dhomë</h2>
         <p>Kërkoni dhoma të lira sipas datave dhe klikoni "Rezervo".</p>

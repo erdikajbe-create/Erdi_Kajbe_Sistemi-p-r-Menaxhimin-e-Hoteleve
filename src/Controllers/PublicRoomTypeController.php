@@ -18,14 +18,14 @@ final readonly class PublicRoomTypeController
     {
         Response::html(View::render('public/room-types', [
             'title' => tr('Llojet e dhomave'),
-            'roomTypes' => $this->roomTypes->all(),
+            'roomTypes' => $this->roomTypes->publicAll(),
         ]));
     }
 
     public function show(string $id): void
     {
         $typeId = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        $roomType = $typeId === false ? null : $this->roomTypes->find((int) $typeId);
+        $roomType = $typeId === false ? null : $this->roomTypes->findPublic((int) $typeId);
         if ($roomType === null) {
             throw new NotFoundException('Ky lloj dhome nuk u gjet.', 'ROOM_TYPE_NOT_FOUND');
         }

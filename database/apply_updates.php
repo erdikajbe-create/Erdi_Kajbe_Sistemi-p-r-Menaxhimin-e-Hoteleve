@@ -33,4 +33,5 @@ foreach ($files as $file) {
     $lastApplied = $version;
     fwrite(STDOUT, 'U aplikua ' . basename($file) . "\n");
 }
+SqlScript::runFile($pdo, __DIR__ . '/seed_vip_room.sql');
 fwrite(STDOUT, "Përditësimi përfundoi. Të dhënat ekzistuese nuk u fshinë.\n");
