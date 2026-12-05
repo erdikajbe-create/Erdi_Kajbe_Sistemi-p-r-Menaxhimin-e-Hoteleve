@@ -82,4 +82,16 @@ final class RolePermissionsTest extends TestCase
         self::assertFalse(RolePermissions::allows('finance', 'stock.manage'));
         self::assertFalse(RolePermissions::allows('guest', 'stock.view'));
     }
+
+    public function testStaffSchedulePermissionsKeepStaffOnTheirOwnRoster(): void
+    {
+        self::assertTrue(RolePermissions::allows('admin', 'staff_schedule.publish'));
+        self::assertTrue(RolePermissions::allows('receptionist', 'staff_schedule.view_all'));
+        self::assertTrue(RolePermissions::allows('housekeeping', 'staff_schedule.view_own'));
+        self::assertTrue(RolePermissions::allows('maintenance', 'staff_schedule.requests.create'));
+        self::assertFalse(RolePermissions::allows('housekeeping', 'staff_schedule.view_all'));
+        self::assertFalse(RolePermissions::allows('housekeeping', 'staff_schedule.publish'));
+        self::assertFalse(RolePermissions::allows('finance', 'staff_schedule.view_all'));
+        self::assertFalse(RolePermissions::allows('guest', 'staff_schedule.view_own'));
+    }
 }

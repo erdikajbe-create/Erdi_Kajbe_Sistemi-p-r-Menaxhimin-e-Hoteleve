@@ -243,9 +243,3 @@ $counts = array_count_values(array_column($rooms, 'housekeeping_status'));
         </tbody></table></div>
     <?php endif; ?>
 </section>
-
-<section class="panel">
-    <h2>Turnet</h2>
-    <?php if ($canManageShifts): ?><form method="post" action="/staff-shifts" class="form-grid"><?= csrf_field() ?><div><label for="shift-user">Punonjësi</label><select id="shift-user" name="user_id" required><?php foreach ($staff as $person): ?><option value="<?= e($person['id']) ?>"><?= e($person['name']) ?> · <?= e($person['role']) ?></option><?php endforeach; ?></select></div><div><label for="shift-start">Fillimi</label><input id="shift-start" name="starts_at" type="datetime-local" required></div><div><label for="shift-end">Mbarimi</label><input id="shift-end" name="ends_at" type="datetime-local" required></div><div><label for="shift-notes">Shënime</label><input id="shift-notes" name="notes" maxlength="500"></div><button class="button" type="submit">Planifiko turnin</button></form><?php endif; ?>
-    <?php if ($shifts === []): ?><p class="muted">Nuk ka turne të planifikuara.</p><?php else: ?><div class="table-wrap"><table class="responsive-table"><thead><tr><th>Punonjësi</th><th>Roli</th><th>Fillimi</th><th>Mbarimi</th><th>Shënime</th></tr></thead><tbody><?php foreach ($shifts as $shift): ?><tr><td><?= e($shift['staff_name']) ?></td><td><?= e($shift['role']) ?></td><td><?= e($shift['starts_at']) ?></td><td><?= e($shift['ends_at']) ?></td><td><?= e($shift['notes'] ?? '—') ?></td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?>
-</section>

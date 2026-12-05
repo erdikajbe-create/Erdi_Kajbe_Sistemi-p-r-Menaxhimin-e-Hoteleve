@@ -26,6 +26,13 @@ final class RolePermissions
             'events.payments',
             'utilities.view',
             'stock.view',
+            'staff_schedule.view_all',
+            'staff_schedule.manage',
+            'staff_schedule.publish',
+            'staff_schedule.requests.approve',
+            'staff_schedule.attendance.manage',
+            'staff_schedule.settings',
+            'staff_schedule.reports',
         ],
         'housekeeping' => [
             'housekeeping.view',
@@ -39,6 +46,9 @@ final class RolePermissions
             'utilities.manage',
             'stock.view',
             'stock.manage',
+            'staff_schedule.view_own',
+            'staff_schedule.requests.create',
+            'staff_schedule.attendance.self',
         ],
         'maintenance' => [
             'maintenance.view',
@@ -55,6 +65,9 @@ final class RolePermissions
             'stock.manage',
             'stock.receive',
             'stock.orders.create',
+            'staff_schedule.view_own',
+            'staff_schedule.requests.create',
+            'staff_schedule.attendance.self',
         ],
         'finance' => [
             'reservations.view_all',

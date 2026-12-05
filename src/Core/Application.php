@@ -39,6 +39,7 @@ use HotelHub\Controllers\GiftVoucherController;
 use HotelHub\Controllers\SurveyController;
 use HotelHub\Controllers\UtilityController;
 use HotelHub\Controllers\StockController;
+use HotelHub\Controllers\StaffSchedulingController;
 use HotelHub\Controllers\EventManagementController;
 use HotelHub\Repositories\DashboardRepository;
 use HotelHub\Repositories\AuditLogRepository;
@@ -73,6 +74,7 @@ use HotelHub\Repositories\EventManagementRepository;
 use HotelHub\Repositories\EventOfferRepository;
 use HotelHub\Repositories\UtilityRepository;
 use HotelHub\Repositories\StockRepository;
+use HotelHub\Repositories\StaffSchedulingRepository;
 use HotelHub\Services\AuthService;
 use HotelHub\Services\AvailabilityService;
 use HotelHub\Services\RoomManagementService;
@@ -96,6 +98,8 @@ use HotelHub\Services\EventOfferService;
 use HotelHub\Services\PrivateEventDocumentStorage;
 use HotelHub\Services\UtilityConsumptionCalculator;
 use HotelHub\Services\UtilityManagementService;
+use HotelHub\Services\StaffSchedulingService;
+use HotelHub\Services\StaffShiftRules;
 use PDO;
 
 /**
@@ -257,6 +261,16 @@ final class Application
             ['POST', '/stock/counts', 'physicalCount'],
             ['POST', '/stock/orders', 'createOrder'], ['POST', '/stock/orders/{id}/status', 'orderStatus'],
             ['POST', '/stock/orders/{id}/lines/{line}/receive', 'receive'],
+        ]);
+        $this->routes($router, StaffSchedulingController::class, [
+            ['GET','/staff/schedule','index'], ['GET','/staff/schedule/hours.csv','exportHours'],
+            ['POST','/staff/schedule/create','createSchedule'], ['POST','/staff/schedule/shifts','addShift'],
+            ['POST','/staff/schedule/shifts/{id}/cancel','cancelShift'],
+            ['POST','/staff/schedule/copy-week','copyWeek'], ['POST','/staff/schedule/{id}/publish','publish'],
+            ['POST','/staff/schedule/requests','createRequest'], ['POST','/staff/schedule/requests/{id}/decide','decideRequest'],
+            ['POST','/staff/schedule/{id}/clock','clock'], ['POST','/staff/schedule/settings','saveSettings'],
+            ['POST','/staff/schedule/templates','saveTemplate'], ['POST','/staff/schedule/notifications/{id}/ack','acknowledgeNotification'],
+            ['POST','/staff/schedule/templates/apply','applyTemplate'],
         ]);
         $this->routes($router, GuestHistoryController::class, [['GET', '/admin/guests/{id}', 'show']]);
         $this->routes($router, ReservationController::class, [
@@ -464,6 +478,12 @@ final class Application
                 $this->get(UserRepository::class),
             ),
             StockController::class => new StockController($this->get(StockRepository::class)),
+            StaffSchedulingController::class => new StaffSchedulingController(
+                $this->get(StaffSchedulingRepository::class),
+                new StaffSchedulingService($this->get(StaffSchedulingRepository::class),$this->get(UserRepository::class),new StaffShiftRules(),(string)($this->appConfig['timezone']??'Europe/Belgrade')),
+                $this->get(UserRepository::class),(string)($this->appConfig['timezone']??'Europe/Belgrade'),new SmtpMailer($this->smtpConfig+['host'=>'','port'=>0,'username'=>'','password'=>'','encryption'=>'tls','from'=>'','from_name'=>'HotelHub']),
+                $this->get(StaffTaskRepository::class),
+            ),
             DashboardController::class => new DashboardController($this->get(DashboardRepository::class)),
             AuthApiController::class => new AuthApiController($this->authService()),
             AssistantApiController::class => new AssistantApiController(new HotelAssistantService(
@@ -562,6 +582,9 @@ final class Application
         }
         if ($repository === StockRepository::class) {
             return $this->instances[$repository] ??= new StockRepository($this->pdo(), $this->get(AuditLogRepository::class));
+        }
+        if ($repository === StaffSchedulingRepository::class) {
+            return $this->instances[$repository] ??= new StaffSchedulingRepository($this->pdo(), $this->get(AuditLogRepository::class));
         }
 
         return $this->instances[$repository] ??= new $repository($this->pdo());
