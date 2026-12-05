@@ -60,6 +60,9 @@ Ekzekuto migrimet shtesë, të cilat ruajnë tabelat dhe rreshtat ekzistues:
 C:\xampp11\php\php.exe database\apply_updates.php
 ```
 
+Beta acceptance, HTTPS deployment guidance, the 375 px visual checklist, and the KJF07
+availability benchmark are documented in [docs/BETA_READINESS.md](docs/BETA_READINESS.md).
+
 ### Email dhe pagesa online
 
 Plotëso konfigurimin `SMTP_*` në `.env` për email-at e kërkesave, konfirmimeve dhe anulimeve.
