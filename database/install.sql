@@ -50,3 +50,12 @@ SOURCE migrations/044_parking_management.sql;
 SOURCE migrations/045_vip_guest_experience.sql;
 SOURCE seed.sql;
 SOURCE seed_vip_room.sql;
+
+CREATE TABLE hotelhub_schema_migrations (
+    version INT UNSIGNED NOT NULL PRIMARY KEY,
+    applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+INSERT INTO hotelhub_schema_migrations (version) VALUES
+    (1),(2),(3),(4),(5),(6),(7),(8),(9),(10),(11),(12),(13),(14),(15),
+    (16),(17),(18),(19),(20),(21),(22),(23),(24),(25),(26),(27),(28),(29),(30),
+    (31),(32),(33),(34),(35),(36),(37),(38),(39),(40),(41),(42),(43),(44),(45);

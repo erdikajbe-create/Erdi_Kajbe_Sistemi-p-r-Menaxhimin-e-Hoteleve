@@ -73,8 +73,18 @@ try {
         );
     }
 
+    $pdo->exec(
+        'CREATE TABLE hotelhub_schema_migrations ('
+        . 'version INT UNSIGNED NOT NULL PRIMARY KEY, applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP'
+        . ') ENGINE=InnoDB',
+    );
+
     foreach (\HotelHub\Core\SqlScript::files(__DIR__) as $file) {
         \HotelHub\Core\SqlScript::runFile($pdo, $file);
+        if (preg_match('/^(\d{3})_.*\.sql$/', basename($file), $matches) === 1) {
+            $statement = $pdo->prepare('INSERT INTO hotelhub_schema_migrations (version) VALUES (:version)');
+            $statement->execute(['version' => (int) $matches[1]]);
+        }
         fwrite(STDOUT, sprintf("U ekzekutua: %s\n", basename($file)));
     }
 

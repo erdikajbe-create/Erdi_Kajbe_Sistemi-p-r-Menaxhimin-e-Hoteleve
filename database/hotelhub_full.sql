@@ -1,4 +1,4 @@
--- HotelHub: databaza e plote (skema + migrimet 001-030 + te dhena demo).
+-- HotelHub: databaza e plote (skema + migrimet 001-045 + te dhena demo).
 -- Importoje vetem ne databaze te RE ose BOSH. Ky skedar nuk fshin databaze ekzistuese.
 CREATE DATABASE IF NOT EXISTS hotelhub CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE hotelhub;
@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS users (
 -- ===== 002_create_room_types.sql =====
 -- 002 · room_types
 CREATE TABLE IF NOT EXISTS room_types (
-    
+
     id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
     name        VARCHAR(80)   NOT NULL,
     description TEXT          NULL,
@@ -970,6 +970,1340 @@ ALTER TABLE maintenance_issue_history
     ADD COLUMN details JSON NULL AFTER event_type;
 
 
+-- ===== 031_email_notification_delivery.sql =====
+-- Durable, idempotent delivery records for reservation email events.
+CREATE TABLE IF NOT EXISTS email_delivery_logs (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    reservation_id INT UNSIGNED NOT NULL,
+    event VARCHAR(60) NOT NULL,
+    recipient_email VARCHAR(254) NULL,
+    language ENUM('sq','en') NOT NULL DEFAULT 'sq',
+    status ENUM('sending','sent','failed') NOT NULL DEFAULT 'sending',
+    attempts TINYINT UNSIGNED NOT NULL DEFAULT 1,
+    error_message VARCHAR(500) NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    sent_at TIMESTAMP NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_email_delivery_reservation_event (reservation_id, event),
+    KEY idx_email_delivery_status (status, created_at),
+    CONSTRAINT fk_email_delivery_reservation FOREIGN KEY (reservation_id)
+        REFERENCES reservations (id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+ALTER TABLE arrival_reminders
+    ADD COLUMN recipient_email VARCHAR(254) NULL AFTER reservation_id,
+    ADD COLUMN updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP AFTER created_at;
+
+ALTER TABLE guest_preferences
+    ADD COLUMN email_language ENUM('sq','en') NOT NULL DEFAULT 'sq' AFTER messaging_channel;
+
+
+-- ===== 032_reservation_stay_events.sql =====
+CREATE TABLE IF NOT EXISTS reservation_stay_events (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    reservation_id INT UNSIGNED NOT NULL,
+    room_id INT UNSIGNED NOT NULL,
+    actor_id INT UNSIGNED NULL,
+    event_type ENUM('check_in','check_out') NOT NULL,
+    special_requests TEXT NULL,
+    room_condition TEXT NULL,
+    invoice_total DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    paid_total DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    balance_due DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    occurred_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_stay_event_reservation_type (reservation_id, event_type),
+    KEY idx_stay_event_reservation (reservation_id, occurred_at),
+    KEY idx_stay_event_room (room_id, occurred_at),
+    KEY idx_stay_event_actor (actor_id, occurred_at),
+    CONSTRAINT fk_stay_event_reservation FOREIGN KEY (reservation_id) REFERENCES reservations (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_stay_event_room FOREIGN KEY (room_id) REFERENCES rooms (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_stay_event_actor FOREIGN KEY (actor_id) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+
+-- ===== 033_pricing_rules_and_reservation_rates.sql =====
+CREATE TABLE IF NOT EXISTS pricing_rules (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name VARCHAR(120) NOT NULL,
+    room_type_id INT UNSIGNED NULL,
+    starts_on DATE NOT NULL,
+    ends_on DATE NOT NULL,
+    weekdays_mask TINYINT UNSIGNED NOT NULL DEFAULT 127 COMMENT 'bit 0=Mon ... bit 6=Sun',
+    pricing_mode ENUM('fixed','increase_percent','decrease_percent') NOT NULL,
+    price_value DECIMAL(10,2) NOT NULL,
+    priority SMALLINT UNSIGNED NOT NULL DEFAULT 100,
+    active TINYINT(1) NOT NULL DEFAULT 1,
+    created_by INT UNSIGNED NULL,
+    updated_by INT UNSIGNED NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_pricing_rule_match (active, room_type_id, starts_on, ends_on, priority),
+    CONSTRAINT fk_pricing_rule_room_type FOREIGN KEY (room_type_id) REFERENCES room_types (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_pricing_rule_creator FOREIGN KEY (created_by) REFERENCES users (id) ON DELETE SET NULL,
+    CONSTRAINT fk_pricing_rule_updater FOREIGN KEY (updated_by) REFERENCES users (id) ON DELETE SET NULL,
+    CONSTRAINT chk_pricing_rule_dates CHECK (ends_on >= starts_on),
+    CONSTRAINT chk_pricing_rule_weekdays CHECK (weekdays_mask BETWEEN 1 AND 127),
+    CONSTRAINT chk_pricing_rule_value CHECK (price_value >= 0),
+    CONSTRAINT chk_pricing_rule_percent CHECK (pricing_mode = 'fixed' OR price_value <= 500)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS reservation_nightly_prices (
+    reservation_id INT UNSIGNED NOT NULL,
+    stay_date DATE NOT NULL,
+    base_rate DECIMAL(10,2) NOT NULL,
+    applied_rate DECIMAL(10,2) NOT NULL,
+    pricing_rule_id INT UNSIGNED NULL,
+    rule_name_snapshot VARCHAR(120) NULL,
+    rule_mode_snapshot ENUM('fixed','increase_percent','decrease_percent') NULL,
+    rule_value_snapshot DECIMAL(10,2) NULL,
+    rule_priority_snapshot SMALLINT UNSIGNED NULL,
+    recorded_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (reservation_id, stay_date),
+    KEY idx_reservation_nightly_rule (pricing_rule_id),
+    CONSTRAINT fk_nightly_price_reservation FOREIGN KEY (reservation_id) REFERENCES reservations (id) ON DELETE CASCADE,
+    CONSTRAINT fk_nightly_price_rule FOREIGN KEY (pricing_rule_id) REFERENCES pricing_rules (id) ON DELETE SET NULL,
+    CONSTRAINT chk_nightly_rate_nonnegative CHECK (base_rate >= 0 AND applied_rate >= 0)
+) ENGINE=InnoDB;
+
+
+-- ===== 034_room_type_public_content.sql =====
+ALTER TABLE room_types
+    ADD COLUMN description_en TEXT NULL AFTER description,
+    ADD COLUMN image_path VARCHAR(255) NULL AFTER description_en;
+
+
+-- ===== 035_room_type_english_names.sql =====
+ALTER TABLE room_types
+    ADD COLUMN name_en VARCHAR(80) NULL AFTER name;
+
+ALTER TABLE amenities
+    ADD COLUMN name_en VARCHAR(80) NULL AFTER name;
+
+
+-- ===== 036_guest_incidents.sql =====
+CREATE TABLE IF NOT EXISTS guest_incidents (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    code VARCHAR(20) NOT NULL,
+    user_id INT UNSIGNED NOT NULL,
+    reservation_id INT UNSIGNED NOT NULL,
+    room_id INT UNSIGNED NULL,
+    category ENUM('room','cleanliness','noise','staff','safety','billing','service_other') NOT NULL,
+    title VARCHAR(160) NOT NULL,
+    description TEXT NOT NULL,
+    priority ENUM('low','normal','high','urgent') NOT NULL DEFAULT 'normal',
+    status ENUM('new','in_review','waiting','resolved','closed') NOT NULL DEFAULT 'new',
+    assigned_to INT UNSIGNED NULL,
+    response_due_at DATETIME NOT NULL,
+    resolved_at DATETIME NULL,
+    closed_at DATETIME NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), UNIQUE KEY uq_guest_incidents_code (code),
+    KEY idx_guest_incidents_guest (user_id, created_at),
+    KEY idx_guest_incidents_queue (status, priority, response_due_at),
+    KEY idx_guest_incidents_reservation (reservation_id),
+    CONSTRAINT fk_guest_incidents_user FOREIGN KEY (user_id) REFERENCES users(id),
+    CONSTRAINT fk_guest_incidents_reservation FOREIGN KEY (reservation_id) REFERENCES reservations(id),
+    CONSTRAINT fk_guest_incidents_room FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE SET NULL,
+    CONSTRAINT fk_guest_incidents_assignee FOREIGN KEY (assigned_to) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS guest_incident_messages (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    incident_id BIGINT UNSIGNED NOT NULL,
+    user_id INT UNSIGNED NOT NULL,
+    is_internal TINYINT(1) NOT NULL DEFAULT 0,
+    message TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), KEY idx_guest_incident_messages_incident (incident_id, created_at),
+    CONSTRAINT fk_guest_incident_messages_incident FOREIGN KEY (incident_id) REFERENCES guest_incidents(id),
+    CONSTRAINT fk_guest_incident_messages_user FOREIGN KEY (user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS guest_incident_history (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    incident_id BIGINT UNSIGNED NOT NULL,
+    actor_id INT UNSIGNED NOT NULL,
+    action VARCHAR(40) NOT NULL,
+    before_value VARCHAR(255) NULL,
+    after_value VARCHAR(255) NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), KEY idx_guest_incident_history_incident (incident_id, created_at),
+    CONSTRAINT fk_guest_incident_history_incident FOREIGN KEY (incident_id) REFERENCES guest_incidents(id),
+    CONSTRAINT fk_guest_incident_history_actor FOREIGN KEY (actor_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- ===== 037_payment_idempotency.sql =====
+ALTER TABLE payments
+    ADD COLUMN idempotency_key CHAR(64) NULL AFTER received_by,
+    ADD UNIQUE KEY uq_payments_idempotency_key (idempotency_key);
+
+
+-- ===== 038_room_ready_delivery.sql =====
+ALTER TABLE message_delivery_logs
+    MODIFY status ENUM('sending','sent','failed','skipped') NOT NULL,
+    ADD COLUMN delivery_key CHAR(64) NULL AFTER event,
+    ADD COLUMN attempts TINYINT UNSIGNED NOT NULL DEFAULT 1 AFTER status,
+    ADD UNIQUE KEY uq_message_delivery_key (delivery_key);
+
+
+-- ===== 039_event_management.sql =====
+CREATE TABLE IF NOT EXISTS event_spaces (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    code VARCHAR(30) NOT NULL,
+    name VARCHAR(120) NOT NULL,
+    description TEXT NULL,
+    image_path VARCHAR(255) NULL,
+    location VARCHAR(160) NULL,
+    min_capacity SMALLINT UNSIGNED NOT NULL DEFAULT 1,
+    max_capacity SMALLINT UNSIGNED NOT NULL,
+    hourly_rate DECIMAL(10,2) NOT NULL DEFAULT 0,
+    half_day_rate DECIMAL(10,2) NOT NULL DEFAULT 0,
+    full_day_rate DECIMAL(10,2) NOT NULL DEFAULT 0,
+    weekend_multiplier DECIMAL(5,2) NOT NULL DEFAULT 1.00,
+    setup_minutes SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    cleanup_minutes SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    status ENUM('active','inactive','maintenance') NOT NULL DEFAULT 'active',
+    created_by INT UNSIGNED NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), UNIQUE KEY uq_event_spaces_code (code),
+    KEY idx_event_spaces_status_capacity (status,max_capacity),
+    CONSTRAINT fk_event_spaces_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT chk_event_spaces_capacity CHECK (min_capacity > 0 AND max_capacity >= min_capacity),
+    CONSTRAINT chk_event_spaces_rates CHECK (hourly_rate >= 0 AND half_day_rate >= 0 AND full_day_rate >= 0),
+    CONSTRAINT chk_event_spaces_weekend CHECK (weekend_multiplier >= 1 AND weekend_multiplier <= 5)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS event_space_layouts (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    space_id INT UNSIGNED NOT NULL,
+    name VARCHAR(80) NOT NULL,
+    layout_type ENUM('theatre','classroom','round_tables','u_shape','banquet','custom') NOT NULL DEFAULT 'custom',
+    capacity SMALLINT UNSIGNED NOT NULL,
+    instructions VARCHAR(1000) NULL,
+    is_default TINYINT(1) NOT NULL DEFAULT 0,
+    PRIMARY KEY (id), UNIQUE KEY uq_event_space_layout (space_id,name),
+    CONSTRAINT fk_event_layout_space FOREIGN KEY (space_id) REFERENCES event_spaces(id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS event_resources (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    code VARCHAR(40) NOT NULL,
+    name VARCHAR(120) NOT NULL,
+    category ENUM('audio_visual','furniture','catering','accessibility','other') NOT NULL DEFAULT 'other',
+    total_quantity SMALLINT UNSIGNED NOT NULL DEFAULT 1,
+    unit_cost DECIMAL(10,2) NOT NULL DEFAULT 0,
+    location VARCHAR(160) NULL,
+    condition_status ENUM('good','worn','damaged','lost') NOT NULL DEFAULT 'good',
+    status ENUM('active','maintenance','inactive') NOT NULL DEFAULT 'active',
+    notes VARCHAR(1000) NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), UNIQUE KEY uq_event_resources_code (code),
+    CONSTRAINT chk_event_resources_qty CHECK (total_quantity >= 0),
+    CONSTRAINT chk_event_resources_cost CHECK (unit_cost >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS event_catering_packages (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name VARCHAR(120) NOT NULL,
+    description TEXT NULL,
+    price_per_person DECIMAL(10,2) NOT NULL,
+    internal_cost_per_person DECIMAL(10,2) NOT NULL DEFAULT 0,
+    min_people SMALLINT UNSIGNED NOT NULL DEFAULT 1,
+    lead_hours SMALLINT UNSIGNED NOT NULL DEFAULT 24,
+    active TINYINT(1) NOT NULL DEFAULT 1,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), UNIQUE KEY uq_event_catering_name (name),
+    CONSTRAINT chk_event_catering_prices CHECK (price_per_person >= 0 AND internal_cost_per_person >= 0),
+    CONSTRAINT chk_event_catering_people CHECK (min_people > 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS event_vendors (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name VARCHAR(150) NOT NULL,
+    contact_name VARCHAR(120) NULL,
+    email VARCHAR(254) NULL,
+    phone VARCHAR(40) NULL,
+    service_type VARCHAR(100) NOT NULL,
+    payment_terms VARCHAR(500) NULL,
+    lead_days SMALLINT UNSIGNED NOT NULL DEFAULT 1,
+    active TINYINT(1) NOT NULL DEFAULT 1,
+    notes TEXT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), KEY idx_event_vendors_active (active,name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS event_bookings (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    code VARCHAR(24) NOT NULL,
+    space_id INT UNSIGNED NOT NULL,
+    reservation_id INT UNSIGNED NULL,
+    guest_id INT UNSIGNED NULL,
+    title VARCHAR(180) NOT NULL,
+    event_type VARCHAR(80) NOT NULL,
+    organization VARCHAR(160) NULL,
+    organizer_name VARCHAR(120) NOT NULL,
+    organizer_email VARCHAR(254) NULL,
+    organizer_phone VARCHAR(40) NULL,
+    starts_at DATETIME NOT NULL,
+    ends_at DATETIME NOT NULL,
+    timezone VARCHAR(64) NOT NULL DEFAULT 'Europe/Belgrade',
+    attendees SMALLINT UNSIGNED NOT NULL,
+    layout_id INT UNSIGNED NULL,
+    layout_snapshot VARCHAR(80) NULL,
+    access_requirements VARCHAR(1500) NULL,
+    dietary_notes VARCHAR(1500) NULL,
+    setup_minutes SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    cleanup_minutes SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    price_mode ENUM('hourly','half_day','full_day') NOT NULL DEFAULT 'hourly',
+    space_rate_snapshot DECIMAL(10,2) NOT NULL DEFAULT 0,
+    weekend_multiplier_snapshot DECIMAL(5,2) NOT NULL DEFAULT 1,
+    subtotal DECIMAL(10,2) NOT NULL DEFAULT 0,
+    tax_percent DECIMAL(5,2) NOT NULL DEFAULT 0,
+    tax_amount DECIMAL(10,2) NOT NULL DEFAULT 0,
+    total_amount DECIMAL(10,2) NOT NULL DEFAULT 0,
+    quote_expires_at DATETIME NULL,
+    status ENUM('inquiry','offered','pending','confirmed','in_progress','completed','cancelled') NOT NULL DEFAULT 'inquiry',
+    cancellation_reason VARCHAR(500) NULL,
+    post_event_condition VARCHAR(2000) NULL,
+    post_event_damage_notes VARCHAR(2000) NULL,
+    post_event_lost_items VARCHAR(1500) NULL,
+    post_event_completed_by INT UNSIGNED NULL,
+    post_event_completed_at DATETIME NULL,
+    created_by INT UNSIGNED NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), UNIQUE KEY uq_event_bookings_code (code),
+    KEY idx_event_bookings_space_dates (space_id,starts_at,ends_at,status),
+    KEY idx_event_bookings_status_dates (status,starts_at),
+    KEY idx_event_bookings_reservation (reservation_id),
+    CONSTRAINT fk_event_booking_space FOREIGN KEY (space_id) REFERENCES event_spaces(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_event_booking_reservation FOREIGN KEY (reservation_id) REFERENCES reservations(id) ON DELETE SET NULL,
+    CONSTRAINT fk_event_booking_guest FOREIGN KEY (guest_id) REFERENCES guests(id) ON DELETE SET NULL,
+    CONSTRAINT fk_event_booking_layout FOREIGN KEY (layout_id) REFERENCES event_space_layouts(id) ON DELETE SET NULL,
+    CONSTRAINT fk_event_booking_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT fk_event_booking_post_event_user FOREIGN KEY (post_event_completed_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT chk_event_booking_dates CHECK (ends_at > starts_at),
+    CONSTRAINT chk_event_booking_attendees CHECK (attendees > 0),
+    CONSTRAINT chk_event_booking_money CHECK (subtotal >= 0 AND tax_percent >= 0 AND tax_amount >= 0 AND total_amount >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS event_space_blocks (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    space_id INT UNSIGNED NOT NULL,
+    starts_at DATETIME NOT NULL,
+    ends_at DATETIME NOT NULL,
+    reason VARCHAR(500) NOT NULL,
+    created_by INT UNSIGNED NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), KEY idx_event_space_blocks_dates (space_id,starts_at,ends_at),
+    CONSTRAINT fk_event_block_space FOREIGN KEY (space_id) REFERENCES event_spaces(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_event_block_user FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT chk_event_block_dates CHECK (ends_at > starts_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS event_booking_items (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    booking_id BIGINT UNSIGNED NOT NULL,
+    item_type ENUM('service','catering','damage','other') NOT NULL DEFAULT 'service',
+    name_snapshot VARCHAR(160) NOT NULL,
+    quantity DECIMAL(10,2) NOT NULL DEFAULT 1,
+    unit_price DECIMAL(10,2) NOT NULL,
+    unit_cost DECIMAL(10,2) NOT NULL DEFAULT 0,
+    approved TINYINT(1) NOT NULL DEFAULT 1,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), KEY idx_event_booking_items_booking (booking_id),
+    CONSTRAINT fk_event_item_booking FOREIGN KEY (booking_id) REFERENCES event_bookings(id) ON DELETE RESTRICT,
+    CONSTRAINT chk_event_item_values CHECK (quantity > 0 AND unit_price >= 0 AND unit_cost >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS event_booking_resources (
+    booking_id BIGINT UNSIGNED NOT NULL,
+    resource_id INT UNSIGNED NOT NULL,
+    quantity SMALLINT UNSIGNED NOT NULL,
+    unit_cost_snapshot DECIMAL(10,2) NOT NULL DEFAULT 0,
+    PRIMARY KEY (booking_id,resource_id),
+    CONSTRAINT fk_event_booking_resource_booking FOREIGN KEY (booking_id) REFERENCES event_bookings(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_event_booking_resource_asset FOREIGN KEY (resource_id) REFERENCES event_resources(id) ON DELETE RESTRICT,
+    CONSTRAINT chk_event_booking_resource_qty CHECK (quantity > 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS event_booking_catering (
+    booking_id BIGINT UNSIGNED NOT NULL,
+    package_id INT UNSIGNED NULL,
+    name_snapshot VARCHAR(120) NOT NULL,
+    people SMALLINT UNSIGNED NOT NULL,
+    unit_price_snapshot DECIMAL(10,2) NOT NULL,
+    unit_cost_snapshot DECIMAL(10,2) NOT NULL DEFAULT 0,
+    order_deadline DATETIME NULL,
+    dietary_notes VARCHAR(1500) NULL,
+    PRIMARY KEY (booking_id),
+    CONSTRAINT fk_event_booking_catering_booking FOREIGN KEY (booking_id) REFERENCES event_bookings(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_event_booking_catering_package FOREIGN KEY (package_id) REFERENCES event_catering_packages(id) ON DELETE SET NULL,
+    CONSTRAINT chk_event_booking_catering_people CHECK (people > 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS event_staff_assignments (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    booking_id BIGINT UNSIGNED NOT NULL,
+    user_id INT UNSIGNED NOT NULL,
+    assignment_type ENUM('setup','service','kitchen','cleaning','technical','security','other') NOT NULL DEFAULT 'other',
+    starts_at DATETIME NOT NULL,
+    ends_at DATETIME NOT NULL,
+    notes VARCHAR(1000) NULL,
+    created_by INT UNSIGNED NULL,
+    PRIMARY KEY (id), KEY idx_event_staff_shift (user_id,starts_at,ends_at),
+    CONSTRAINT fk_event_staff_booking FOREIGN KEY (booking_id) REFERENCES event_bookings(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_event_staff_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_event_staff_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT chk_event_staff_dates CHECK (ends_at > starts_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS event_tasks (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    booking_id BIGINT UNSIGNED NOT NULL,
+    title VARCHAR(160) NOT NULL,
+    details VARCHAR(1500) NULL,
+    assigned_to INT UNSIGNED NULL,
+    due_at DATETIME NULL,
+    status ENUM('open','in_progress','done','cancelled') NOT NULL DEFAULT 'open',
+    completed_at DATETIME NULL,
+    created_by INT UNSIGNED NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), KEY idx_event_tasks_status_due (status,due_at),
+    CONSTRAINT fk_event_task_booking FOREIGN KEY (booking_id) REFERENCES event_bookings(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_event_task_assignee FOREIGN KEY (assigned_to) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT fk_event_task_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS event_vendors_orders (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    booking_id BIGINT UNSIGNED NOT NULL,
+    vendor_id INT UNSIGNED NOT NULL,
+    description VARCHAR(1000) NOT NULL,
+    due_at DATETIME NULL,
+    cost DECIMAL(10,2) NOT NULL DEFAULT 0,
+    status ENUM('requested','confirmed','ordered','delivered','cancelled') NOT NULL DEFAULT 'requested',
+    responsible_user_id INT UNSIGNED NULL,
+    created_by INT UNSIGNED NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), KEY idx_event_vendor_orders_status_due (status,due_at),
+    CONSTRAINT fk_event_order_booking FOREIGN KEY (booking_id) REFERENCES event_bookings(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_event_order_vendor FOREIGN KEY (vendor_id) REFERENCES event_vendors(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_event_order_responsible FOREIGN KEY (responsible_user_id) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT fk_event_order_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT chk_event_order_cost CHECK (cost >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS event_costs (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    booking_id BIGINT UNSIGNED NOT NULL,
+    vendor_id INT UNSIGNED NULL,
+    category ENUM('food','staff','equipment','vendor','damage','other') NOT NULL DEFAULT 'other',
+    description VARCHAR(500) NOT NULL,
+    amount DECIMAL(10,2) NOT NULL,
+    is_billable TINYINT(1) NOT NULL DEFAULT 0,
+    approved_by INT UNSIGNED NULL,
+    approved_at DATETIME NULL,
+    created_by INT UNSIGNED NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), KEY idx_event_costs_booking (booking_id),
+    CONSTRAINT fk_event_cost_booking FOREIGN KEY (booking_id) REFERENCES event_bookings(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_event_cost_vendor FOREIGN KEY (vendor_id) REFERENCES event_vendors(id) ON DELETE SET NULL,
+    CONSTRAINT fk_event_cost_approver FOREIGN KEY (approved_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT fk_event_cost_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT chk_event_cost_amount CHECK (amount >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS event_booking_payments (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    booking_id BIGINT UNSIGNED NOT NULL,
+    amount DECIMAL(10,2) NOT NULL,
+    method ENUM('cash','card','bank_transfer') NOT NULL,
+    reference VARCHAR(100) NULL,
+    received_by INT UNSIGNED NULL,
+    paid_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), KEY idx_event_booking_payments (booking_id,paid_at),
+    CONSTRAINT fk_event_payment_booking FOREIGN KEY (booking_id) REFERENCES event_bookings(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_event_payment_user FOREIGN KEY (received_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT chk_event_payment_amount CHECK (amount > 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS event_booking_history (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    booking_id BIGINT UNSIGNED NOT NULL,
+    actor_id INT UNSIGNED NULL,
+    action VARCHAR(60) NOT NULL,
+    before_data JSON NULL,
+    after_data JSON NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), KEY idx_event_booking_history (booking_id,created_at),
+    CONSTRAINT fk_event_history_booking FOREIGN KEY (booking_id) REFERENCES event_bookings(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_event_history_actor FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- ===== 040_event_offers_contracts_documents.sql =====
+CREATE TABLE IF NOT EXISTS event_offer_templates (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name VARCHAR(120) NOT NULL,
+    event_type VARCHAR(80) NOT NULL,
+    terms TEXT NOT NULL,
+    payment_terms TEXT NULL,
+    cancellation_terms TEXT NULL,
+    active TINYINT(1) NOT NULL DEFAULT 1,
+    created_by INT UNSIGNED NULL,
+    updated_by INT UNSIGNED NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), UNIQUE KEY uq_event_offer_template_name (name),
+    CONSTRAINT fk_event_template_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT fk_event_template_updater FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS event_offers (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    booking_id BIGINT UNSIGNED NOT NULL,
+    template_id INT UNSIGNED NULL,
+    version_no SMALLINT UNSIGNED NOT NULL,
+    document_number VARCHAR(40) NOT NULL,
+    status ENUM('draft','sent','accepted','rejected','expired') NOT NULL DEFAULT 'draft',
+    snapshot JSON NOT NULL,
+    terms TEXT NOT NULL,
+    payment_terms TEXT NULL,
+    cancellation_terms TEXT NULL,
+    expires_at DATETIME NOT NULL,
+    created_by INT UNSIGNED NULL,
+    sent_at DATETIME NULL,
+    accepted_at DATETIME NULL,
+    accepted_by_user_id INT UNSIGNED NULL,
+    accepted_by_name VARCHAR(160) NULL,
+    rejected_at DATETIME NULL,
+    rejected_by_name VARCHAR(160) NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), UNIQUE KEY uq_event_offer_version (booking_id,version_no), UNIQUE KEY uq_event_offer_number (document_number),
+    KEY idx_event_offer_status_expiry (status,expires_at),
+    CONSTRAINT fk_event_offer_booking FOREIGN KEY (booking_id) REFERENCES event_bookings(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_event_offer_template FOREIGN KEY (template_id) REFERENCES event_offer_templates(id) ON DELETE SET NULL,
+    CONSTRAINT fk_event_offer_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT fk_event_offer_accept_user FOREIGN KEY (accepted_by_user_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS event_contract_versions (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    offer_id BIGINT UNSIGNED NOT NULL,
+    version_no SMALLINT UNSIGNED NOT NULL,
+    document_number VARCHAR(40) NOT NULL,
+    snapshot JSON NOT NULL,
+    pdf_path VARCHAR(255) NULL,
+    created_by INT UNSIGNED NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), UNIQUE KEY uq_event_contract_version (offer_id,version_no), UNIQUE KEY uq_event_contract_number (document_number),
+    CONSTRAINT fk_event_contract_offer FOREIGN KEY (offer_id) REFERENCES event_offers(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_event_contract_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS event_document_files (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    booking_id BIGINT UNSIGNED NOT NULL,
+    offer_id BIGINT UNSIGNED NULL,
+    contract_version_id BIGINT UNSIGNED NULL,
+    document_type ENUM('offer_pdf','contract_pdf','confirmation_pdf','attachment') NOT NULL,
+    original_name VARCHAR(180) NOT NULL,
+    stored_name CHAR(64) NOT NULL,
+    mime_type VARCHAR(80) NOT NULL,
+    file_size INT UNSIGNED NOT NULL,
+    uploaded_by INT UNSIGNED NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), UNIQUE KEY uq_event_document_stored_name (stored_name), KEY idx_event_document_booking (booking_id,created_at),
+    CONSTRAINT fk_event_document_booking FOREIGN KEY (booking_id) REFERENCES event_bookings(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_event_document_offer FOREIGN KEY (offer_id) REFERENCES event_offers(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_event_document_contract FOREIGN KEY (contract_version_id) REFERENCES event_contract_versions(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_event_document_user FOREIGN KEY (uploaded_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS event_offer_email_logs (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    offer_id BIGINT UNSIGNED NOT NULL,
+    recipient_email VARCHAR(254) NOT NULL,
+    status ENUM('sending','sent','failed') NOT NULL DEFAULT 'sending',
+    attempts SMALLINT UNSIGNED NOT NULL DEFAULT 1,
+    error_message VARCHAR(500) NULL,
+    sent_at DATETIME NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), UNIQUE KEY uq_event_offer_email_delivery (offer_id),
+    CONSTRAINT fk_event_offer_email_offer FOREIGN KEY (offer_id) REFERENCES event_offers(id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS event_payment_installments (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    booking_id BIGINT UNSIGNED NOT NULL,
+    label VARCHAR(120) NOT NULL,
+    amount DECIMAL(10,2) NOT NULL,
+    due_date DATE NOT NULL,
+    status ENUM('due','paid','cancelled') NOT NULL DEFAULT 'due',
+    created_by INT UNSIGNED NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), KEY idx_event_installment_due (booking_id,status,due_date),
+    CONSTRAINT fk_event_installment_booking FOREIGN KEY (booking_id) REFERENCES event_bookings(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_event_installment_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT chk_event_installment_amount CHECK (amount > 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- ===== 041_utility_management.sql =====
+CREATE TABLE IF NOT EXISTS utility_meters (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    meter_code VARCHAR(40) NOT NULL,
+    name VARCHAR(120) NOT NULL,
+    source ENUM('energy','water','gas','heating','other') NOT NULL,
+    unit VARCHAR(16) NOT NULL,
+    meter_type ENUM('main','submeter','virtual') NOT NULL DEFAULT 'main',
+    parent_id BIGINT UNSIGNED NULL,
+    building VARCHAR(120) NULL,
+    floor_label VARCHAR(40) NULL,
+    zone VARCHAR(120) NULL,
+    asset_name VARCHAR(120) NULL,
+    location VARCHAR(180) NOT NULL,
+    active_from DATE NOT NULL,
+    initial_reading DECIMAL(16,4) NOT NULL DEFAULT 0,
+    multiplier DECIMAL(12,5) NOT NULL DEFAULT 1,
+    generation INT UNSIGNED NOT NULL DEFAULT 0,
+    zone_status ENUM('open','closed') NOT NULL DEFAULT 'open',
+    status ENUM('active','inactive','maintenance') NOT NULL DEFAULT 'active',
+    created_by INT UNSIGNED NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), UNIQUE KEY uq_utility_meter_code (meter_code),
+    KEY idx_utility_meter_filters (source,status,building,zone),
+    CONSTRAINT fk_utility_meter_parent FOREIGN KEY (parent_id) REFERENCES utility_meters(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_utility_meter_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT chk_utility_meter_multiplier CHECK (multiplier > 0),
+    CONSTRAINT chk_utility_meter_initial CHECK (initial_reading >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS utility_meter_config_history (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    meter_id BIGINT UNSIGNED NOT NULL,
+    actor_id INT UNSIGNED NULL,
+    before_data JSON NULL,
+    after_data JSON NOT NULL,
+    changed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), KEY idx_utility_meter_history (meter_id,changed_at),
+    CONSTRAINT fk_utility_config_meter FOREIGN KEY (meter_id) REFERENCES utility_meters(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_utility_config_actor FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS utility_readings (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    meter_id BIGINT UNSIGNED NOT NULL,
+    read_at DATETIME NOT NULL,
+    value DECIMAL(16,4) NOT NULL,
+    unit VARCHAR(16) NOT NULL,
+    generation INT UNSIGNED NOT NULL DEFAULT 0,
+    reading_type ENUM('baseline','reading','replacement','correction') NOT NULL DEFAULT 'reading',
+    data_source ENUM('manual','csv','smart_meter','correction','replacement') NOT NULL DEFAULT 'manual',
+    notes VARCHAR(1000) NULL,
+    correction_reason VARCHAR(500) NULL,
+    supersedes_id BIGINT UNSIGNED NULL,
+    superseded_at DATETIME NULL,
+    recorded_by INT UNSIGNED NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), KEY idx_utility_reading_time (meter_id,read_at,generation),
+    KEY idx_utility_reading_superseded (meter_id,superseded_at),
+    CONSTRAINT fk_utility_reading_meter FOREIGN KEY (meter_id) REFERENCES utility_meters(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_utility_reading_supersedes FOREIGN KEY (supersedes_id) REFERENCES utility_readings(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_utility_reading_user FOREIGN KEY (recorded_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT chk_utility_reading_value CHECK (value >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS utility_import_batches (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    batch_code CHAR(32) NOT NULL,
+    row_count SMALLINT UNSIGNED NOT NULL,
+    created_by INT UNSIGNED NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), UNIQUE KEY uq_utility_import_batch (batch_code),
+    CONSTRAINT fk_utility_import_user FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS utility_tariffs (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name VARCHAR(120) NOT NULL,
+    source ENUM('energy','water','gas','heating','other') NOT NULL,
+    zone VARCHAR(120) NULL,
+    valid_from DATE NOT NULL,
+    valid_to DATE NULL,
+    unit_price DECIMAL(14,6) NOT NULL,
+    fixed_fee DECIMAL(12,2) NOT NULL DEFAULT 0,
+    tax_percent DECIMAL(5,2) NOT NULL DEFAULT 0,
+    currency CHAR(3) NOT NULL DEFAULT 'EUR',
+    rate_source VARCHAR(180) NOT NULL,
+    tiers JSON NULL,
+    created_by INT UNSIGNED NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), KEY idx_utility_tariff_lookup (source,zone,valid_from,valid_to),
+    CONSTRAINT fk_utility_tariff_user FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT chk_utility_tariff_dates CHECK (valid_to IS NULL OR valid_to >= valid_from),
+    CONSTRAINT chk_utility_tariff_values CHECK (unit_price >= 0 AND fixed_fee >= 0 AND tax_percent >= 0 AND tax_percent <= 100)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS utility_calculations (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    meter_id BIGINT UNSIGNED NOT NULL,
+    period_from DATE NOT NULL,
+    period_to DATE NOT NULL,
+    revision SMALLINT UNSIGNED NOT NULL,
+    consumption DECIMAL(18,4) NOT NULL,
+    unit VARCHAR(16) NOT NULL,
+    amount DECIMAL(14,2) NULL,
+    currency CHAR(3) NULL,
+    tariff_snapshot JSON NULL,
+    formula VARCHAR(1000) NOT NULL,
+    completeness ENUM('complete','partial','unrated') NOT NULL,
+    calculated_by INT UNSIGNED NULL,
+    calculated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), UNIQUE KEY uq_utility_calculation_revision (meter_id,period_from,period_to,revision),
+    KEY idx_utility_calculation_period (period_from,period_to,meter_id),
+    CONSTRAINT fk_utility_calculation_meter FOREIGN KEY (meter_id) REFERENCES utility_meters(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_utility_calculation_user FOREIGN KEY (calculated_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT chk_utility_calculation_dates CHECK (period_to >= period_from),
+    CONSTRAINT chk_utility_calculation_values CHECK (consumption >= 0 AND (amount IS NULL OR amount >= 0))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS utility_budgets (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    source ENUM('energy','water','gas','heating','other') NOT NULL,
+    zone VARCHAR(120) NULL,
+    period_month DATE NOT NULL,
+    budget_amount DECIMAL(14,2) NOT NULL,
+    currency CHAR(3) NOT NULL DEFAULT 'EUR',
+    savings_target_percent DECIMAL(5,2) NOT NULL DEFAULT 0,
+    baseline_description VARCHAR(500) NOT NULL,
+    created_by INT UNSIGNED NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), UNIQUE KEY uq_utility_budget (source,zone,period_month),
+    CONSTRAINT fk_utility_budget_user FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT chk_utility_budget_values CHECK (budget_amount >= 0 AND savings_target_percent >= 0 AND savings_target_percent <= 100)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS utility_thresholds (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    meter_id BIGINT UNSIGNED NULL,
+    source ENUM('energy','water','gas','heating','other') NULL,
+    zone VARCHAR(120) NULL,
+    max_period_consumption DECIMAL(16,4) NULL,
+    max_period_cost DECIMAL(14,2) NULL,
+    max_variance_percent DECIMAL(7,2) NULL,
+    missing_after_days SMALLINT UNSIGNED NOT NULL DEFAULT 14,
+    severity ENUM('low','normal','high','urgent') NOT NULL DEFAULT 'high',
+    active TINYINT(1) NOT NULL DEFAULT 1,
+    created_by INT UNSIGNED NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), KEY idx_utility_threshold_scope (active,meter_id,source,zone),
+    CONSTRAINT fk_utility_threshold_meter FOREIGN KEY (meter_id) REFERENCES utility_meters(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_utility_threshold_user FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT chk_utility_threshold_values CHECK ((max_period_consumption IS NULL OR max_period_consumption >= 0) AND (max_period_cost IS NULL OR max_period_cost >= 0) AND (max_variance_percent IS NULL OR max_variance_percent >= 0))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS utility_alerts (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    dedupe_key CHAR(64) NOT NULL,
+    meter_id BIGINT UNSIGNED NULL,
+    alert_type ENUM('high_consumption','high_cost','variance','missing_reading','possible_leak','closed_zone_use','data_gap') NOT NULL,
+    severity ENUM('low','normal','high','urgent') NOT NULL,
+    status ENUM('open','reviewed','closed') NOT NULL DEFAULT 'open',
+    location_snapshot VARCHAR(180) NOT NULL,
+    current_value DECIMAL(18,4) NULL,
+    threshold_value DECIMAL(18,4) NULL,
+    unit VARCHAR(24) NULL,
+    message VARCHAR(500) NOT NULL,
+    assigned_to INT UNSIGNED NULL,
+    action_note VARCHAR(1500) NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    reviewed_by INT UNSIGNED NULL,
+    reviewed_at DATETIME NULL,
+    closed_by INT UNSIGNED NULL,
+    closed_at DATETIME NULL,
+    PRIMARY KEY (id), UNIQUE KEY uq_utility_alert_dedupe (dedupe_key),
+    KEY idx_utility_alert_status (status,severity,created_at),
+    CONSTRAINT fk_utility_alert_meter FOREIGN KEY (meter_id) REFERENCES utility_meters(id) ON DELETE SET NULL,
+    CONSTRAINT fk_utility_alert_assignee FOREIGN KEY (assigned_to) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT fk_utility_alert_reviewer FOREIGN KEY (reviewed_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT fk_utility_alert_closer FOREIGN KEY (closed_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS utility_alert_history (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    alert_id BIGINT UNSIGNED NOT NULL,
+    actor_id INT UNSIGNED NULL,
+    action VARCHAR(40) NOT NULL,
+    before_data JSON NULL,
+    after_data JSON NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), KEY idx_utility_alert_history (alert_id,created_at),
+    CONSTRAINT fk_utility_alert_history_alert FOREIGN KEY (alert_id) REFERENCES utility_alerts(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_utility_alert_history_user FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS utility_alert_tasks (
+    alert_id BIGINT UNSIGNED NOT NULL,
+    staff_task_id BIGINT UNSIGNED NOT NULL,
+    PRIMARY KEY (alert_id,staff_task_id),
+    CONSTRAINT fk_utility_alert_task_alert FOREIGN KEY (alert_id) REFERENCES utility_alerts(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_utility_alert_task_staff FOREIGN KEY (staff_task_id) REFERENCES staff_tasks(id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS utility_notification_logs (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    alert_id BIGINT UNSIGNED NOT NULL,
+    user_id INT UNSIGNED NOT NULL,
+    channel ENUM('email','in_app') NOT NULL,
+    status ENUM('sending','sent','failed') NOT NULL DEFAULT 'sending',
+    attempts SMALLINT UNSIGNED NOT NULL DEFAULT 1,
+    error_message VARCHAR(500) NULL,
+    sent_at DATETIME NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), UNIQUE KEY uq_utility_notification (alert_id,user_id,channel),
+    CONSTRAINT fk_utility_notification_alert FOREIGN KEY (alert_id) REFERENCES utility_alerts(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_utility_notification_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- ===== 042_stock_procurement.sql =====
+CREATE TABLE IF NOT EXISTS stock_categories (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name VARCHAR(100) NOT NULL,
+    description VARCHAR(500) NULL,
+    active TINYINT(1) NOT NULL DEFAULT 1,
+    created_by INT UNSIGNED NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), UNIQUE KEY uq_stock_category_name (name),
+    CONSTRAINT fk_stock_category_user FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS stock_warehouses (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    code VARCHAR(30) NOT NULL,
+    name VARCHAR(120) NOT NULL,
+    building VARCHAR(120) NULL,
+    floor_label VARCHAR(40) NULL,
+    sector VARCHAR(100) NULL,
+    active TINYINT(1) NOT NULL DEFAULT 1,
+    created_by INT UNSIGNED NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), UNIQUE KEY uq_stock_warehouse_code (code),
+    CONSTRAINT fk_stock_warehouse_user FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS stock_suppliers (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name VARCHAR(160) NOT NULL,
+    contact_name VARCHAR(120) NULL,
+    email VARCHAR(190) NULL,
+    phone VARCHAR(40) NULL,
+    payment_terms VARCHAR(300) NULL,
+    currency CHAR(3) NOT NULL DEFAULT 'EUR',
+    lead_time_days SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    notes VARCHAR(1500) NULL,
+    active TINYINT(1) NOT NULL DEFAULT 1,
+    created_by INT UNSIGNED NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), KEY idx_stock_supplier_name (name,active),
+    CONSTRAINT fk_stock_supplier_user FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS stock_items (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    sku VARCHAR(60) NOT NULL,
+    barcode VARCHAR(100) NULL,
+    name VARCHAR(160) NOT NULL,
+    category_id INT UNSIGNED NULL,
+    description VARCHAR(1500) NULL,
+    unit VARCHAR(24) NOT NULL,
+    unit_cost DECIMAL(14,4) NOT NULL DEFAULT 0,
+    currency CHAR(3) NOT NULL DEFAULT 'EUR',
+    tax_percent DECIMAL(5,2) NOT NULL DEFAULT 0,
+    preferred_supplier_id INT UNSIGNED NULL,
+    default_warehouse_id INT UNSIGNED NULL,
+    minimum_qty DECIMAL(14,3) NOT NULL DEFAULT 0,
+    safety_qty DECIMAL(14,3) NOT NULL DEFAULT 0,
+    reorder_point DECIMAL(14,3) NOT NULL DEFAULT 0,
+    perishable TINYINT(1) NOT NULL DEFAULT 0,
+    storage_notes VARCHAR(500) NULL,
+    active TINYINT(1) NOT NULL DEFAULT 1,
+    created_by INT UNSIGNED NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), UNIQUE KEY uq_stock_item_sku (sku), UNIQUE KEY uq_stock_item_barcode (barcode),
+    KEY idx_stock_item_category (category_id,active),
+    CONSTRAINT fk_stock_item_category FOREIGN KEY (category_id) REFERENCES stock_categories(id) ON DELETE SET NULL,
+    CONSTRAINT fk_stock_item_supplier FOREIGN KEY (preferred_supplier_id) REFERENCES stock_suppliers(id) ON DELETE SET NULL,
+    CONSTRAINT fk_stock_item_warehouse FOREIGN KEY (default_warehouse_id) REFERENCES stock_warehouses(id) ON DELETE SET NULL,
+    CONSTRAINT fk_stock_item_user FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT chk_stock_item_values CHECK (unit_cost >= 0 AND tax_percent BETWEEN 0 AND 100 AND minimum_qty >= 0 AND safety_qty >= 0 AND reorder_point >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS stock_balances (
+    item_id BIGINT UNSIGNED NOT NULL,
+    warehouse_id INT UNSIGNED NOT NULL,
+    quantity DECIMAL(14,3) NOT NULL DEFAULT 0,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (item_id,warehouse_id),
+    CONSTRAINT fk_stock_balance_item FOREIGN KEY (item_id) REFERENCES stock_items(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_stock_balance_warehouse FOREIGN KEY (warehouse_id) REFERENCES stock_warehouses(id) ON DELETE RESTRICT,
+    CONSTRAINT chk_stock_balance_qty CHECK (quantity >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS stock_purchase_orders (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    order_code VARCHAR(40) NOT NULL,
+    supplier_id INT UNSIGNED NOT NULL,
+    warehouse_id INT UNSIGNED NOT NULL,
+    status ENUM('draft','pending_approval','approved','sent','partially_received','received','cancelled') NOT NULL DEFAULT 'draft',
+    currency CHAR(3) NOT NULL DEFAULT 'EUR',
+    shipping_cost DECIMAL(14,2) NOT NULL DEFAULT 0,
+    expected_delivery DATE NULL,
+    department VARCHAR(80) NULL,
+    notes VARCHAR(1500) NULL,
+    created_by INT UNSIGNED NOT NULL,
+    approved_by INT UNSIGNED NULL,
+    approved_at DATETIME NULL,
+    sent_at DATETIME NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), UNIQUE KEY uq_stock_order_code (order_code), KEY idx_stock_order_status_date (status,expected_delivery),
+    CONSTRAINT fk_stock_order_supplier FOREIGN KEY (supplier_id) REFERENCES stock_suppliers(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_stock_order_warehouse FOREIGN KEY (warehouse_id) REFERENCES stock_warehouses(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_stock_order_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_stock_order_approver FOREIGN KEY (approved_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT chk_stock_order_shipping CHECK (shipping_cost >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS stock_purchase_order_lines (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    order_id BIGINT UNSIGNED NOT NULL,
+    item_id BIGINT UNSIGNED NOT NULL,
+    item_name_snapshot VARCHAR(160) NOT NULL,
+    sku_snapshot VARCHAR(60) NOT NULL,
+    unit_snapshot VARCHAR(24) NOT NULL,
+    qty_ordered DECIMAL(14,3) NOT NULL,
+    qty_received DECIMAL(14,3) NOT NULL DEFAULT 0,
+    unit_cost DECIMAL(14,4) NOT NULL,
+    tax_percent DECIMAL(5,2) NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), KEY idx_stock_order_line (order_id,item_id),
+    CONSTRAINT fk_stock_order_line_order FOREIGN KEY (order_id) REFERENCES stock_purchase_orders(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_stock_order_line_item FOREIGN KEY (item_id) REFERENCES stock_items(id) ON DELETE RESTRICT,
+    CONSTRAINT chk_stock_order_line_values CHECK (qty_ordered > 0 AND qty_received >= 0 AND qty_received <= qty_ordered AND unit_cost >= 0 AND tax_percent BETWEEN 0 AND 100)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS stock_lots (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    item_id BIGINT UNSIGNED NOT NULL,
+    warehouse_id INT UNSIGNED NOT NULL,
+    lot_code VARCHAR(100) NULL,
+    expires_on DATE NULL,
+    quantity DECIMAL(14,3) NOT NULL DEFAULT 0,
+    received_at DATETIME NOT NULL,
+    PRIMARY KEY (id), KEY idx_stock_lot_expiry (item_id,warehouse_id,expires_on),
+    CONSTRAINT fk_stock_lot_item FOREIGN KEY (item_id) REFERENCES stock_items(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_stock_lot_warehouse FOREIGN KEY (warehouse_id) REFERENCES stock_warehouses(id) ON DELETE RESTRICT,
+    CONSTRAINT chk_stock_lot_qty CHECK (quantity >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS stock_movements (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    item_id BIGINT UNSIGNED NOT NULL,
+    warehouse_id INT UNSIGNED NOT NULL,
+    lot_id BIGINT UNSIGNED NULL,
+    movement_type ENUM('purchase','consumption','transfer_in','transfer_out','return_supplier','return_stock','loss','damage','expiry','adjustment','count') NOT NULL,
+    quantity_delta DECIMAL(14,3) NOT NULL,
+    unit_cost DECIMAL(14,4) NOT NULL DEFAULT 0,
+    currency CHAR(3) NOT NULL DEFAULT 'EUR',
+    department VARCHAR(80) NULL,
+    reference_type VARCHAR(40) NULL,
+    reference_id BIGINT UNSIGNED NULL,
+    reason VARCHAR(500) NOT NULL,
+    actor_id INT UNSIGNED NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), KEY idx_stock_movement_history (item_id,warehouse_id,created_at), KEY idx_stock_movement_department (department,created_at),
+    CONSTRAINT fk_stock_movement_item FOREIGN KEY (item_id) REFERENCES stock_items(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_stock_movement_warehouse FOREIGN KEY (warehouse_id) REFERENCES stock_warehouses(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_stock_movement_lot FOREIGN KEY (lot_id) REFERENCES stock_lots(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_stock_movement_actor FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT chk_stock_movement_nonzero CHECK (quantity_delta <> 0 AND unit_cost >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS stock_transfers (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    item_id BIGINT UNSIGNED NOT NULL,
+    source_warehouse_id INT UNSIGNED NOT NULL,
+    destination_warehouse_id INT UNSIGNED NOT NULL,
+    quantity DECIMAL(14,3) NOT NULL,
+    reason VARCHAR(500) NOT NULL,
+    actor_id INT UNSIGNED NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_stock_transfer_item FOREIGN KEY (item_id) REFERENCES stock_items(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_stock_transfer_source FOREIGN KEY (source_warehouse_id) REFERENCES stock_warehouses(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_stock_transfer_destination FOREIGN KEY (destination_warehouse_id) REFERENCES stock_warehouses(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_stock_transfer_actor FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT chk_stock_transfer_values CHECK (quantity > 0 AND source_warehouse_id <> destination_warehouse_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS stock_counts (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    warehouse_id INT UNSIGNED NOT NULL,
+    status ENUM('draft','completed','cancelled') NOT NULL DEFAULT 'draft',
+    reason VARCHAR(500) NOT NULL,
+    created_by INT UNSIGNED NULL,
+    completed_by INT UNSIGNED NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    completed_at DATETIME NULL,
+    PRIMARY KEY (id), CONSTRAINT fk_stock_count_warehouse FOREIGN KEY (warehouse_id) REFERENCES stock_warehouses(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_stock_count_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT fk_stock_count_completer FOREIGN KEY (completed_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS stock_count_lines (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    count_id BIGINT UNSIGNED NOT NULL,
+    item_id BIGINT UNSIGNED NOT NULL,
+    expected_qty DECIMAL(14,3) NOT NULL,
+    counted_qty DECIMAL(14,3) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), UNIQUE KEY uq_stock_count_item (count_id,item_id),
+    CONSTRAINT fk_stock_count_line_count FOREIGN KEY (count_id) REFERENCES stock_counts(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_stock_count_line_item FOREIGN KEY (item_id) REFERENCES stock_items(id) ON DELETE RESTRICT,
+    CONSTRAINT chk_stock_count_line_qty CHECK (expected_qty >= 0 AND counted_qty >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- ===== 043_staff_shift_planning.sql =====
+CREATE TABLE IF NOT EXISTS staff_schedules (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    department VARCHAR(80) NOT NULL,
+    period_start DATE NOT NULL,
+    period_end DATE NOT NULL,
+    version_no SMALLINT UNSIGNED NOT NULL DEFAULT 1,
+    status ENUM('draft','published','archived') NOT NULL DEFAULT 'draft',
+    timezone VARCHAR(80) NOT NULL DEFAULT 'Europe/Belgrade',
+    notes VARCHAR(1000) NULL,
+    created_by INT UNSIGNED NULL,
+    published_by INT UNSIGNED NULL,
+    published_at DATETIME NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), UNIQUE KEY uq_staff_schedule_version (department,period_start,version_no),
+    KEY idx_staff_schedule_period (status,period_start,period_end),
+    CONSTRAINT fk_staff_schedule_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT fk_staff_schedule_publisher FOREIGN KEY (published_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT chk_staff_schedule_dates CHECK (period_end >= period_start)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE staff_shifts
+    ADD COLUMN schedule_id BIGINT UNSIGNED NULL AFTER user_id,
+    ADD COLUMN department VARCHAR(80) NOT NULL DEFAULT 'general' AFTER schedule_id,
+    ADD COLUMN role_snapshot VARCHAR(40) NULL AFTER department,
+    ADD COLUMN location VARCHAR(120) NULL AFTER role_snapshot,
+    ADD COLUMN break_minutes SMALLINT UNSIGNED NOT NULL DEFAULT 0 AFTER ends_at,
+    ADD COLUMN timezone VARCHAR(80) NOT NULL DEFAULT 'Europe/Belgrade' AFTER break_minutes,
+    ADD COLUMN shift_status ENUM('scheduled','cancelled') NOT NULL DEFAULT 'scheduled' AFTER timezone,
+    ADD KEY idx_staff_shift_schedule (schedule_id,starts_at,ends_at),
+    ADD KEY idx_staff_shift_department_time (department,starts_at,ends_at),
+    ADD CONSTRAINT fk_staff_shift_schedule FOREIGN KEY (schedule_id) REFERENCES staff_schedules(id) ON DELETE RESTRICT;
+
+CREATE TABLE IF NOT EXISTS staff_schedule_history (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    schedule_id BIGINT UNSIGNED NOT NULL,
+    actor_id INT UNSIGNED NULL,
+    action VARCHAR(40) NOT NULL,
+    before_data JSON NULL,
+    after_data JSON NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), KEY idx_staff_schedule_history (schedule_id,created_at),
+    CONSTRAINT fk_staff_schedule_history_schedule FOREIGN KEY (schedule_id) REFERENCES staff_schedules(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_staff_schedule_history_actor FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS staff_shift_requests (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    request_type ENUM('availability','time_off','swap') NOT NULL,
+    availability_type ENUM('available','unavailable') NULL,
+    requester_id INT UNSIGNED NOT NULL,
+    replacement_user_id INT UNSIGNED NULL,
+    shift_id BIGINT UNSIGNED NULL,
+    requested_start DATETIME NULL,
+    requested_end DATETIME NULL,
+    reason VARCHAR(1000) NOT NULL,
+    status ENUM('pending','replacement_approved','approved','rejected','cancelled') NOT NULL DEFAULT 'pending',
+    replacement_decided_by INT UNSIGNED NULL,
+    replacement_decided_at DATETIME NULL,
+    manager_decided_by INT UNSIGNED NULL,
+    manager_decided_at DATETIME NULL,
+    manager_note VARCHAR(1000) NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), KEY idx_staff_shift_request_status (status,created_at), KEY idx_staff_shift_request_user (requester_id,status),
+    CONSTRAINT fk_staff_shift_request_user FOREIGN KEY (requester_id) REFERENCES users(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_staff_shift_request_replacement FOREIGN KEY (replacement_user_id) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT fk_staff_shift_request_shift FOREIGN KEY (shift_id) REFERENCES staff_shifts(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_staff_shift_request_replacement_actor FOREIGN KEY (replacement_decided_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT fk_staff_shift_request_manager FOREIGN KEY (manager_decided_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT chk_staff_shift_request_dates CHECK (requested_end IS NULL OR requested_start IS NULL OR requested_end > requested_start)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS staff_shift_request_history (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    request_id BIGINT UNSIGNED NOT NULL,
+    actor_id INT UNSIGNED NULL,
+    action VARCHAR(40) NOT NULL,
+    before_status VARCHAR(32) NULL,
+    after_status VARCHAR(32) NOT NULL,
+    note VARCHAR(1000) NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), KEY idx_staff_shift_request_history (request_id,created_at),
+    CONSTRAINT fk_staff_shift_request_history_request FOREIGN KEY (request_id) REFERENCES staff_shift_requests(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_staff_shift_request_history_actor FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS staff_shift_attendance (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    shift_id BIGINT UNSIGNED NOT NULL,
+    clock_in DATETIME NULL,
+    clock_out DATETIME NULL,
+    break_minutes SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    clock_in_source ENUM('manual','device') NOT NULL DEFAULT 'manual',
+    clock_out_source ENUM('manual','device') NULL,
+    status ENUM('open','complete','review') NOT NULL DEFAULT 'open',
+    note VARCHAR(500) NULL,
+    recorded_by INT UNSIGNED NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), UNIQUE KEY uq_staff_attendance_shift (shift_id), KEY idx_staff_attendance_times (clock_in,clock_out,status),
+    CONSTRAINT fk_staff_attendance_shift FOREIGN KEY (shift_id) REFERENCES staff_shifts(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_staff_attendance_recorder FOREIGN KEY (recorded_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT chk_staff_attendance_times CHECK (clock_out IS NULL OR clock_in IS NULL OR clock_out >= clock_in)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS staff_schedule_settings (
+    id TINYINT UNSIGNED NOT NULL,
+    timezone VARCHAR(80) NOT NULL DEFAULT 'Europe/Belgrade',
+    max_weekly_hours DECIMAL(5,2) NULL,
+    min_rest_hours DECIMAL(5,2) NULL,
+    min_days_off_per_week TINYINT UNSIGNED NULL,
+    critical_roles JSON NULL,
+    updated_by INT UNSIGNED NULL,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), CONSTRAINT chk_staff_schedule_settings_id CHECK (id=1),
+    CONSTRAINT fk_staff_schedule_settings_user FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS staff_schedule_templates (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name VARCHAR(120) NOT NULL,
+    department VARCHAR(80) NOT NULL,
+    definition JSON NOT NULL,
+    active TINYINT(1) NOT NULL DEFAULT 1,
+    created_by INT UNSIGNED NULL,
+    updated_by INT UNSIGNED NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), KEY idx_staff_schedule_template (department,active),
+    CONSTRAINT fk_staff_schedule_template_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT fk_staff_schedule_template_updater FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS staff_schedule_notifications (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    schedule_id BIGINT UNSIGNED NULL,
+    shift_id BIGINT UNSIGNED NULL,
+    user_id INT UNSIGNED NOT NULL,
+    channel ENUM('in_app','email') NOT NULL,
+    status ENUM('pending','sent','failed') NOT NULL DEFAULT 'pending',
+    message VARCHAR(500) NOT NULL,
+    error_message VARCHAR(500) NULL,
+    sent_at DATETIME NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), UNIQUE KEY uq_staff_schedule_notification (schedule_id,user_id,channel), KEY idx_staff_shift_notifications (user_id,status,created_at),
+    CONSTRAINT fk_staff_shift_notification_schedule FOREIGN KEY (schedule_id) REFERENCES staff_schedules(id) ON DELETE SET NULL,
+    CONSTRAINT fk_staff_shift_notification_shift FOREIGN KEY (shift_id) REFERENCES staff_shifts(id) ON DELETE SET NULL,
+    CONSTRAINT fk_staff_shift_notification_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- ===== 044_parking_management.sql =====
+ALTER TABLE parking_spaces
+    ADD COLUMN zone VARCHAR(80) NOT NULL DEFAULT 'Main',
+    ADD COLUMN floor_label VARCHAR(40) NULL,
+    ADD COLUMN sector VARCHAR(40) NULL,
+    ADD COLUMN space_type ENUM('standard','family','electric','accessible','vip') NOT NULL DEFAULT 'standard',
+    ADD COLUMN space_status ENUM('free','reserved','occupied','out_of_service') NOT NULL DEFAULT 'free',
+    ADD COLUMN reserved_for ENUM('guest','staff','special') NOT NULL DEFAULT 'guest',
+    ADD COLUMN capacity TINYINT UNSIGNED NOT NULL DEFAULT 1,
+    ADD COLUMN max_length_cm SMALLINT UNSIGNED NULL,
+    ADD COLUMN max_width_cm SMALLINT UNSIGNED NULL,
+    ADD COLUMN max_height_cm SMALLINT UNSIGNED NULL,
+    ADD COLUMN maintenance_reason VARCHAR(500) NULL,
+    ADD COLUMN maintenance_until DATETIME NULL,
+    ADD COLUMN charger_connector VARCHAR(40) NULL,
+    ADD COLUMN charger_power_kw DECIMAL(6,2) NULL,
+    ADD COLUMN charger_status ENUM('not_applicable','available','in_use','out_of_service') NOT NULL DEFAULT 'not_applicable',
+    ADD COLUMN updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    ADD KEY idx_parking_space_status (space_status,zone,sector);
+
+ALTER TABLE parking_requests
+    ADD COLUMN plate_country CHAR(2) NULL,
+    ADD COLUMN requested_space_type ENUM('standard','family','electric','accessible','vip') NOT NULL DEFAULT 'standard',
+    ADD COLUMN vehicle_color VARCHAR(40) NULL,
+    ADD COLUMN expected_entry_at DATETIME NULL,
+    ADD COLUMN expected_exit_at DATETIME NULL,
+    ADD COLUMN actual_entry_at DATETIME NULL,
+    ADD COLUMN actual_exit_at DATETIME NULL,
+    ADD COLUMN operational_notes VARCHAR(1000) NULL,
+    ADD COLUMN fee_amount DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    ADD COLUMN fee_unit ENUM('free','night','day','hour','flat') NOT NULL DEFAULT 'free',
+    ADD COLUMN fee_rate DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    ADD COLUMN approved_by INT UNSIGNED NULL,
+    ADD COLUMN walk_in TINYINT(1) NOT NULL DEFAULT 0,
+    ADD COLUMN updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    ADD KEY idx_parking_actual_presence (actual_entry_at,actual_exit_at,status),
+    ADD CONSTRAINT fk_parking_request_approver FOREIGN KEY (approved_by) REFERENCES users(id) ON DELETE SET NULL;
+
+ALTER TABLE reservation_service
+    ADD COLUMN parking_request_id BIGINT UNSIGNED NULL,
+    ADD UNIQUE KEY uq_reservation_service_parking_request (parking_request_id),
+    ADD CONSTRAINT fk_reservation_service_parking_request FOREIGN KEY (parking_request_id) REFERENCES parking_requests(id) ON DELETE SET NULL;
+
+CREATE TABLE IF NOT EXISTS parking_rate_settings (
+    id TINYINT UNSIGNED NOT NULL PRIMARY KEY,
+    rate_unit ENUM('free','night','day','hour','flat') NOT NULL DEFAULT 'free',
+    standard_rate DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    family_rate DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    electric_rate DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    accessible_rate DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    vip_rate DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    updated_by INT UNSIGNED NULL,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_parking_rates_user FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS parking_space_history (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    parking_request_id BIGINT UNSIGNED NULL,
+    parking_space_id INT UNSIGNED NULL,
+    actor_id INT UNSIGNED NULL,
+    action VARCHAR(40) NOT NULL,
+    details JSON NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_parking_history_request (parking_request_id,created_at),
+    CONSTRAINT fk_parking_history_request FOREIGN KEY (parking_request_id) REFERENCES parking_requests(id) ON DELETE SET NULL,
+    CONSTRAINT fk_parking_history_space FOREIGN KEY (parking_space_id) REFERENCES parking_spaces(id) ON DELETE SET NULL,
+    CONSTRAINT fk_parking_history_actor FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS parking_waitlist (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    reservation_id INT UNSIGNED NOT NULL,
+    requested_start DATETIME NOT NULL,
+    requested_end DATETIME NOT NULL,
+    space_type ENUM('standard','family','electric','accessible','vip') NOT NULL DEFAULT 'standard',
+    status ENUM('waiting','offered','accepted','cancelled','expired') NOT NULL DEFAULT 'waiting',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_parking_waitlist_period (status,requested_start,requested_end),
+    CONSTRAINT fk_parking_waitlist_reservation FOREIGN KEY (reservation_id) REFERENCES reservations(id) ON DELETE CASCADE,
+    CONSTRAINT chk_parking_waitlist_dates CHECK (requested_end > requested_start)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS parking_incidents (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    parking_space_id INT UNSIGNED NULL,
+    parking_request_id BIGINT UNSIGNED NULL,
+    reported_by INT UNSIGNED NULL,
+    assigned_to INT UNSIGNED NULL,
+    incident_type ENUM('damage','accident','obstruction','lost_item','other') NOT NULL,
+    description VARCHAR(3000) NOT NULL,
+    status ENUM('open','in_progress','resolved','closed') NOT NULL DEFAULT 'open',
+    image_path VARCHAR(255) NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    KEY idx_parking_incident_status (status,created_at),
+    CONSTRAINT fk_parking_incident_space FOREIGN KEY (parking_space_id) REFERENCES parking_spaces(id) ON DELETE SET NULL,
+    CONSTRAINT fk_parking_incident_request FOREIGN KEY (parking_request_id) REFERENCES parking_requests(id) ON DELETE SET NULL,
+    CONSTRAINT fk_parking_incident_reporter FOREIGN KEY (reported_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT fk_parking_incident_assignee FOREIGN KEY (assigned_to) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- ===== 045_vip_guest_experience.sql =====
+ALTER TABLE guests
+    ADD COLUMN vip_status TINYINT(1) NOT NULL DEFAULT 0,
+    ADD COLUMN vip_reason VARCHAR(250) NULL,
+    ADD COLUMN vip_updated_by INT UNSIGNED NULL,
+    ADD COLUMN vip_updated_at DATETIME NULL,
+    ADD CONSTRAINT fk_guest_vip_updated_by FOREIGN KEY (vip_updated_by) REFERENCES users(id) ON DELETE SET NULL;
+
+ALTER TABLE reservations
+    ADD COLUMN is_vip TINYINT(1) NOT NULL DEFAULT 0,
+    ADD COLUMN vip_reason VARCHAR(250) NULL,
+    ADD COLUMN vip_marked_by INT UNSIGNED NULL,
+    ADD COLUMN vip_marked_at DATETIME NULL,
+    ADD KEY idx_reservation_vip_arrival (is_vip,check_in,status),
+    ADD CONSTRAINT fk_reservation_vip_actor FOREIGN KEY (vip_marked_by) REFERENCES users(id) ON DELETE SET NULL;
+
+ALTER TABLE guest_preferences
+    ADD COLUMN pillow_type VARCHAR(80) NULL,
+    ADD COLUMN room_temperature DECIMAL(4,1) NULL,
+    ADD COLUMN allergies VARCHAR(1000) NULL,
+    ADD COLUMN housekeeping_preference VARCHAR(500) NULL,
+    ADD COLUMN service_schedule VARCHAR(250) NULL,
+    ADD COLUMN other_preferences VARCHAR(1000) NULL,
+    ADD COLUMN share_preferences TINYINT(1) NOT NULL DEFAULT 0;
+
+CREATE TABLE IF NOT EXISTS guest_preparation_tasks (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    reservation_id INT UNSIGNED NOT NULL,
+    preference_key VARCHAR(40) NOT NULL,
+    title VARCHAR(160) NOT NULL,
+    details VARCHAR(1000) NULL,
+    status ENUM('pending','completed','unavailable') NOT NULL DEFAULT 'pending',
+    assigned_to INT UNSIGNED NULL,
+    due_at DATETIME NULL,
+    staff_note VARCHAR(500) NULL,
+    created_by INT UNSIGNED NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_guest_prep_reservation_preference (reservation_id,preference_key),
+    KEY idx_guest_prep_work (status,due_at,assigned_to),
+    CONSTRAINT fk_guest_prep_reservation FOREIGN KEY (reservation_id) REFERENCES reservations(id) ON DELETE CASCADE,
+    CONSTRAINT fk_guest_prep_assignee FOREIGN KEY (assigned_to) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT fk_guest_prep_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS guest_preparation_history (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    task_id BIGINT UNSIGNED NOT NULL,
+    actor_id INT UNSIGNED NULL,
+    action VARCHAR(40) NOT NULL,
+    before_data JSON NULL,
+    after_data JSON NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_guest_preparation_history (task_id,created_at),
+    CONSTRAINT fk_guest_preparation_history_task FOREIGN KEY (task_id) REFERENCES guest_preparation_tasks(id) ON DELETE CASCADE,
+    CONSTRAINT fk_guest_preparation_history_actor FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
 -- ===== seed.sql =====
 -- Kredencialet lokale: stafi përdor HotelHub2026; mysafiri demo përdor password.
 -- Nëse nuk ke zgjedhur databazën: USE hotelhub;
@@ -1037,3 +2371,30 @@ INSERT INTO payments (reservation_id, amount, method, received_by, paid_at) VALU
 -- 5) e anuluar (nuk bllokon datat e rezervimit 1)
 INSERT INTO reservations (code, guest_id, room_id, created_by, check_in, check_out, adults, children, status, subtotal_amount, total_amount)
 VALUES ('T1U2V3W4', 1, 3, 3, CURDATE() + INTERVAL 10 DAY, CURDATE() + INTERVAL 12 DAY, 2, 0, 'cancelled', 130.00, 130.00);
+
+
+-- ===== seed_vip_room.sql =====
+INSERT INTO room_types(name,name_en,description,description_en,base_price,capacity)
+SELECT 'VIP','VIP','Dhomë VIP me shërbime dhe pajisje të personalizuara.','VIP room with tailored amenities and services.',250.00,2
+WHERE NOT EXISTS (SELECT 1 FROM room_types WHERE UPPER(name)='VIP');
+
+INSERT INTO amenities(name,name_en)
+SELECT 'Shërbim VIP','VIP service' WHERE NOT EXISTS (SELECT 1 FROM amenities WHERE name='Shërbim VIP');
+INSERT INTO amenities(name,name_en)
+SELECT 'Minibar premium','Premium minibar' WHERE NOT EXISTS (SELECT 1 FROM amenities WHERE name='Minibar premium');
+INSERT INTO amenities(name,name_en)
+SELECT 'Komoditete luksoze','Luxury amenities' WHERE NOT EXISTS (SELECT 1 FROM amenities WHERE name='Komoditete luksoze');
+INSERT INTO amenity_room_type(amenity_id,room_type_id)
+SELECT a.id,rt.id FROM amenities a JOIN room_types rt ON UPPER(rt.name)='VIP'
+WHERE a.name IN ('Shërbim VIP','Minibar premium','Komoditete luksoze')
+AND NOT EXISTS (SELECT 1 FROM amenity_room_type x WHERE x.amenity_id=a.id AND x.room_type_id=rt.id);
+
+
+CREATE TABLE hotelhub_schema_migrations (
+    version INT UNSIGNED NOT NULL PRIMARY KEY,
+    applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+INSERT INTO hotelhub_schema_migrations (version) VALUES
+    (1),(2),(3),(4),(5),(6),(7),(8),(9),(10),(11),(12),(13),(14),(15),
+    (16),(17),(18),(19),(20),(21),(22),(23),(24),(25),(26),(27),(28),(29),(30),
+    (31),(32),(33),(34),(35),(36),(37),(38),(39),(40),(41),(42),(43),(44),(45);
