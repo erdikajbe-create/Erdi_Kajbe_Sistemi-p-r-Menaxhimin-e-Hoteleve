@@ -2614,6 +2614,13 @@ body:not(.page--staff-app) .invoice table tfoot th { color: #c5b49e; }
 .data-chart li { grid-template-columns: minmax(5rem, 1fr) minmax(4rem, 2fr) minmax(4.5rem, auto); gap: .75rem; }
 .data-chart .bar-list__label { min-width: 0; overflow-wrap: anywhere; }
 .data-chart .bar-list__value { white-space: nowrap; font-size: .82rem; }
+.reservation-domain-note { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border-left: .25rem solid #b99161; background: #fcfaf6; }
+.reservation-domain-note p { margin: 0; }
+.event-hall-gallery { margin: 0 0 2rem; }
+.event-hall-gallery .bluejay-room-card { border-color: #4a3828; background: #211810; box-shadow: 0 14px 34px rgb(0 0 0 / 22%); }
+.event-hall-gallery .bluejay-room-card__body h2 { margin: .2rem 0 .45rem; color: #f7eddf; font: 500 1.55rem "Playfair Display", Georgia, serif; }
+.event-hall-gallery .bluejay-room-card__body > p { min-height: 0; margin: .5rem 0 0; color: #c6b29c; font-size: .9rem; }
+.event-hall-gallery .bluejay-room-card__body > .eyebrow { color: #d29b58; font-size: .68rem; font-weight: 700; letter-spacing: .18em; }
 @media (max-width: 480px) {
     .dashboard-occupancy { grid-template-columns: 6.5rem minmax(0, 1fr); gap: .75rem; }
     .occupancy-donut { width: 6.5rem; }
@@ -2622,4 +2629,6 @@ body:not(.page--staff-app) .invoice table tfoot th { color: #c5b49e; }
     .data-chart { padding: .6rem; }
     .data-chart li { grid-template-columns: minmax(4rem, .9fr) minmax(2rem, 1.3fr) minmax(3.8rem, auto); gap: .4rem; }
     .data-chart .bar-list__value { font-size: .72rem; }
+    .reservation-domain-note { align-items: stretch; flex-direction: column; }
+    .reservation-domain-note .button { width: 100%; justify-content: center; }
 }

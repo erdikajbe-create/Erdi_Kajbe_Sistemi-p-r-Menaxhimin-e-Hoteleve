@@ -6,8 +6,22 @@
             <p><?= e(tr('Dërgo detajet e eventit. Kjo është kërkesë për ofertë dhe nuk e konfirmon automatikisht rezervimin.')) ?></p>
         </div>
     </div>
+    <div class="bluejay-room-grid event-hall-gallery" aria-label="<?= e(tr('Sallat e eventeve')) ?>">
+        <article class="bluejay-room-card">
+            <img src="/images/event-halls/meetinghall.png" alt="<?= e(tr('Salla Meeting Hall')) ?>" width="1200" height="800" fetchpriority="high">
+            <div class="bluejay-room-card__body"><p class="eyebrow"><?= e(tr('SALLË TAKIMESH')) ?></p><h2><?= e(tr('Salla Meeting Hall')) ?></h2><p><?= e(tr('Hapësirë e përshtatshme për takime dhe grupe të vogla.')) ?></p></div>
+        </article>
+        <article class="bluejay-room-card">
+            <img src="/images/event-halls/conferencehall.png" alt="<?= e(tr('Salla Conference Hall')) ?>" width="1200" height="800" loading="lazy">
+            <div class="bluejay-room-card__body"><p class="eyebrow"><?= e(tr('KONFERENCA')) ?></p><h2><?= e(tr('Salla Conference Hall')) ?></h2><p><?= e(tr('Sallë për konferenca, prezantime dhe aktivitete biznesi.')) ?></p></div>
+        </article>
+        <article class="bluejay-room-card">
+            <img src="/images/event-halls/diamondhall.png" alt="<?= e(tr('Salla Diamond Hall')) ?>" width="1200" height="800" loading="lazy">
+            <div class="bluejay-room-card__body"><p class="eyebrow"><?= e(tr('EVENTE SPECIALE')) ?></p><h2><?= e(tr('Salla Diamond Hall')) ?></h2><p><?= e(tr('Hapësirë elegante për dasma dhe organizime të veçanta.')) ?></p></div>
+        </article>
+    </div>
     <?php if ($spaces === []): ?>
-        <p class="flash flash--error"><?= e(tr('Aktualisht nuk ka salla të publikuara. Kontakto recepsionin për informata.')) ?></p>
+        <p class="flash flash--error"><?= e(tr('Fotot e sallave janë shfaqur. Për të dërguar kërkesë online, administratori ose recepsionisti duhet t’i aktivizojë sallat në menaxhimin e eventeve dhe të vendosë kapacitetin e tarifat.')) ?></p>
     <?php else: ?>
     <form method="post" action="/events/request" class="form-card" style="max-width:820px;margin:0 auto">
         <?= csrf_field() ?>
