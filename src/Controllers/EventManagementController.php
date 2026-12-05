@@ -76,5 +76,27 @@ final readonly class EventManagementController
     private function run(callable $action,string $success): void {try{$action();Flash::add('success',$success);}catch(ValidationException $e){$this->error($e);}catch(AppException $e){Flash::add('error',$e->getMessage());}catch(Throwable){Flash::add('error','Veprimi nuk mund të ruhej. Kontrolloni të dhënat dhe provoni përsëri.');}}
     private function error(ValidationException $e): void {$errors=$e->errors();Flash::add('error',(string)reset($errors));}
     private function period(array $query): array
-    {$today=(new DateTimeImmutable('today'))->format('Y-m-d');$view=in_array($query['view']??'week',['day','week','month'],true)?$query['view']:'week';$raw=is_string($query['date']??null)?$query['date']:$today;$date=DateTimeImmutable::createFromFormat('!Y-m-d',$raw);if(!$date||$date->format('Y-m-d')!==$raw)$date=new DateTimeImmutable($today);$from=match($view){'day'=>$date->format('Y-m-d'),'month'=>$date->modify('first day of this month')->format('Y-m-d'),default=>$date->modify('monday this week')->format('Y-m-d')};$to=match($view){'day'=>$from,'month'=>$date->modify('last day of this month')->format('Y-m-d'),default=>(new DateTimeImmutable($from))->modify('+6 days')->format('Y-m-d')};return ['view'=>$view,'date'=>$date->format('Y-m-d'),'from'=>$from,'to'=>$to];}
+    {
+        $today = (new DateTimeImmutable('today'))->format('Y-m-d');
+        $requestedView = $query['view'] ?? 'week';
+        $view = in_array($requestedView, ['day', 'week', 'month'], true) ? $requestedView : 'week';
+        $raw = is_string($query['date'] ?? null) ? $query['date'] : $today;
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $raw);
+        if (!$date || $date->format('Y-m-d') !== $raw) {
+            $date = new DateTimeImmutable($today);
+        }
+
+        $from = match ($view) {
+            'day' => $date->format('Y-m-d'),
+            'month' => $date->modify('first day of this month')->format('Y-m-d'),
+            default => $date->modify('monday this week')->format('Y-m-d'),
+        };
+        $to = match ($view) {
+            'day' => $from,
+            'month' => $date->modify('last day of this month')->format('Y-m-d'),
+            default => (new DateTimeImmutable($from))->modify('+6 days')->format('Y-m-d'),
+        };
+
+        return ['view' => $view, 'date' => $date->format('Y-m-d'), 'from' => $from, 'to' => $to];
+    }
 }
