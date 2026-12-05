@@ -1,4 +1,5 @@
 <?php
+ob_start();
 /**
  * @var string $title
  * @var string $content
@@ -161,3 +162,4 @@ $isNavActive = static fn (string $href): bool => $currentPath === $href || ($hre
 <script src="/js/assistant.js" defer></script>
 </body>
 </html>
+<?php echo \HotelHub\Core\Locale::translateMarkup((string) ob_get_clean()); ?>

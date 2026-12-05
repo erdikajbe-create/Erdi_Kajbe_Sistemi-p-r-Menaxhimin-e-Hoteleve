@@ -360,6 +360,314 @@ final class Locale
             'Shfaqen vetëm detyrat e caktuara për ju.' => 'Only tasks assigned to you are shown.',
             'VIP dhe përgatitja e mysafirit' => 'Guest VIP and preparation',
         ];
+        $dictionary += [
+            'Kërkesat e mia' => 'My requests',
+            'Menaxho sallat, ofertat, rezervimet, pajisjet dhe operacionet e eventeve.' => 'Manage halls, offers, bookings, equipment, and event operations.',
+            'Eksporto raportin CSV' => 'Export CSV report', 'Pamja' => 'View', 'pjesëmarrës' => 'attendees',
+            'Mirëmbajtje' => 'Maintenance', 'Konfigurimi i sallës' => 'Hall setup', 'Pa konfigurim të caktuar' => 'No layout assigned',
+            'Për orë' => 'Hourly', 'Gjysmë dite' => 'Half day', 'Ditë e plotë' => 'Full day',
+            'Statusi fillestar' => 'Initial status', 'Ofertë' => 'Offer', 'Oferta skadon' => 'Offer expires', 'Taksë (%)' => 'Tax (%)',
+            'Kompania / organizata' => 'Company / organization', 'Kontakti i organizatorit' => 'Organizer contact', 'Telefoni' => 'Phone',
+            'Paketa ushqimi dhe pijesh' => 'Food and beverage package', 'Pa catering' => 'No catering',
+            'Pajisjet për këtë event' => 'Equipment for this event', 'Shërbim shtesë (opsional)' => 'Additional service (optional)',
+            'Çmimi për njësi' => 'Unit price', 'Kosto e brendshme për njësi' => 'Internal cost per unit',
+            'Qasja pa pengesa / kërkesat teknike' => 'Accessibility / technical requirements',
+            'Alergjitë dhe kërkesat ushqimore' => 'Allergies and dietary requirements', 'Krijo eventin' => 'Create event',
+            'Sallat' => 'Halls', 'Kodi unik' => 'Unique code', 'Emri i sallës' => 'Hall name', 'Lokacioni' => 'Location',
+            'Fotografia' => 'Photo', 'Kapaciteti minimal' => 'Minimum capacity', 'Kapaciteti maksimal' => 'Maximum capacity',
+            'Tarifa për orë' => 'Hourly rate', 'Koeficient fundjave' => 'Weekend multiplier',
+            'Përgatitja (minuta)' => 'Setup time (minutes)', 'Pastrimi (minuta)' => 'Cleanup time (minutes)',
+            'Joaktive' => 'Inactive', 'Konfigurim standard i sallës (opsional)' => 'Default hall layout (optional)',
+            'Lloji' => 'Type', 'Parazgjedhur' => 'Default', 'Jo' => 'No', 'Po' => 'Yes',
+            'Udhëzimet e vendosjes' => 'Setup instructions', 'Shto sallë' => 'Add hall', 'Orë' => 'Hours', 'Ditë' => 'Days',
+            'Përditëso sallën' => 'Update hall', 'Fotografia e re' => 'New photo', 'Minimumi' => 'Minimum', 'Maksimumi' => 'Maximum',
+            'Pajisjet dhe inventari' => 'Equipment and inventory', 'Kosto për njësi' => 'Cost per unit', 'Shto pajisje' => 'Add equipment',
+            'Pajisja' => 'Equipment', 'Gjendja' => 'Condition', 'Çmimi për person' => 'Price per person',
+            'Kosto për person' => 'Cost per person', 'Minimumi i personave' => 'Minimum number of people',
+            'Afati paraprak (orë)' => 'Advance notice (hours)', 'Përshkrimi / menuja / alergjenët' => 'Description / menu / allergens',
+            'Shto paketë' => 'Add package', 'person' => 'person', 'minimumi' => 'minimum', 'Furnitorët' => 'Vendors',
+            'Kontakti' => 'Contact', 'Ditët e furnizimit' => 'Delivery days', 'Kushtet dhe shënimet' => 'Terms and notes',
+            'Shto furnitor' => 'Add vendor', 'Blloko sallë për mirëmbajtje' => 'Block hall for maintenance',
+            'Arsyeja' => 'Reason', 'Blloko intervalin' => 'Block time slot', 'Rezervimet e eventeve' => 'Event bookings',
+            'Nuk ka evente në këtë periudhë.' => 'There are no events in this period.', 'Eventi' => 'Event',
+            'Data dhe ora' => 'Date and time', 'Totali / paguar' => 'Total / paid', 'Hap' => 'Open',
+            'Paguar / bilanci' => 'Paid / balance', 'Pagesat e eventit' => 'Event payments',
+            'Konfirmoni se pagesa është pranuar?' => 'Confirm that the payment has been received?', 'Metoda' => 'Method',
+            'Regjistro pagesën' => 'Record payment', 'Kushtet e kontratës' => 'Contract terms', 'Anulimi' => 'Cancellation',
+            'Ofertë / printo konfirmimin' => 'Offer / print confirmation', 'Kalimi i statusit' => 'Status transition',
+            'Arsyeja e anulimit' => 'Cancellation reason', 'Ndrysho statusin' => 'Change status', 'Nuk ka detyra ende.' => 'There are no tasks yet.',
+            'Detyra' => 'Task', 'Shto detyrë' => 'Add task', 'Caktimi i stafit' => 'Staff assignment',
+            'Roli në event' => 'Role at event', 'Deri' => 'Until', 'Cakto staf' => 'Assign staff',
+            'Furnizimet për eventin' => 'Event procurement', 'Përshkrimi / porosia' => 'Description / order', 'Kostoja' => 'Cost',
+            'Regjistro porosinë' => 'Record order', 'Mënyra' => 'Method',
+            'Pagesa me kartë duhet kryer në terminalin fizik. Të dhënat e kartës nuk ruhen.' => 'Card payments must be processed on the physical terminal. Card data is not stored.',
+            'Kostot e brendshme dhe dëmet' => 'Internal costs and damages', 'Faturuar' => 'Billable',
+            'Kosto e brendshme' => 'Internal cost', 'Asnjë' => 'None', 'Faturueshme (miratim admin)' => 'Billable (admin approval)',
+            'Ruaj koston' => 'Save cost', 'Gjendja e sallës' => 'Hall condition', 'Dëmet / pajisjet e dëmtuara' => 'Damages / damaged equipment',
+            'Sendet e humbura' => 'Lost items', 'Ruaj kontrollin' => 'Save inspection',
+            'Kostoja e dëmit i shtohet faturës vetëm me miratim administratori.' => 'Damage costs are added to the invoice only with administrator approval.',
+            'Historiku i eventit' => 'Event history', 'Dokument i krijuar nga HotelHub' => 'Document generated by HotelHub',
+            'Pranimi regjistrohet me llogarinë tuaj dhe kohën e përgjigjes; nuk është nënshkrim elektronik.' => 'Acceptance is recorded with your account and response time; it is not an electronic signature.',
+            'Pa afat' => 'No deadline', 'PROFILI I MYSAFIRIT' => 'GUEST PROFILE', 'Qëndrimet dhe pagesat' => 'Stays and payments',
+            'MIKPRITJE ME STIL' => 'A STYLISH WELCOME', 'Eksploro dhomat' => 'Explore rooms', 'Zbulo Hotel Erdi' => 'Discover Hotel Erdi',
+            'Largimi' => 'Check-out', 'Zbrit poshtë' => 'Scroll down', 'Përfitimet e Hotel Erdi' => 'Hotel Erdi benefits',
+            'Mikpritje personale' => 'Personal hospitality', 'Recepsion 24/7' => '24/7 reception', 'Rezervim i sigurt' => 'Secure booking',
+            'DHOMA LUKSOZE' => 'LUXURY ROOMS', 'people' => 'people', 'Së shpejti do të publikojmë dhomat tona.' => 'Our rooms will be available soon.',
+            'PËRSHTYPJET E MYSAFIRËVE' => 'GUEST REVIEWS', 'Fjalë të mira, kujtime të bukura.' => 'Kind words, beautiful memories.',
+            'vlerësime të miratuara' => 'approved reviews', 'PËRVOJË E PËRZGJEDHUR' => 'A CURATED EXPERIENCE',
+            'Qëndrimi juaj, një kujtim për t’u kthyer.' => 'A stay worth remembering.',
+            'Çdo hapësirë dhe shërbim është krijuar që udhëtimi juaj të ndihet i lehtë, i ngrohtë dhe i veçantë.' => 'Every space and service is designed to make your stay easy, warm, and memorable.',
+            'Zbulo shërbimet' => 'Discover services', 'GALERIA' => 'GALLERY', 'Një vështrim i shkurtër në atmosferën tonë.' => 'A glimpse into our atmosphere.',
+            'SHËRBIME PREMIUM' => 'PREMIUM SERVICES', 'Shërbime që plotësojnë përvojën tuaj.' => 'Services that complete your stay.',
+            'Planifiko qëndrimin' => 'Plan your stay', 'shtohet gjatë qëndrimit' => 'added during your stay',
+            'Kontaktoni recepsionin për shërbimet tona.' => 'Contact reception about our services.', 'PYETJE TË SHPESHTA' => 'FREQUENTLY ASKED QUESTIONS',
+            'Përgjigje të shpejta për qëndrimin tuaj.' => 'Quick answers about your stay.', 'Si mund ta rezervoj dhomën?' => 'How can I book a room?',
+            'Zgjidhni datat dhe numrin e mysafirëve, pastaj rezervoni një dhomë të lirë. Mund të rezervoni edhe pa krijuar llogari.' => 'Choose your dates and number of guests, then book an available room. You can also book without creating an account.',
+            'Kur konfirmohet rezervimi?' => 'When is my booking confirmed?',
+            'Kërkesa regjistrohet në sistem dhe recepsioni ju kontakton për konfirmimin e qëndrimit.' => 'Your request is recorded and reception will contact you to confirm your stay.',
+            'Kur bëhet check-in dhe check-out?' => 'When are check-in and check-out?',
+            'Check-in fillon nga ora 14:00, ndërsa check-out bëhet deri në orën 11:00.' => 'Check-in starts at 2:00 PM and check-out is by 11:00 AM.',
+            'Si mund të kërkoj ndryshim ose anulim?' => 'How can I request a change or cancellation?', 'Telefononi recepsionin në' => 'Call reception at',
+            'Anulimi online për llogaritë e regjistruara lejohet deri 24 orë para mbërritjes.' => 'Registered guests can cancel online up to 24 hours before arrival.',
+            'MIRË SE VINI NË HOTEL ERDI' => 'WELCOME TO HOTEL ERDI', 'Ju mirëpresim me zemër — pushimi juaj fillon këtu.' => 'A warm welcome — your stay starts here.',
+            'Në Hotel Erdi, çdo mysafir pritet si mik. Ekipi ynë kujdeset për detajet që ju të shijoni qetësinë, rehatinë dhe kujtimet e bukura.' => 'At Hotel Erdi, every guest is welcomed as a friend. Our team takes care of the details so you can enjoy comfort, calm, and lasting memories.',
+            'Na telefononi:' => 'Call us:', 'Cakto te' => 'Assign to', 'Galeria e dhomës' => 'Room gallery', 'pamja' => 'view',
+            'Netë të zëna' => 'Occupied nights', 'Netë të mundshme' => 'Available nights',
+        ];
+        $dictionary += [
+            'Harta e hotelit' => 'Hotel map', 'MENUJA KRYESORE' => 'MAIN MENU',
+            'Dil nga llogaria' => 'Sign out', 'Menaxhimi i hotelit' => 'Hotel management',
+            'Elegancë, rehati dhe mikpritje me zemër.' => 'Elegance, comfort, and warm hospitality.',
+            'Na kontaktoni' => 'Contact us', 'Rezervime dhe informata' => 'Bookings and information',
+            'Orari' => 'Hours', 'Recepsioni · 24 orë' => 'Reception · 24 hours',
+            'Çdo ditë të javës' => 'Every day of the week', 'Lidhje të shpejta' => 'Quick links',
+            'Hyr në llogari' => 'Sign in', 'Sistem për menaxhimin e hotelit' => 'Hotel management system',
+            'Asistenti virtual i Hotel Erdi' => 'Hotel Erdi virtual assistant',
+            'Asistenti Hotel Erdi' => 'Hotel Erdi assistant', 'Këtu për t’ju ndihmuar' => 'Here to help',
+            'Fillo bisedë të re' => 'Start a new conversation', 'Bisedë e re' => 'New conversation',
+            'Mbyll asistentin' => 'Close assistant',
+            'Përshëndetje! Jam asistenti i Hotel Erdi. Mund t’ju ndihmoj me dhomat, datat, çmimet dhe shërbimet.' => 'Hello! I am the Hotel Erdi assistant. I can help with rooms, dates, prices, and services.',
+            'Çfarë shërbimesh ofron hoteli?' => 'What services does the hotel offer?',
+            'Cilat dhoma janë më të përshtatshme për familje?' => 'Which rooms are best suited for families?',
+            'Dua të krahasoj dhomat dhe çmimet' => 'I want to compare rooms and prices',
+            'Kontrollo disponueshmërinë për datat e mia' => 'Check availability for my dates',
+            'Cilat janë oraret e check-in dhe check-out?' => 'What are the check-in and check-out times?',
+            'Mesazhi juaj' => 'Your message', 'Shkruani mesazhin…' => 'Type your message…',
+            'Dërgo mesazhin' => 'Send message', 'Asistent AI' => 'AI assistant',
+            'Ke llogari?' => 'Already have an account?', 'Emri dhe mbiemri' => 'First and last name',
+            'Krijo llogari stafi' => 'Create staff account', 'Zgjidh rolin' => 'Choose a role',
+            'Recepsionist' => 'Receptionist', 'Pastrimi' => 'Housekeeping', 'Mirëmbajtja' => 'Maintenance', 'Financa' => 'Finance',
+            'Fjalëkalimi (të paktën 8 karaktere)' => 'Password (at least 8 characters)', 'Përsërit fjalëkalimin' => 'Repeat password',
+            'Krijo llogarinë' => 'Create account', 'Llogaritë e stafit' => 'Staff accounts',
+            'Adresa që kërkove nuk ekziston.' => 'The page you requested does not exist.', 'Kthehu në faqen kryesore' => 'Return to the home page',
+            'Lokacionet kryesore dhe shërbimet për çdo kat.' => 'Main locations and services on each floor.', 'Harta do të plotësohet nga administratori.' => 'The administrator will complete the map.',
+            'Përshkrimi për mysafirët' => 'Description for guests', 'Terminet e mëngjesit dhe spa-së' => 'Breakfast and spa appointments',
+            'Hap termin të ri' => 'Add an appointment slot', 'Kërkesat për termine' => 'Appointment requests',
+            'Nuk ka kërkesa.' => 'No requests.', 'Të lira' => 'Available', 'Të rezervuara' => 'Reserved', 'Të zëna' => 'Occupied',
+            'Jashtë shërbimit' => 'Out of service', 'Gjatësia max (cm)' => 'Max length (cm)', 'Gjerësia max (cm)' => 'Max width (cm)',
+            'Lartësia max (cm)' => 'Max height (cm)', 'I disponueshëm' => 'Available', 'Njësia' => 'Unit',
+            'Nuk ka vende parkimi të regjistruara.' => 'No parking spaces have been registered.',
+            'Nuk ka kërkesa për transport.' => 'There are no transport requests.', 'Nuk ka kërkesa në pritje.' => 'There are no pending requests.',
+            'Nuk ka incidente të hapura.' => 'There are no open incidents.', 'Më parë' => 'Previous', 'Përditëso statusin' => 'Update status',
+            'Nuk ka dhoma të regjistruara.' => 'No rooms have been registered.', 'Zgjidh dhomën' => 'Choose a room',
+            'Përshkrimi i problemit' => 'Problem description', 'Nuk ka raportime të mirëmbajtjes.' => 'There are no maintenance reports.',
+            'Në proces' => 'In progress', 'Nuk ka detyra të caktuara.' => 'There are no assigned tasks.',
+            'Regjistro ose kontrollo pajisjen e dhomës' => 'Record or inspect room equipment', 'Në rregull' => 'Good condition',
+            'E dëmtuar' => 'Damaged', 'Inventari sipas dhomës' => 'Inventory by room',
+            'Nuk është regjistruar inventar.' => 'No inventory has been recorded.', 'Sendet e humbura dhe të gjetura' => 'Lost and found items',
+            'Kërko dhoma të tjera' => 'Find other rooms', 'Kërko dhoma' => 'Search rooms',
+            'Të rritur' => 'Adults', 'Fëmijë' => 'Children', 'Të dhënat tuaja' => 'Your details',
+            'Shënime (opsional)' => 'Notes (optional)', 'Printo faturën' => 'Print invoice', 'Faturë' => 'Invoice',
+            'Faturuar për' => 'Billed to', 'Detajet e qëndrimit' => 'Stay details', 'Qëndrimi në hotel' => 'Hotel stay',
+            'Kërkesat renditen sipas kohës së regjistrimit. Oferta e liruar i dërgohet mysafirit me email.' => 'Requests are ordered by submission time. When a room becomes available, an offer is emailed to the guest.',
+            'Orari dhe ndërrimet' => 'Schedule and shifts', 'Kopjo javën' => 'Copy week', 'Shto ndërrimin' => 'Add shift',
+            'Dërgo kërkesën' => 'Submit request', 'Dërgo vlerësimin' => 'Submit review',
+        ];
+        $dictionary += [
+            'Përgjigjet krijohen me AI dhe mund të gabojnë. Mesazhet përpunohen nga OpenAI; mos dërgoni të dhëna të ndjeshme. Konfirmoni rezervimin me recepsionin.' => 'AI-generated replies may be inaccurate. Messages are processed by OpenAI; do not send sensitive information. Confirm your booking with reception.',
+            '200 veprimet më të fundit në rezervime, pagesa, dhoma, mirëmbajtje dhe llogari stafi.' => 'The 200 most recent actions across bookings, payments, rooms, maintenance, and staff accounts.',
+            'Nuk ka ende veprime të regjistruara.' => 'No actions have been recorded yet.', 'Përdoruesi' => 'User',
+            'Cakto oraret dhe kapacitetin. Rezervimet parandalojnë tejkalimin e vendeve edhe kur kërkesat vijnë njëkohësisht.' => 'Set schedules and capacity. Bookings prevent overbooking, even when requests arrive at the same time.',
+            'SHËRBIMET E HOTELIT' => 'HOTEL SERVICES',
+            'Menaxho vendet, kërkesat, hyrjet/daljet, tarifat dhe incidentet. Targat dhe të dhënat e mysafirëve shfaqen vetëm për personelin e autorizuar.' => 'Manage spaces, requests, check-ins and outs, rates, and incidents. License plates and guest details are visible only to authorized staff.',
+            'I lirë' => 'Available', 'Përdorimi' => 'Usage', 'I veçantë' => 'Special', 'Lidhësi EV' => 'EV connector',
+            'Kërkesat e parkingut, hyrjet dhe daljet' => 'Parking requests, arrivals, and departures', 'Pa vend të caktuar' => 'No space assigned',
+            'Raporto incident në parking' => 'Report a parking incident', 'Menaxho gatishmërinë e dhomave dhe ndiq defektet e raportuara.' => 'Manage room readiness and track reported faults.',
+            'Gjendja e pastrimit sipas dhomës' => 'Housekeeping status by room', 'Statusi i dhomës:' => 'Room status:',
+            'Pastrimi përditësohet pas check-out-it.' => 'Housekeeping status updates after check-out.', 'Raportimet e mirëmbajtjes' => 'Maintenance reports',
+            'Ndryshimet e pastrimit do të shfaqen këtu.' => 'Housekeeping updates will appear here.', 'Tjetër' => 'Other',
+            'I lartë' => 'High', 'I ulët' => 'Low', 'Pa dhomë' => 'No room', 'Krijo detyrën' => 'Create task',
+            'Regjistrimet këtu shihen vetëm nga stafi. Ndryshimet e inventarit ruhen në histori.' => 'These records are visible to staff only. Inventory changes are kept in the history.',
+            'Raporto send të humbur ose të gjetur' => 'Report a lost or found item', 'Përshkrimi privat (vetëm staf)' => 'Private description (staff only)',
+            'Ofertat aplikohen automatikisht kur kushtet e datave dhe dhomës përputhen.' => 'Offers apply automatically when the date and room conditions match.',
+            'Përqindje' => 'Percentage', 'Shumë fikse (€)' => 'Fixed amount (€)', 'Netë minimale' => 'Minimum nights', 'Lloji i dhomës (opsional)' => 'Room type (optional)',
+            'Ruaj ofertën' => 'Save offer', 'Nuk ka oferta të krijuara.' => 'No offers have been created.',
+            'Ndiqni kërkesat për pastrim, mirëmbajtje dhe shërbime gjatë qëndrimit.' => 'Track housekeeping, maintenance, and service requests during the stay.',
+            'Përgjigjja e stafit:' => 'Staff reply:', 'Përgjigjja' => 'Reply', 'Ruaj përditësimin' => 'Save update',
+            'Kati · deri në persona' => 'Floor · up to guests', 'Llogaria juaj përfiton 10% zbritje për qëndrime të përfunduara më parë.' => 'Your account gets a 10% discount for previous completed stays.',
+            'Kjo kategori dhome nuk është e disponueshme për datat e zgjedhura' => 'This room category is unavailable for the selected dates',
+            'Zgjidhni data të tjera ose kërkoni dhoma të lira.' => 'Choose other dates or search for available rooms.', 'Zgjidhni fillimisht një dhomë' => 'Choose a room first',
+            'Kërkoni dhoma të lira sipas datave dhe klikoni "Rezervo".' => 'Search for available rooms by date, then click "Book".',
+            '+ Mysafir i ri (plotëso më poshtë)' => '+ New guest (fill in below)', 'Rezervimi dërgohet te recepsioni për konfirmim.' => 'The booking will be sent to reception for confirmation.',
+            'Zgjidhni dhomën' => 'Choose a room', '· (deri në persona)' => '· (up to guests)', 'Kërko rezervime' => 'Search bookings',
+            'Data e qëndrimit' => 'Stay date', 'Të gjithë' => 'All', 'Krijo të parin' => 'Create the first one', 'Totali i netëve' => 'Total nights',
+            'Rezervo mëngjes ose spa' => 'Book breakfast or spa', 'vende të lira' => 'available spots', 'Kërko termin' => 'Find an appointment',
+            'Nuk ka termine të lira për këtë qëndrim.' => 'There are no available appointments during this stay.', 'Krijuar më' => 'Created on',
+            '← Të gjitha rezervimet' => '← All bookings', 'Dërgo kërkesë' => 'Send a request', 'Stafi do ta shohë kërkesën dhe do t’ju përgjigjet këtu.' => 'Staff will see your request and reply here.',
+            'Problem në dhomë' => 'Room issue', 'Kërkesa:' => 'Request:', 'Shteti i targës' => 'License plate country', 'Qasje e posaçme' => 'Accessible',
+            'Kërko parking' => 'Request parking', 'Dërgim në aeroport' => 'Airport transfer', 'Transport tjetër' => 'Other transport', 'Udhëtarët' => 'Passengers', 'Kërko transport' => 'Request transport',
+            'Shëno mosparaqitje' => 'Mark as no-show', 'Check-out lejohet kur bilanci është 0.' => 'Check-out is allowed when the balance is 0.',
+            'Anulimi online mbyllet 24 orë para mbërritjes. Për ndryshime kontaktoni recepsionin.' => 'Online cancellation closes 24 hours before arrival. Contact reception to make changes.',
+            'Data e lëshimit:' => 'Issue date:', 'Faturuar për' => 'Billed to', 'Detajet e qëndrimit' => 'Stay details', 'Qëndrimi në hotel' => 'Hotel stay',
+            'Sasia: · / njësi ·' => 'Quantity: · / unit ·', 'Nuk ka shërbime shtesë.' => 'There are no additional services.', 'Kodi i kuponit dhuratë' => 'Gift voucher code',
+            'Përdor kuponin' => 'Apply voucher', 'Nuk ka shërbime aktive në katalog.' => 'There are no active services in the catalog.', 'Shto në faturë' => 'Add to invoice',
+            'Vlerësimi publikohet vetëm pasi të miratohet nga administratori.' => 'The review is published only after administrator approval.', 'Zgjidhni notën' => 'Choose a rating',
+            'Vlerësimet shfaqen publikisht vetëm pasi të miratohen.' => 'Reviews are public only after approval.', 'Nuk ka vlerësime ende' => 'There are no reviews yet',
+            'Vlerësimet e reja do të shfaqen këtu për moderim.' => 'New reviews will appear here for moderation.', 'Mirato për publikim' => 'Approve for publication',
+            'Gjendja operative e çdo dhome në hotel.' => 'Operational status of every hotel room.', 'Të gjitha gjendjet' => 'All statuses', 'Të lira' => 'Available', 'Të zëna' => 'Occupied',
+            'Në pastrim' => 'Being cleaned', 'Në mirëmbajtje' => 'Under maintenance', 'Ndrysho të dhënat' => 'Edit details', 'Fshi dhomën' => 'Delete room',
+            'Nuk u gjet asnjë dhomë me këto filtra.' => 'No rooms match these filters.', 'Çmimi për natë (€)' => 'Price per night (€)', 'Çmimi (€)' => 'Price (€)',
+            'Ndrysho fotografinë (JPG, PNG ose WebP; deri 5 MB)' => 'Change photo (JPG, PNG, or WebP; up to 5 MB)', 'Hiqe fotografinë' => 'Remove photo',
+            'Nuk u gjet asnjë lloj dhome.' => 'No room types match your search.', 'Shërbimet e hotelit' => 'Hotel services', 'Nuk ka ende shërbime.' => 'There are no services yet.',
+            'shërbime' => 'services', 'Nuk u gjet asnjë shërbim.' => 'No services match your search.',
+            'Orari ruhet sipas zonës kohore të hotelit. Ndërrimi mbaron të nesërmen kur ora e mbarimit është më herët se fillimi.' => 'Schedules use the hotel time zone. A shift ends the next day when its end time is earlier than its start time.',
+            'E pashë' => 'Acknowledged', 'Orët e planifikuara dhe të regjistruara shfaqen veçmas për shqyrtim.' => 'Scheduled and recorded hours are shown separately for review.',
+            'Eksporto orët CSV' => 'Export hours CSV', 'Nuk ka ndërrime në këtë interval.' => 'There are no shifts in this period.', 'Fillimi i periudhës' => 'Period start',
+            'Fundi i periudhës' => 'Period end', 'Shto ndërrim në draft' => 'Add shift to draft', 'Në draft' => 'Draft', 'Kopjo javën' => 'Copy week',
+            'Model i përsëritshëm' => 'Recurring template', 'Model ndërrimi' => 'Shift template', 'Maksimumi i orëve javore' => 'Maximum weekly hours',
+            'Pushimi minimal mes ndërrimeve (orë)' => 'Minimum rest between shifts (hours)', 'Ditë të lira minimale/javë' => 'Minimum days off per week',
+            'Kërkesë për disponueshmëri, pushim ose ndërrim' => 'Availability, time-off, or shift-swap request', 'Ndërrim me koleg' => 'Swap shift with a colleague',
+            'Ndërrimi im (për ndërrim)' => 'My shift (for swap)', 'Zëvendësuesi' => 'Replacement', 'Kërkesat' => 'Requests', 'Numërim fizik' => 'Physical count',
+            'Sasia e numëruar' => 'Counted quantity', 'Skadon më' => 'Expires on', 'Ruaj numërimin' => 'Save count',
+            'Matës aktivë' => 'Active meters', 'Alarme të hapura' => 'Open alerts', 'Matës pa lexim të freskët' => 'Meters without a recent reading',
+            'Pa lexim për më shumë se 14 ditë' => 'No reading for more than 14 days', 'Matësi' => 'Meter', 'Plotësia' => 'Completeness',
+            'Nënmatës' => 'Sub-meter', 'Matësi prind ID (opsional)' => 'Parent meter ID (optional)', 'Statusi zonës' => 'Area status', 'Ruaj matësin' => 'Save meter',
+            'Tarifë e re' => 'New rate', 'Tarifë fikse' => 'Fixed rate', 'Burimi i tarifës' => 'Rate source', 'Ruaj tarifën' => 'Save rate',
+            'Kuponët e krijuar' => 'Created vouchers', 'Nuk ka kuponë.' => 'There are no vouchers.', 'Lista e pritjes është bosh.' => 'The waiting list is empty.', 'Afati i ofertës' => 'Offer deadline',
+        ];
+        $dictionary += [
+            'Hyr këtu' => 'Sign in here', 'Emri i plotë' => 'Full name', 'Pastrimi dhe mirëmbajtja' => 'Housekeeping and maintenance',
+            'Statusi i dhomës: · Raportime aktive:' => 'Room status: · Active reports:', 'Në' => 'In', 'Krijo ofertë' => 'Create offer', 'netë ·' => 'nights ·',
+            '· · vende të lira' => '· · available spots', 'Kërkesa' => 'Request', 'deri në 11:00' => 'by 11:00', 'të rritur' => 'adults',
+            'Shto shërbim' => 'Add service', 'Regjistro pagesë' => 'Record payment', 'Si ishte qëndrimi juaj?' => 'How was your stay?',
+            'Tarifat për njësi ( ): Standard · Familjar · Elektrik · Qasje e posaçme · VIP . Recepsioni konfirmon totalin para se të caktojë vendin.' => 'Rates per unit ( ): Standard · Family · Electric · Accessible · VIP. Reception confirms the total before assigning a space.',
+            'Shto dhomë' => 'Add room', 'Kërko lloje dhomash' => 'Search room types',
+            'Ndryshimi i çmimit vlen vetëm për shtimet e reja; faturat ekzistuese mbajnë çmimin e momentit të shtimit.' => 'Price changes apply only to new additions; existing invoices keep the price from when the item was added.',
+            'Shto shërbim' => 'Add service', 'Shto shërbimin' => 'Add service', 'Kërko shërbime' => 'Search services', 'Orët' => 'Hours', 'Ndërrime' => 'Shifts',
+            'Krahason sasinë e numëruar me bilancin dhe ruan diferencën si lëvizje të audituar. Për artikujt që prishen, vendos lotin dhe skadencën.' => 'Compares the counted quantity with the balance and records the difference as an audited movement. For perishable items, enter the lot and expiry date.',
+            'Vlerëso qëndrimin' => 'Rate your stay', 'Vlerësimi juaj shqyrtohet nga administratori para publikimit.' => 'Your review is checked by an administrator before publication.',
+            'Stok i ndjekur me lëvizje, porosi, pranime dhe lote. Inventari i pajisjeve të dhomave mbetet te Operacionet.' => 'Stock is tracked through movements, orders, receipts, and lots. Room equipment inventory remains under Operations.',
+            'Artikuj aktivë' => 'Active items', 'Nën pikën e porositjes' => 'Below reorder point', 'Porosi në proces' => 'Orders in progress', 'Lote që skadojnë brenda 30 ditëve' => 'Lots expiring within 30 days',
+            'Vlerë orientuese e stokut' => 'Estimated stock value', 'Vlerësuar me koston aktuale të artikullit.' => 'Estimated using the item’s current cost.',
+            'Çdo depo ka bilanc të veçantë; lëvizjet ruhen si histori.' => 'Each warehouse has a separate balance; movements are kept in the history.',
+            'Kërko SKU, barkod ose emër' => 'Search SKU, barcode, or name', 'Nuk ka artikuj për filtrat e zgjedhur.' => 'No items match the selected filters.',
+            'Konsum / përdorim' => 'Consumption / use', 'Dëmtim' => 'Damage', 'Kthim në depo' => 'Return to warehouse', 'Kosto për njësi (opsionale)' => 'Unit cost (optional)',
+            'Skadon më' => 'Expires on', 'Regjistro lëvizjen' => 'Record movement', 'Dorëzimi i pritshëm' => 'Expected delivery', 'Çmimi i ofertës për njësi' => 'Quoted unit price',
+            'Ruaj draft porosinë' => 'Save draft order', 'Artikuj, furnitorë, kategori dhe depo' => 'Items, vendors, categories, and warehouses', 'Stoku i sigurisë' => 'Safety stock',
+            'Artikull që prishet' => 'Perishable item', 'Koha e furnizimit (ditë)' => 'Lead time (days)', 'Ruaj kategorinë' => 'Save category', 'Ndërtesa' => 'Building',
+            'Porositë e furnizimit' => 'Supply orders', 'Dërgo për miratim' => 'Submit for approval', 'Shëno të dërguar' => 'Mark as sent', 'Lëvizjet e fundit' => 'Recent movements',
+            'Përdoruesi / arsyeja' => 'User / reason',
+            'Menaxhimi i energjisë dhe ujit' => 'Energy and water management', 'Matës, lexime, konsum, kosto dhe sinjale për kontroll operacional.' => 'Meters, readings, consumption, costs, and operational alerts.',
+            'Llogaritja ruan tarifën dhe formulën e përdorur si snapshot.' => 'The calculation saves the rate and formula used as a snapshot.',
+            'Nuk ka llogaritje për këtë periudhë. Zgjidh datat dhe nis llogaritjen.' => 'There are no calculations for this period. Choose dates and run the calculation.',
+            'Hierarkia shënon matësin prind; konsumet nuk mblidhen automatikisht mes matësve prind dhe nënmatës.' => 'The hierarchy identifies the parent meter; consumption is not automatically summed between parent meters and sub-meters.',
+            'Sinjalet kërkojnë verifikim nga stafi; ato nuk provojnë shkakun e konsumit.' => 'Alerts require staff verification; they do not prove the cause of consumption.', 'Nuk ka alarme për filtrin aktual.' => 'There are no alerts for the current filter.',
+            'Tarifat kanë interval vlefshmërie dhe burim reference; buxheti krahasohet me llogaritjet periodike.' => 'Rates have a validity period and reference source; the budget is compared with periodic calculations.',
+            'Shpjegimi i bazës' => 'Explanation of the basis',
+            'Pragjet vlerësohen sa herë llogaritet periudha; çdo sinjal i ri dërgohet me email stafit të mirëmbajtjes dhe administratorëve nëse SMTP është konfiguruar.' => 'Thresholds are evaluated each time a period is calculated; new alerts are emailed to maintenance staff and administrators when SMTP is configured.',
+            'Matësi ID' => 'Meter ID', 'Sipas matësit' => 'By meter', 'Pa lexim pas ditësh' => 'No reading after (days)',
+            'Kuponët dhuratë' => 'Gift vouchers', 'Krijo kode njëpërdorimëshe me bilanc që mund të shpenzohet pjesërisht.' => 'Create single-use codes with a balance that can be spent in part.',
+            'Skadon më (opsionale)' => 'Expires on (optional)', 'Kuponët e krijuar' => 'Created vouchers', 'Nuk ka kuponë.' => 'There are no vouchers.',
+            'Lista e pritjes është bosh.' => 'The waiting list is empty.', 'Afati i ofertës' => 'Offer deadline',
+        ];
+        $dictionary += [
+            '; koha në formatin' => '; time in the format',
+            '. Kufiri është 2 MB dhe 1000 rreshta.' => '. The limit is 2 MB and 1,000 rows.',
+            'Shfaqen 20 rreshtat e parë.' => 'The first 20 rows are shown.',
+        ];
+        $dictionary += [
+            'Regjistrohu si mysafir' => 'Register as a guest', '© Hotel Erdi · Menaxhim nga Hotel Erdi' => '© Hotel Erdi · Managed by Hotel Erdi',
+            'Shto lokacion' => 'Add location', 'Shfaq publikisht' => 'Show publicly', 'Fshi lokacionin' => 'Delete location',
+            'Parking dhe transport' => 'Parking and transport', 'Inventari dhe sendet e gjetura' => 'Inventory and lost and found',
+            'Mysafir' => 'Guest', 'Statusi karikuesit' => 'Charger status', 'Ruaj vendin' => 'Save space', 'dhoma' => 'rooms',
+            'Statusi i pastrimit' => 'Housekeeping status', 'Dhoma ·' => 'Room ·', 'Ruaj pajisjen' => 'Save equipment',
+            'Kontrolluar nga' => 'Checked by', 'Nuk ka raportime.' => 'There are no reports.', 'Mysafir ekzistues' => 'Existing guest',
+            'Ndrysho rezervimin' => 'Edit booking', 'Anulo' => 'Cancel', '+ Rezervim i ri' => '+ New booking',
+            'Lloji i vendit' => 'Space type', 'Tarifa konfiguruese e parkingut komunikohet para konfirmimit nga recepsioni.' => 'The configured parking rate is shared by reception before confirmation.',
+            'Marrje nga aeroporti' => 'Airport pickup', 'nga ora 14:00' => 'from 2:00 PM', '· dhoma' => '· rooms',
+            'dhoma gjithsej' => 'rooms total', 'Zgjidh llojin' => 'Choose a type', 'Statusi ndryshon automatikisht me check-out.' => 'Status updates automatically at check-out.',
+            'Llojet e dhomave dhe pajisjet' => 'Room types and amenities', 'Shto lloj dhome' => 'Add room type',
+            'Fotografia (JPG, PNG ose WebP; deri 5 MB)' => 'Photo (JPG, PNG, or WebP; up to 5 MB)', 'Shto llojin' => 'Add type', 'Nuk ka ende lloje dhomash.' => 'There are no room types yet.',
+            'STAFI' => 'STAFF', 'Stafi / departamenti' => 'Staff / department', 'Kopjo nga' => 'Copy from', 'Ruaj rregullat' => 'Save rules', 'Zgjidh' => 'Select',
+            'Prioriteti / statusi' => 'Priority / status', 'OPERACIONET DHE FINANCA' => 'OPERATIONS AND FINANCE', 'Sasia / pragu' => 'Quantity / threshold',
+            'Regjistro hyrje ose dalje' => 'Record stock receipt or issue', 'Ruaj artikullin' => 'Save item', 'Ruaj furnitorin' => 'Save vendor',
+            'Importo lexime nga CSV' => 'Import readings from CSV', 'Kodi / emri' => 'Code / name', 'Aktiv nga' => 'Active from',
+            'Statusi / veprimi' => 'Status / action', 'Vlen nga' => 'Valid from', 'Ruaj pragun' => 'Save threshold',
+        ];
+        $dictionary += [
+            'Ruaj tarifat' => 'Save rates', 'Statusi / vendi' => 'Status / space', '· · Dhoma' => '· · Room', '· Dhoma' => '· Room',
+            'Anulo rezervimin' => 'Cancel booking', 'Fshi llojin' => 'Delete type', 'Emri i pajisjes' => 'Amenity name',
+            'Shto pajisjen' => 'Add amenity', 'Fshi' => 'Delete', 'Zgjidh kolegun' => 'Choose a colleague', 'Lloji / periudha' => 'Type / period',
+            'Ruaj depon' => 'Save warehouse', 'Nuk ka porosi.' => 'There are no orders.', 'Sasia e pranuar' => 'Received quantity', 'Ruaj buxhetin' => 'Save budget',
+        ];
         return $dictionary[$text] ?? $text;
+    }
+
+    /** Translate exact dictionary matches in rendered HTML text nodes. */
+    public static function translateMarkup(string $markup): string
+    {
+        if (self::current() !== 'en' || $markup === '') {
+            return $markup;
+        }
+
+        $parts = preg_split('/(<[^>]*>)/s', $markup, -1, PREG_SPLIT_DELIM_CAPTURE);
+        if ($parts === false) {
+            return $markup;
+        }
+
+        $insideRawElement = false;
+        foreach ($parts as &$part) {
+            if (preg_match('/^<\s*(script|style)\b/i', $part)) {
+                $insideRawElement = true;
+                continue;
+            }
+            if (preg_match('/^<\s*\/\s*(script|style)\b/i', $part)) {
+                $insideRawElement = false;
+                continue;
+            }
+            if ($insideRawElement) {
+                continue;
+            }
+            if (str_starts_with($part, '<')) {
+                $part = preg_replace_callback(
+                    '/(\b(?:placeholder|title|aria-label|aria-description|alt|data-confirm|value)\s*=\s*)(["\'])(.*?)\2/is',
+                    static function (array $match): string {
+                        $decoded = html_entity_decode($match[3], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                        $translated = self::translate($decoded);
+                        return $translated === $decoded
+                            ? $match[0]
+                            : $match[1] . $match[2] . htmlspecialchars($translated, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . $match[2];
+                    },
+                    $part,
+                ) ?? $part;
+                continue;
+            }
+
+            $leading = preg_match('/^\s*/u', $part, $m) ? $m[0] : '';
+            $trailing = preg_match('/\s*$/u', $part, $m) ? $m[0] : '';
+            $length = strlen($part) - strlen($leading) - strlen($trailing);
+            if ($length <= 0) {
+                continue;
+            }
+            $text = substr($part, strlen($leading), $length);
+            $decoded = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $translated = self::translate($decoded);
+            if ($translated !== $decoded) {
+                $part = $leading . htmlspecialchars($translated, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . $trailing;
+            }
+        }
+        unset($part);
+
+        return implode('', $parts);
     }
 }
