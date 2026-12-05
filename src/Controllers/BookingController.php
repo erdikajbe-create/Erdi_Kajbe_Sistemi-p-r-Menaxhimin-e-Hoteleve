@@ -7,6 +7,7 @@ namespace HotelHub\Controllers;
 use HotelHub\Core\Auth;
 use HotelHub\Core\Csrf;
 use HotelHub\Core\Flash;
+use HotelHub\Core\Input;
 use HotelHub\Core\Response;
 use HotelHub\Core\View;
 use HotelHub\Exceptions\AppException;
@@ -44,7 +45,12 @@ final readonly class BookingController
             $this->repository->spaces(),
             static fn (array $space): bool => $space['status'] === 'active',
         ));
-        $preferredSpaceId = null;
+        $oldInput = is_array($_SESSION['_event_inquiry_old'] ?? null) ? $_SESSION['_event_inquiry_old'] : [];
+        $formErrors = is_array($_SESSION['_event_inquiry_errors'] ?? null) ? $_SESSION['_event_inquiry_errors'] : [];
+        $formNotice = is_string($_SESSION['_event_inquiry_notice'] ?? null) ? $_SESSION['_event_inquiry_notice'] : '';
+        unset($_SESSION['_event_inquiry_old'], $_SESSION['_event_inquiry_errors'], $_SESSION['_event_inquiry_notice']);
+
+        $preferredSpaceId = isset($oldInput['space_id']) ? (int) $oldInput['space_id'] : null;
         $preferredCode = strtoupper(trim((string) ($_GET['hall'] ?? '')));
         foreach ($spaces as $space) {
             if (($space['code'] ?? '') === $preferredCode) {
@@ -57,6 +63,9 @@ final readonly class BookingController
             'title' => 'Kërkesë për sallë eventi',
             'spaces' => $spaces,
             'preferredSpaceId' => $preferredSpaceId,
+            'oldInput' => $oldInput,
+            'formErrors' => $formErrors,
+            'formNotice' => $formNotice,
             'user' => Auth::user(),
             'minDateTime' => (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Belgrade')))->modify('+1 hour')->format('Y-m-d\TH:i'),
         ]));
@@ -72,6 +81,7 @@ final readonly class BookingController
         }
 
         $now = time();
+        $returnToForm = false;
         $attempts = array_values(array_filter(
             $_SESSION['_event_inquiry_attempts'] ?? [],
             static fn (mixed $at): bool => is_int($at) && $at > $now - 1800,
@@ -86,14 +96,50 @@ final readonly class BookingController
             $attempts[] = $now;
             $_SESSION['_event_inquiry_attempts'] = $attempts;
             Flash::add('success', 'Kërkesa juaj u dërgua. Nuk është rezervim i konfirmuar; recepsioni do t’ju kontaktojë.');
-        } catch (ValidationException) {
-            Flash::add('error', 'Kontrolloni të dhënat e kërkesës dhe provoni sërish.');
+        } catch (ValidationException $exception) {
+            $returnToForm = true;
+            $this->rememberInquiryInput($_POST);
+            $errors = $exception->errors();
+            $messages = [
+                'space_id' => 'Zgjidh një sallë aktive.',
+                'attendees' => 'Shkruaj numrin e pjesëmarrësve nga 1 deri në 2000.',
+                'starts_at' => 'Kontrollo datën dhe orarin e eventit; fillimi duhet të jetë në të ardhmen dhe kohëzgjatja deri në 7 ditë.',
+                'title' => 'Shkruaj titullin e eventit (maksimumi 180 karaktere).',
+                'event_type' => 'Zgjidh llojin e eventit.',
+                'organizer_name' => 'Shkruaj emrin e personit kontaktues.',
+                'organizer_email' => 'Shkruaj një adresë emaili të vlefshme.',
+                'organizer_phone' => 'Numri i telefonit duhet të ketë maksimumi 40 karaktere.',
+                'access_requirements' => 'Detajet e eventit mund të kenë maksimumi 1500 karaktere.',
+            ];
+            foreach ($messages as $field => $message) {
+                if (isset($errors[$field])) {
+                    $errors[$field] = $message;
+                }
+            }
+            $_SESSION['_event_inquiry_errors'] = $errors;
         } catch (AppException $exception) {
-            Flash::add('error', $exception->getMessage());
+            $returnToForm = true;
+            $this->rememberInquiryInput($_POST);
+            $_SESSION['_event_inquiry_notice'] = $exception->getMessage();
         } catch (Throwable) {
-            Flash::add('error', 'Kërkesa nuk u ruajt. Provoni sërish ose kontaktoni recepsionin.');
+            $returnToForm = true;
+            $this->rememberInquiryInput($_POST);
+            $_SESSION['_event_inquiry_notice'] = 'Kërkesa nuk u ruajt. Provo përsëri ose kontakto recepsionin.';
         }
 
-        Response::redirect('/events/request');
+        Response::redirect($returnToForm ? '/events/request#request-form' : '/events/request');
+    }
+
+    private function rememberInquiryInput(array $input): void
+    {
+        $fields = ['space_id','attendees','starts_at','ends_at','title','event_type','organizer_name','organization','organizer_email','organizer_phone','access_requirements'];
+        $safe = [];
+        foreach ($fields as $field) {
+            $value = Input::string($input, $field);
+            if ($value !== '') {
+                $safe[$field] = $value;
+            }
+        }
+        $_SESSION['_event_inquiry_old'] = $safe;
     }
 }

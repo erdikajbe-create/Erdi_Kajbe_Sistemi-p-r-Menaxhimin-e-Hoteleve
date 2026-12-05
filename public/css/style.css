@@ -2621,6 +2621,42 @@ body:not(.page--staff-app) .invoice table tfoot th { color: #c5b49e; }
 .event-hall-gallery .bluejay-room-card__body h2 { margin: .2rem 0 .45rem; color: #f7eddf; font: 500 1.55rem "Playfair Display", Georgia, serif; }
 .event-hall-gallery .bluejay-room-card__body > p { min-height: 0; margin: .5rem 0 0; color: #c6b29c; font-size: .9rem; }
 .event-hall-gallery .bluejay-room-card__body > .eyebrow { color: #d29b58; font-size: .68rem; font-weight: 700; letter-spacing: .18em; }
+.event-request-page { padding-top: clamp(1.5rem, 3vw, 2.75rem); }
+.event-request-heading { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(17rem, .65fr); align-items: end; gap: 2rem; margin-bottom: 2rem; }
+.event-request-heading__copy h1 { max-width: 18ch; margin: .25rem 0 .8rem; color: #f8efe4; font: 500 clamp(2.25rem, 4vw, 3.5rem)/1.08 "Playfair Display", Georgia, serif; }
+.event-request-heading__copy > p:last-child { max-width: 62ch; margin: 0; color: #c6b29c; line-height: 1.75; }
+.event-request-process { display: flex; align-items: flex-start; gap: .9rem; padding: 1.1rem 1.2rem; border: 1px solid #4a3828; border-radius: 1rem; background: linear-gradient(135deg, #241a12, #17110d); }
+.event-request-process__icon { display: grid; width: 2.5rem; height: 2.5rem; flex: 0 0 2.5rem; place-items: center; border: 1px solid #8c673d; border-radius: 50%; color: #e5b56e; }
+.event-request-process strong { color: #f5e8d6; font-size: .9rem; }
+.event-request-process p { margin: .35rem 0 0; color: #b9a58e; font-size: .82rem; line-height: 1.55; }
+.event-hall-card .bluejay-room-card__body { display: flex; min-height: 14rem; flex-direction: column; align-items: flex-start; }
+.event-hall-card .bluejay-room-card__body > p:not(.eyebrow) { flex: 1; }
+.event-hall-card .button { margin-top: .65rem; }
+.event-request-form-panel { max-width: 1040px; margin: clamp(2rem, 5vw, 4rem) auto 0; padding: clamp(1.25rem, 3vw, 2.4rem); border: 1px solid #4a3828; border-radius: 1.25rem; background: linear-gradient(145deg, #211810 0%, #17110d 100%); box-shadow: 0 22px 60px rgb(0 0 0 / 22%); scroll-margin-top: 2rem; }
+.event-request-form-panel__heading { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; padding-bottom: 1rem; border-bottom: 1px solid #403124; }
+.event-request-form-panel__heading .eyebrow { margin: 0 0 .4rem; color: #d29b58; font-size: .68rem; font-weight: 700; letter-spacing: .18em; }
+.event-request-form-panel__heading h2 { margin: 0; color: #f7eddf; font: 500 clamp(1.55rem, 3vw, 2.15rem) "Playfair Display", Georgia, serif; }
+.event-request-form-panel__heading > span { color: #b9a58e; font-size: .78rem; text-align: right; }
+.event-request-form-panel__intro { margin: 1rem 0 1.5rem; color: #c6b29c; line-height: 1.6; }
+.event-field-summary { margin: 0 0 1.25rem; padding: .85rem 1rem; border: 1px solid #87564d; border-radius: .75rem; background: rgb(116 53 45 / 18%); color: #ffd4c8; }
+.event-field-summary ul { margin: .4rem 0 0; padding-left: 1.2rem; font-size: .83rem; line-height: 1.55; }
+.event-inquiry-form__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem 1.25rem; }
+.event-inquiry-form__field { display: grid; min-width: 0; gap: .5rem; color: #eadcc9; font-size: .86rem; font-weight: 600; }
+.event-inquiry-form__field > span b { color: #d9a65e; }
+.event-inquiry-form__field input, .event-inquiry-form__field select, .event-inquiry-form__field textarea { width: 100%; min-height: 3rem; padding: .75rem .85rem; border: 1px solid #554332; border-radius: .7rem; background: #120e0b; color: #f8efe4; font: inherit; font-weight: 400; }
+.event-inquiry-form__field textarea { min-height: 7rem; resize: vertical; }
+.event-inquiry-form__field input::placeholder, .event-inquiry-form__field textarea::placeholder { color: #8e7d6b; }
+.event-inquiry-form__field input:focus, .event-inquiry-form__field select:focus, .event-inquiry-form__field textarea:focus { border-color: #c08a49; outline: 3px solid rgb(192 138 73 / 20%); }
+.event-inquiry-form__field.has-error input, .event-inquiry-form__field.has-error select, .event-inquiry-form__field.has-error textarea { border-color: #d47769; }
+.event-inquiry-form__field--wide { grid-column: 1 / -1; }
+.event-field-error { color: #ffb2a5; font-size: .78rem; font-weight: 500; line-height: 1.4; }
+.event-inquiry-form__honeypot { position: absolute; left: -10000px; }
+.event-inquiry-form__footer { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid #403124; }
+.event-inquiry-form__footer p { max-width: 62ch; margin: 0; color: #b9a58e; font-size: .82rem; line-height: 1.6; }
+.event-request-empty { max-width: 1040px; margin: 2rem auto 0; padding: 1.35rem; border: 1px solid #4a3828; border-radius: 1rem; background: #211810; color: #f3e4d0; }
+.event-request-empty p { margin: .45rem 0 1rem; color: #c6b29c; }
+@media (max-width: 760px) { .event-request-heading { grid-template-columns: 1fr; gap: 1.2rem; } .event-request-heading__copy h1 { max-width: 22ch; } }
+@media (max-width: 560px) { .event-inquiry-form__grid { grid-template-columns: 1fr; } .event-inquiry-form__field--wide { grid-column: auto; } .event-request-form-panel__heading, .event-inquiry-form__footer { align-items: stretch; flex-direction: column; } .event-request-form-panel__heading > span { text-align: left; } .event-inquiry-form__footer .button { width: 100%; justify-content: center; } }
 @media (max-width: 480px) {
     .dashboard-occupancy { grid-template-columns: 6.5rem minmax(0, 1fr); gap: .75rem; }
     .occupancy-donut { width: 6.5rem; }
