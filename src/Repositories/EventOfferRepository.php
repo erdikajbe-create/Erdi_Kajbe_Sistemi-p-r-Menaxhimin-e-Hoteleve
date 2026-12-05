@@ -32,7 +32,31 @@ final readonly class EventOfferRepository
     public function claimEmail(int $offerId,string $recipient): bool
     {$q=$this->pdo->prepare("INSERT IGNORE INTO event_offer_email_logs(offer_id,recipient_email,status) VALUES(:id,:email,'sending')");$q->execute(['id'=>$offerId,'email'=>$recipient]);if($q->rowCount()===1)return true;$retry=$this->pdo->prepare("UPDATE event_offer_email_logs SET status='sending',attempts=attempts+1,recipient_email=:email,error_message=NULL,sent_at=NULL WHERE offer_id=:id AND status='failed'");$retry->execute(['id'=>$offerId,'email'=>$recipient]);return $retry->rowCount()===1;}
     public function emailResult(int $offerId,bool $sent,?string $error=null): void {$q=$this->pdo->prepare("UPDATE event_offer_email_logs SET status=:status,error_message=:error,sent_at=IF(:sent=1,CURRENT_TIMESTAMP,NULL) WHERE offer_id=:id");$q->execute(['status'=>$sent?'sent':'failed','error'=>$error===null?null:mb_substr(preg_replace('/[\r\n\x00-\x1F]+/',' ',$error)??'Email failed',0,500),'sent'=>$sent?1:0,'id'=>$offerId]);}
-    public function markSent(int $id,int $actor): void {$this->pdo->beginTransaction();try{$q=$this->pdo->prepare('SELECT * FROM event_offers WHERE id=:id FOR UPDATE');$q->execute(['id'=>$id]);$offer=$q->fetch();if(!$offer||$offer['status']!=='draft')throw new AppException('Vetëm oferta draft mund të dërgohet.',409);$q=$this->pdo->prepare('SELECT status FROM event_bookings WHERE id=:id FOR UPDATE');$q->execute(['id'=>$offer['booking_id']]);$bookingStatus=$q->fetchColumn();if(!in_array($bookingStatus,['inquiry','offered','pending'],true))throw new AppException('Rezervimi nukështë më në gjendje të marrë ofertë.',409);$q=$this->pdo->prepare("SELECT id FROM event_offers WHERE booking_id=:booking AND status='sent' AND expires_at>CURRENT_TIMESTAMP LIMIT 1 FOR UPDATE");$q->execute(['booking'=>$offer['booking_id']]);if($q->fetch())throw new AppException('Ka tashmë ofertë aktive të dërguar për këtë event.',409);$q=$this->pdo->prepare("UPDATE event_offers SET status='sent',sent_at=CURRENT_TIMESTAMP WHERE id=:id AND status='draft'");$q->execute(['id'=>$id]);$q=$this->pdo->prepare("UPDATE event_bookings SET status='offered',quote_expires_at=:expires WHERE id=:id AND status IN ('inquiry','offered','pending')");$q->execute(['expires'=>$offer['expires_at'],'id'=>$offer['booking_id']]);$this->history((int)$offer['booking_id'],$actor,'offer_sent',['offer_id'=>$id]);$this->audit->record($actor,'event.offer_sent','event_offer',$id,null,['booking_id'=>$offer['booking_id']]);$this->pdo->commit();}catch(Throwable $e){if($this->pdo->inTransaction())$this->pdo->rollBack();throw $e;}}
+    public function markSent(int $id,int $actor): void
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $q=$this->pdo->prepare('SELECT * FROM event_offers WHERE id=:id FOR UPDATE');
+            $q->execute(['id'=>$id]);
+            $offer=$q->fetch();
+            if(!$offer||$offer['status']!=='draft')throw new AppException('Vetëm oferta draft mund të dërgohet.',409);
+            $q=$this->pdo->prepare('SELECT status FROM event_bookings WHERE id=:id FOR UPDATE');
+            $q->execute(['id'=>$offer['booking_id']]);
+            $bookingStatus=$q->fetchColumn();
+            if(!in_array($bookingStatus,['inquiry','offered','pending'],true))throw new AppException('Rezervimi nuk është më në gjendje të marrë ofertë.',409);
+            $q=$this->pdo->prepare("SELECT id FROM event_offers WHERE booking_id=:booking AND status='sent' AND expires_at>CURRENT_TIMESTAMP LIMIT 1 FOR UPDATE");
+            $q->execute(['booking'=>$offer['booking_id']]);
+            if($q->fetch())throw new AppException('Ka tashmë ofertë aktive të dërguar për këtë event.',409);
+            $snapshot=json_decode((string)$offer['snapshot'],true,512,JSON_THROW_ON_ERROR);
+            $q=$this->pdo->prepare("UPDATE event_offers SET status='sent',sent_at=CURRENT_TIMESTAMP WHERE id=:id AND status='draft'");
+            $q->execute(['id'=>$id]);
+            $q=$this->pdo->prepare("UPDATE event_bookings SET status='offered',quote_expires_at=:expires,subtotal=:subtotal,tax_percent=:tax_percent,tax_amount=:tax_amount,total_amount=:total WHERE id=:id AND status IN ('inquiry','offered','pending')");
+            $q->execute(['expires'=>$offer['expires_at'],'subtotal'=>(string)($snapshot['subtotal']??'0.00'),'tax_percent'=>(string)($snapshot['tax_percent']??'0.00'),'tax_amount'=>(string)($snapshot['tax_amount']??'0.00'),'total'=>(string)($snapshot['total_amount']??'0.00'),'id'=>$offer['booking_id']]);
+            $this->history((int)$offer['booking_id'],$actor,'offer_sent',['offer_id'=>$id]);
+            $this->audit->record($actor,'event.offer_sent','event_offer',$id,null,['booking_id'=>$offer['booking_id'],'total'=>$snapshot['total_amount']??'0.00']);
+            $this->pdo->commit();
+        }catch(Throwable $e){if($this->pdo->inTransaction())$this->pdo->rollBack();throw $e;}
+    }
     public function respond(int $id,string $decision,int $actor,string $name): void
     {
         $this->pdo->beginTransaction();try{$q=$this->pdo->prepare('SELECT o.*,b.status booking_status,b.space_id,b.starts_at,b.ends_at,b.setup_minutes,b.cleanup_minutes,b.organizer_email FROM event_offers o JOIN event_bookings b ON b.id=o.booking_id WHERE o.id=:id FOR UPDATE');$q->execute(['id'=>$id]);$o=$q->fetch();if(!$o)throw new AppException('Oferta nuk u gjet.',404);if($o['status']!=='sent')throw new AppException('Oferta nuk është në pritje të përgjigjes.',409);if($o['expires_at']<=date('Y-m-d H:i:s')){$this->setOfferStatus($id,'expired');$this->history((int)$o['booking_id'],$actor,'offer_expired',['offer_id'=>$id]);$this->releaseOfferHold((int)$o['booking_id'],$actor);$this->pdo->commit();throw new AppException('Oferta ka skaduar.',409);}

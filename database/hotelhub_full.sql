@@ -1179,6 +1179,17 @@ CREATE TABLE IF NOT EXISTS event_spaces (
     CONSTRAINT chk_event_spaces_weekend CHECK (weekend_multiplier >= 1 AND weekend_multiplier <= 5)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- ===== 048_seed_event_halls.sql =====
+INSERT IGNORE INTO event_spaces (
+    code, name, description, image_path, location,
+    min_capacity, max_capacity,
+    hourly_rate, half_day_rate, full_day_rate, weekend_multiplier,
+    setup_minutes, cleanup_minutes, status
+) VALUES
+    ('MEETING-HALL', 'Meeting Hall', 'Sallë takimesh. Kapacitetin dhe çmimin e konfirmon stafi.', '/images/event-halls/meetinghall.png', 'Hotel Erdi', 1, 2000, 0.00, 0.00, 0.00, 1.00, 0, 0, 'active'),
+    ('CONFERENCE-HALL', 'Conference Hall', 'Sallë konferencash. Kapacitetin dhe çmimin e konfirmon stafi.', '/images/event-halls/conferencehall.png', 'Hotel Erdi', 1, 2000, 0.00, 0.00, 0.00, 1.00, 0, 0, 'active'),
+    ('DIAMOND-HALL', 'Diamond Hall', 'Sallë eventesh speciale. Kapacitetin dhe çmimin e konfirmon stafi.', '/images/event-halls/diamondhall.png', 'Hotel Erdi', 1, 2000, 0.00, 0.00, 0.00, 1.00, 0, 0, 'active');
+
 CREATE TABLE IF NOT EXISTS event_space_layouts (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     space_id INT UNSIGNED NOT NULL,
@@ -2459,4 +2470,4 @@ CREATE TABLE hotelhub_schema_migrations (
 INSERT INTO hotelhub_schema_migrations (version) VALUES
     (1),(2),(3),(4),(5),(6),(7),(8),(9),(10),(11),(12),(13),(14),(15),
     (16),(17),(18),(19),(20),(21),(22),(23),(24),(25),(26),(27),(28),(29),(30),
-    (31),(32),(33),(34),(35),(36),(37),(38),(39),(40),(41),(42),(43),(44),(45),(46),(47);
+    (31),(32),(33),(34),(35),(36),(37),(38),(39),(40),(41),(42),(43),(44),(45),(46),(47),(48);

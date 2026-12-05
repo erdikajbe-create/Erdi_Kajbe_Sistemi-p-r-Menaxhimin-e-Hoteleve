@@ -44,9 +44,19 @@ final readonly class BookingController
             $this->repository->spaces(),
             static fn (array $space): bool => $space['status'] === 'active',
         ));
+        $preferredSpaceId = null;
+        $preferredCode = strtoupper(trim((string) ($_GET['hall'] ?? '')));
+        foreach ($spaces as $space) {
+            if (($space['code'] ?? '') === $preferredCode) {
+                $preferredSpaceId = (int) $space['id'];
+                break;
+            }
+        }
+
         Response::html(View::render('booking/event-request', [
             'title' => 'Kërkesë për sallë eventi',
             'spaces' => $spaces,
+            'preferredSpaceId' => $preferredSpaceId,
             'user' => Auth::user(),
             'minDateTime' => (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Belgrade')))->modify('+1 hour')->format('Y-m-d\TH:i'),
         ]));
