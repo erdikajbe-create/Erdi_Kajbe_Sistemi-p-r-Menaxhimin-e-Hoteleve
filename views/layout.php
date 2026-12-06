@@ -163,6 +163,7 @@ $isNavActive = static function (string $href) use ($currentPath): bool {
     <button class="hotel-assistant__launcher" type="button" data-assistant-open aria-expanded="false" aria-controls="hotel-assistant-panel"><span aria-hidden="true">✦</span><span>Asistent AI</span></button>
 </aside>
 <script src="/js/assistant.js" defer></script>
+<script src="/js/ui-effects.js" defer></script>
 </body>
 </html>
 <?php echo \HotelHub\Core\Locale::translateMarkup((string) ob_get_clean()); ?>
