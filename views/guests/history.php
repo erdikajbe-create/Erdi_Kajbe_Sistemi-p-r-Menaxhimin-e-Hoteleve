@@ -21,7 +21,7 @@
             <table class="responsive-table">
                 <thead>
                     <tr>
-                        <?php foreach (['Kodi', 'Dhoma', 'Datat', 'Statusi', 'Totali', 'Paguar', 'Vlerësimi'] as $label): ?>
+                        <?php foreach (['Kodi', 'Dhoma', 'Datat', 'Statusi', 'Totali', 'Paguar', 'Vlerësimi', 'Fatura'] as $label): ?>
                             <th><?= e(tr($label)) ?></th>
                         <?php endforeach ?>
                     </tr>
@@ -37,6 +37,7 @@
                         <td><?= e(money($reservation['invoice']['grand_total'])) ?></td>
                         <td><?= e(money($reservation['invoice']['paid_total'])) ?></td>
                         <td><?= $review === null ? '—' : e($review['rating']) . '/5' . ((int) $review['approved'] === 1 ? '' : ' · ' . e(tr('në pritje'))) ?></td>
+                        <td><a class="button button--light" href="/reservations/<?= e($reservation['id']) ?>#reservation-invoice"><?= e(tr('Hap faturën')) ?></a></td>
                     </tr>
                 <?php endforeach ?>
                 </tbody>

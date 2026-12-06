@@ -2617,6 +2617,29 @@ body:not(.page--staff-app) .invoice table tfoot th { color: #c5b49e; }
 .reservation-domain-note { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border-left: .25rem solid #b99161; background: #fcfaf6; }
 .reservation-domain-note p { margin: 0; }
 .event-request-staff-note { margin: 1rem 0; padding: .9rem 1rem; border: 1px solid #b99161; border-radius: .7rem; background: #fcf8ef; color: #654a2d; font-size: .9rem; line-height: 1.55; }
+
+/* Hall management and the event request queue */
+.event-queue-heading { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-bottom:1.15rem; }
+.event-queue-heading h2 { margin:.15rem 0; }
+.event-queue-heading .eyebrow { margin:0; color:#a67a4d; font-size:.68rem; font-weight:800; letter-spacing:.16em; }
+.event-queue-count { flex:0 0 auto; display:inline-flex; align-items:center; gap:.4rem; padding:.55rem .85rem; border:1px solid #d9b477; border-radius:999px; color:#684922; background:#fbf4e8; font-size:.8rem; font-weight:750; }
+.event-queue-count--quiet { border-color:var(--color-border); color:var(--color-muted); background:var(--color-surface, #fff); }
+#bookings { scroll-margin-top:6.5rem; border-color:#d8c5a9; box-shadow:0 12px 34px rgb(35 48 56 / 7%); }
+#bookings .table-wrap { margin-top:.75rem; }
+#bookings tbody tr:has(.status-badge--pending), #bookings tbody tr:has(.status-badge--inquiry) { background:#fffaf0; }
+.event-space-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr)); gap:1rem; margin-top:1.2rem; }
+.event-space-card { min-width:0; overflow:hidden; padding:0 1rem 1rem; border:1px solid var(--color-border); border-radius:1rem; background:linear-gradient(180deg,#fff 0%,#fbfaf7 100%); box-shadow:0 8px 24px rgb(29 44 54 / 6%); }
+.event-space-card > img { display:block; width:calc(100% + 2rem); height:12rem; margin:0 -1rem 1rem; object-fit:cover; background:#e8e5df; }
+.event-space-card h3 { margin:.2rem 0 .75rem; color:#233642; font-size:1rem; line-height:1.4; }
+.event-space-card > p { margin:.55rem 0; color:var(--color-muted); font-size:.82rem; line-height:1.55; }
+.event-space-card__rates { min-height:2.7rem; padding:.65rem .75rem; border:1px solid #eee5d8; border-radius:.65rem; color:#604c35!important; background:#faf6ef; }
+.event-space-unconfigured { color:#855c29; }
+.event-space-card > details { margin-top:.85rem; border-top:1px solid var(--color-border); }
+.event-space-card > details > summary { padding:.8rem 0 .35rem; color:#785a38; cursor:pointer; font-size:.85rem; font-weight:750; }
+.event-space-card > details[open] > summary { margin-bottom:.75rem; }
+.event-space-card .form-grid { gap:.7rem; }
+.event-space-card .form-grid > div label { font-size:.75rem; }
+@media(max-width:700px) { .event-queue-heading { align-items:flex-start; flex-direction:column; } .event-space-card > img { height:10rem; } }
 .event-hall-gallery { margin: 0 0 2rem; }
 .event-hall-gallery .bluejay-room-card { border-color: #4a3828; background: #211810; box-shadow: 0 14px 34px rgb(0 0 0 / 22%); }
 .event-hall-gallery .bluejay-room-card__body h2 { margin: .2rem 0 .45rem; color: #f7eddf; font: 500 1.55rem "Playfair Display", Georgia, serif; }

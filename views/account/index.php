@@ -35,7 +35,7 @@
                         <?php foreach (['Kodi', 'Dhoma', 'Qëndrimi', 'Gjithsej', 'Paguar', 'Bilanci', 'Statusi'] as $label): ?>
                             <th><?= e(tr($label)) ?></th>
                         <?php endforeach ?>
-                        <th></th>
+                        <th><?= e(tr('Fatura')) ?></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -48,7 +48,7 @@
                         <td data-label="<?= e(tr('Paguar')) ?>"><?= e(money($reservation['invoice']['paid_total'])) ?></td>
                         <td data-label="<?= e(tr('Bilanci')) ?>"><?= e(money($reservation['invoice']['balance'])) ?></td>
                         <td data-label="<?= e(tr('Statusi')) ?>"><?= reservation_badge($reservation['status']) ?></td>
-                        <td><a class="button button--light" href="/reservations/<?= e($reservation['id']) ?>"><?= e(tr('Detajet')) ?></a></td>
+                        <td><a class="button button--light" href="/reservations/<?= e($reservation['id']) ?>#reservation-invoice"><?= e(tr('Hap faturën')) ?></a></td>
                     </tr>
                 <?php endforeach ?>
                 </tbody>
