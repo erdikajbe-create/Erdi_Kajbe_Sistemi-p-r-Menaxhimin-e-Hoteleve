@@ -66,9 +66,26 @@ final readonly class BookingController
             'oldInput' => $oldInput,
             'formErrors' => $formErrors,
             'formNotice' => $formNotice,
+            'scripts' => ['/js/event-booking.js'],
             'user' => Auth::user(),
             'minDateTime' => (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Belgrade')))->modify('+1 hour')->format('Y-m-d\TH:i'),
         ]));
+    }
+
+    public function checkEventAvailability(): never
+    {
+        $spaceId = filter_var(Input::string($_GET, 'space_id'), FILTER_VALIDATE_INT);
+        $startsValue = Input::string($_GET, 'starts_at');
+        $endsValue = Input::string($_GET, 'ends_at');
+        $timezone = new \DateTimeZone('Europe/Belgrade');
+        $starts = \DateTimeImmutable::createFromFormat('!Y-m-d\\TH:i', $startsValue, $timezone);
+        $ends = \DateTimeImmutable::createFromFormat('!Y-m-d\\TH:i', $endsValue, $timezone);
+        if ($spaceId === false || $spaceId < 1 || !$starts || !$ends || $starts->format('Y-m-d\\TH:i') !== $startsValue || $ends->format('Y-m-d\\TH:i') !== $endsValue || $starts >= $ends || ($ends->getTimestamp() - $starts->getTimestamp()) > 7 * 86400) {
+            Response::json(['available' => false, 'reason' => 'invalid'], 422);
+        }
+
+        $reason = $this->repository->spaceDateAvailability((int) $spaceId, $starts->format('Y-m-d H:i:s'), $ends->format('Y-m-d H:i:s'));
+        Response::json(['available' => $reason === null, 'reason' => $reason]);
     }
 
     public function submitEventRequest(): never
@@ -95,7 +112,7 @@ final readonly class BookingController
             $this->events->createPublicInquiry($_POST);
             $attempts[] = $now;
             $_SESSION['_event_inquiry_attempts'] = $attempts;
-            Flash::add('success', 'Kërkesa juaj u dërgua. Nuk është rezervim i konfirmuar; recepsioni do t’ju kontaktojë.');
+            Flash::add('success', 'Kërkesa u regjistrua dhe data mbahet për sallën derisa stafi ta shqyrtojë. Rezervimi konfirmohet pas ofertës dhe miratimit nga hoteli.');
         } catch (ValidationException $exception) {
             $returnToForm = true;
             $this->rememberInquiryInput($_POST);

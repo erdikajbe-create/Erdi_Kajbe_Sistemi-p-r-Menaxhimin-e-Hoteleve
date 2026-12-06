@@ -2616,6 +2616,7 @@ body:not(.page--staff-app) .invoice table tfoot th { color: #c5b49e; }
 .data-chart .bar-list__value { white-space: nowrap; font-size: .82rem; }
 .reservation-domain-note { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border-left: .25rem solid #b99161; background: #fcfaf6; }
 .reservation-domain-note p { margin: 0; }
+.event-request-staff-note { margin: 1rem 0; padding: .9rem 1rem; border: 1px solid #b99161; border-radius: .7rem; background: #fcf8ef; color: #654a2d; font-size: .9rem; line-height: 1.55; }
 .event-hall-gallery { margin: 0 0 2rem; }
 .event-hall-gallery .bluejay-room-card { border-color: #4a3828; background: #211810; box-shadow: 0 14px 34px rgb(0 0 0 / 22%); }
 .event-hall-gallery .bluejay-room-card__body h2 { margin: .2rem 0 .45rem; color: #f7eddf; font: 500 1.55rem "Playfair Display", Georgia, serif; }
@@ -2640,6 +2641,10 @@ body:not(.page--staff-app) .invoice table tfoot th { color: #c5b49e; }
 .event-request-form-panel__intro { margin: 1rem 0 1.5rem; color: #c6b29c; line-height: 1.6; }
 .event-field-summary { margin: 0 0 1.25rem; padding: .85rem 1rem; border: 1px solid #87564d; border-radius: .75rem; background: rgb(116 53 45 / 18%); color: #ffd4c8; }
 .event-field-summary ul { margin: .4rem 0 0; padding-left: 1.2rem; font-size: .83rem; line-height: 1.55; }
+.event-availability-status { grid-column: 1 / -1; margin: 0; padding: .8rem 1rem; border: 1px solid #554332; border-radius: .7rem; background: #17120e; color: #c6b29c; font-size: .84rem; line-height: 1.5; }
+.event-availability-status[data-state="checking"] { color: #e5c58f; }
+.event-availability-status[data-state="available"] { border-color: #476e56; background: rgb(40 91 57 / 18%); color: #b9e2c4; }
+.event-availability-status[data-state="occupied"], .event-availability-status[data-state="blocked"], .event-availability-status[data-state="inactive"], .event-availability-status[data-state="invalid"] { border-color: #87564d; background: rgb(116 53 45 / 18%); color: #ffd4c8; }
 .event-inquiry-form__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem 1.25rem; }
 .event-inquiry-form__field { display: grid; min-width: 0; gap: .5rem; color: #eadcc9; font-size: .86rem; font-weight: 600; }
 .event-inquiry-form__field > span b { color: #d9a65e; }

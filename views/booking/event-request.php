@@ -47,7 +47,15 @@ $fieldError = static fn (string $key): string => isset($formErrors[$key]) && is_
         <p class="event-request-form-panel__intro"><?= e(tr('Plotëso formularin. Kërkesa nuk është rezervim i konfirmuar dhe nuk krijon detyrim pagese.')) ?></p>
         <?php if ($formNotice !== ''): ?><div class="event-field-summary" role="alert"><?= e(tr($formNotice)) ?></div><?php endif; ?>
         <?php if ($formErrors !== []): ?><div class="event-field-summary" role="alert"><strong><?= e(tr('Disa të dhëna duhen korrigjuar')) ?></strong><ul><?php foreach ($formErrors as $message): if (is_string($message)): ?><li><?= e(tr($message)) ?></li><?php endif; endforeach; ?></ul></div><?php endif; ?>
-        <form method="post" action="/events/request" class="event-inquiry-form" autocomplete="on">
+        <form method="post" action="/events/request" class="event-inquiry-form" autocomplete="on" data-event-inquiry
+            data-checking="<?= e(tr('Po kontrollojmë disponueshmërinë…')) ?>"
+            data-available="<?= e(tr('Salla duket e lirë në këtë datë. Konfirmimi përfundimtar bëhet nga stafi.')) ?>"
+            data-occupied="<?= e(tr('Kjo sallë ka një event tjetër në të njëjtën datë. Zgjidh datë ose sallë tjetër.')) ?>"
+            data-blocked="<?= e(tr('Salla është e bllokuar për mirëmbajtje në këtë orar.')) ?>"
+            data-inactive="<?= e(tr('Kjo sallë nuk është aktive. Zgjidh një sallë tjetër.')) ?>"
+            data-invalid="<?= e(tr('Kontrollo datën dhe orën e fillimit dhe përfundimit.')) ?>"
+            data-choose-dates="<?= e(tr('Zgjidh sallën dhe datat për të kontrolluar disponueshmërinë.')) ?>"
+            data-unavailable="<?= e(tr('Disponueshmëria nuk mund të kontrollohej tani. Kërkesa kontrollohet përsëri para ruajtjes.')) ?>">
             <?= csrf_field() ?>
             <div class="event-inquiry-form__grid">
                 <label class="event-inquiry-form__field <?= $fieldError('space_id') !== '' ? 'has-error' : '' ?>">
@@ -84,6 +92,7 @@ $fieldError = static fn (string $key): string => isset($formErrors[$key]) && is_
                     <input type="datetime-local" name="ends_at" min="<?= e($minDateTime) ?>" value="<?= $value('ends_at') ?>" required aria-invalid="<?= $fieldError('ends_at') !== '' ? 'true' : 'false' ?>">
                     <?php if ($fieldError('ends_at') !== ''): ?><small class="event-field-error"><?= e($fieldError('ends_at')) ?></small><?php endif; ?>
                 </label>
+                <p class="event-availability-status event-inquiry-form__field--wide" data-event-availability role="status" aria-live="polite"><?= e(tr('Zgjidh sallën dhe datat për të kontrolluar disponueshmërinë.')) ?></p>
                 <label class="event-inquiry-form__field <?= $fieldError('organizer_name') !== '' ? 'has-error' : '' ?>">
                     <span><?= e(tr('Emri i kontaktit')) ?> <b>*</b></span>
                     <input name="organizer_name" maxlength="120" autocomplete="name" value="<?= $value('organizer_name') ?>" required aria-invalid="<?= $fieldError('organizer_name') !== '' ? 'true' : 'false' ?>">

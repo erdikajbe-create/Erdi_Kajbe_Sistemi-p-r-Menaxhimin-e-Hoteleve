@@ -13,6 +13,20 @@ final readonly class EventManagementRepository
     public function __construct(private PDO $pdo, private AuditLogRepository $audit) {}
 
     public function spaces(): array { return $this->pdo->query('SELECT s.*,(SELECT COUNT(*) FROM event_space_layouts l WHERE l.space_id=s.id) layout_count FROM event_spaces s ORDER BY s.name')->fetchAll(); }
+    public function spaceDateAvailability(int $spaceId,string $startsAt,string $endsAt): ?string
+    {
+        $space=$this->pdo->prepare("SELECT status,setup_minutes,cleanup_minutes FROM event_spaces WHERE id=:id");
+        $space->execute(['id'=>$spaceId]);
+        $spaceRow=$space->fetch();
+        if(!$spaceRow||$spaceRow['status']!=='active')return 'inactive';
+        $event=$this->pdo->prepare("SELECT id FROM event_bookings WHERE space_id=:space AND status IN ('offered','pending','confirmed','in_progress') AND (quote_expires_at IS NULL OR quote_expires_at>CURRENT_TIMESTAMP) AND DATE(starts_at)<=DATE(:ends) AND DATE(ends_at)>=DATE(:starts) LIMIT 1");
+        $event->execute(['space'=>$spaceId,'ends'=>$endsAt,'starts'=>$startsAt]);
+        if($event->fetch())return 'occupied';
+        $block=$this->pdo->prepare('SELECT id FROM event_space_blocks WHERE space_id=:space AND starts_at<DATE_ADD(:ends,INTERVAL :cleanup MINUTE) AND ends_at>DATE_SUB(:starts,INTERVAL :setup MINUTE) LIMIT 1');
+        $block->execute(['space'=>$spaceId,'ends'=>$endsAt,'cleanup'=>$spaceRow['cleanup_minutes'],'starts'=>$startsAt,'setup'=>$spaceRow['setup_minutes']]);
+        if($block->fetch())return 'blocked';
+        return null;
+    }
     public function resources(): array { return $this->pdo->query('SELECT * FROM event_resources ORDER BY category,name')->fetchAll(); }
     public function packages(): array { return $this->pdo->query('SELECT * FROM event_catering_packages ORDER BY name')->fetchAll(); }
     public function vendors(): array { return $this->pdo->query('SELECT * FROM event_vendors ORDER BY name')->fetchAll(); }
@@ -87,8 +101,8 @@ final readonly class EventManagementRepository
     }
     private function assertSpaceAvailable(array $d,?int $exceptId=null): void
     {
-        $sql="SELECT id FROM event_bookings WHERE space_id=:space AND status IN ('offered','pending','confirmed','in_progress') AND (quote_expires_at IS NULL OR quote_expires_at>CURRENT_TIMESTAMP) AND DATE_SUB(starts_at,INTERVAL setup_minutes MINUTE)<DATE_ADD(:ends,INTERVAL :new_cleanup MINUTE) AND DATE_ADD(ends_at,INTERVAL cleanup_minutes MINUTE)>DATE_SUB(:starts,INTERVAL :new_setup MINUTE)".($exceptId?' AND id<>:except':'').' LIMIT 1 FOR UPDATE';
-        $q=$this->pdo->prepare($sql);$p=['space'=>$d['space_id'],'ends'=>$d['ends_at'],'new_cleanup'=>$d['cleanup_minutes'],'starts'=>$d['starts_at'],'new_setup'=>$d['setup_minutes']];if($exceptId)$p['except']=$exceptId;$q->execute($p);if($q->fetch())throw new AppException('Salla është e zënë gjatë këtij intervali, përfshirë përgatitjen dhe pastrimin.',409);
+        $sql="SELECT id FROM event_bookings WHERE space_id=:space AND status IN ('offered','pending','confirmed','in_progress') AND (quote_expires_at IS NULL OR quote_expires_at>CURRENT_TIMESTAMP) AND DATE(starts_at)<=DATE(:ends) AND DATE(ends_at)>=DATE(:starts)".($exceptId?' AND id<>:except':'').' LIMIT 1 FOR UPDATE';
+        $q=$this->pdo->prepare($sql);$p=['space'=>$d['space_id'],'ends'=>$d['ends_at'],'starts'=>$d['starts_at']];if($exceptId)$p['except']=$exceptId;$q->execute($p);if($q->fetch())throw new AppException('Kjo sallë ka tashmë një event në datën e zgjedhur. Zgjidh një datë tjetër ose një sallë tjetër.',409);
         $b=$this->pdo->prepare('SELECT id FROM event_space_blocks WHERE space_id=:space AND starts_at<DATE_ADD(:ends,INTERVAL :cleanup MINUTE) AND ends_at>DATE_SUB(:starts,INTERVAL :setup MINUTE) LIMIT 1 FOR UPDATE');$b->execute(['space'=>$d['space_id'],'ends'=>$d['ends_at'],'cleanup'=>$d['cleanup_minutes'],'starts'=>$d['starts_at'],'setup'=>$d['setup_minutes']]);if($b->fetch())throw new AppException('Salla është bllokuar për mirëmbajtje në këtë interval.',409);
     }
 

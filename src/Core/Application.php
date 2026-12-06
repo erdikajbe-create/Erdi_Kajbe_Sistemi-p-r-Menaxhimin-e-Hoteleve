@@ -241,6 +241,7 @@ final class Application
         $this->routes($router, BookingController::class, [
             ['GET', '/book', 'options'],
             ['GET', '/events/request', 'eventRequest'],
+            ['GET', '/events/availability', 'checkEventAvailability'],
             ['POST', '/events/request', 'submitEventRequest'],
         ]);
         $this->routes($router, AvailabilityController::class, [

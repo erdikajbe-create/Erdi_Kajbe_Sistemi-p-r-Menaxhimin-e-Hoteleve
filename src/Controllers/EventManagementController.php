@@ -29,9 +29,10 @@ final readonly class EventManagementController
         $user=Auth::requireLogin();$manage=Auth::can('events.manage');$financial=Auth::can('events.financial');if(!$manage&&!$financial)throw new AppException('Nuk keni leje për eventet.',403);
         $this->offerDocs->expireDue();$period=$this->period($_GET);$filters=['from'=>$period['from'],'to'=>$period['to'],'status'=>Input::string($_GET,'status')];if(!in_array($filters['status'],['inquiry','offered','pending','confirmed','in_progress','completed','cancelled'],true))$filters['status']='';
         $bookings=$this->events->bookings($filters);
-        if(in_array($filters['status'],['','inquiry'],true)){
-            $inquiries=$this->events->bookings(['status'=>'inquiry']);
-            $byId=[];foreach(array_merge($bookings,$inquiries) as $booking)$byId[(int)$booking['id']]=$booking;
+        if($filters['status']===''){
+            $requests=$this->events->bookings(['status'=>'inquiry']);
+            $requests=array_merge($requests,$this->events->bookings(['status'=>'pending']));
+            $byId=[];foreach(array_merge($bookings,$requests) as $booking)$byId[(int)$booking['id']]=$booking;
             $bookings=array_values($byId);
             usort($bookings,static fn(array $a,array $b):int=>strcmp($b['starts_at'],$a['starts_at']));
         }
