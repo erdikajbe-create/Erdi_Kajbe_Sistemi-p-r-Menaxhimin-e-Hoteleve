@@ -96,6 +96,7 @@ $isNavActive = static function (string $href) use ($currentPath): bool {
     <title><?= e($title) ?> · Hotel Erdi</title>
     <link rel="stylesheet" href="/css/style.css?v=<?= (int) filemtime(__DIR__ . '/../public/css/style.css') ?>">
     <?php if (!$isStaffApp): ?><link rel="stylesheet" href="/css/luxe.css?v=<?= (int) filemtime(__DIR__ . '/../public/css/luxe.css') ?>"><?php endif; ?>
+    <link rel="stylesheet" href="/css/theme.css?v=<?= (int) filemtime(__DIR__ . '/../public/css/theme.css') ?>">
 </head>
 <body class="page-<?= e(preg_replace('/[^a-z0-9-]/i', '-', $pageKey)) ?><?= $isStaffApp ? ' page--staff-app' : '' ?>">
 <?php if ($isStaffApp): ?>

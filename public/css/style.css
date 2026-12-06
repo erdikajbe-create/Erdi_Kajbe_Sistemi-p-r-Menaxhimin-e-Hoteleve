@@ -1,26 +1,3 @@
-:root {
-    color-scheme: light;
-    --color-ink: #1d2b32;
-    --color-muted: #607078;
-    --color-brand: #176b67;
-    --color-brand-dark: #10534f;
-    --color-surface: #ffffff;
-    --color-background: #f2f6f4;
-    --color-cream: #f8f5ef;
-    --color-gold: #c5a46d;
-    --color-border: #dce6e2;
-    --shadow-panel: 0 16px 40px rgb(27 55 48 / 8%);
-    --color-gold-soft: #edc987;
-    --color-bronze: #8f6338;
-    --color-focus: rgb(197 164 109 / 28%);
-    --shadow-float: 0 24px 64px rgb(19 30 27 / 14%);
-    --radius-card: 1.1rem;
-    --ease-luxe: cubic-bezier(.22, 1, .36, 1);
-    --duration-fast: 180ms;
-    --duration-normal: 360ms;
-    font-family: "Inter", "Segoe UI", Arial, sans-serif;
-}
-
 * {
     box-sizing: border-box;
 }
@@ -1129,25 +1106,6 @@ mark { padding: 0 .08em; border-radius: .15em; color: #173b35; background: #f5e7
 }
 
 /* HotelHub hospitality UI: warm stone, midnight blue and restrained brass. */
-:root {
-    color-scheme: light;
-    --color-ink: #18242b;
-    --color-muted: #718087;
-    --color-brand: #a77b42;
-    --color-brand-dark: #805b2e;
-    --color-surface: #fffefa;
-    --color-background: #f4f2ed;
-    --color-border: #e5e0d5;
-    --shadow-panel: 0 12px 32px rgb(24 36 43 / 6%);
-    --navy: #172832;
-    --navy-soft: #243b46;
-    --gold: #d1ad72;
-    --radius-card: 1rem;
-    font-family: "Segoe UI", Inter, system-ui, -apple-system, sans-serif;
-    font-synthesis: none;
-    text-rendering: optimizeLegibility;
-}
-
 body {
     background:
         radial-gradient(ellipse at 92% 2%, rgb(209 173 114 / 8%), transparent 24rem),
@@ -1545,24 +1503,6 @@ table { min-width: 38rem; }
 }
 
 /* BLUEJAY-inspired HotelHub refresh */
-:root {
-    --color-ink: #18232e;
-    --color-muted: #74808b;
-    --color-brand: #bd9569;
-    --color-brand-dark: #9b744f;
-    --color-surface: #fff;
-    --color-background: #f5f6f8;
-    --color-cream: #f4efe8;
-    --color-gold: #d7b58b;
-    --color-border: #e5e8eb;
-    --navy: #0d1c2b;
-    --navy-soft: #182a3b;
-    --gold: #d7b58b;
-    --radius-card: .8rem;
-    --shadow-panel: 0 10px 35px rgb(18 31 45 / 7%);
-    font-family: "DM Sans", Inter, "Segoe UI", Arial, sans-serif;
-}
-
 body { background: #f5f6f8; }
 .button { border-color: #bd9569; border-radius: 999px; background: #bd9569; color: #14202b; }
 .button:hover { border-color: #d7b58b; color: #111c26; background: #d7b58b; }
@@ -2081,15 +2021,6 @@ body { background: #f5f6f8; }
 }
 
 /* Hotel Erdi: unified finish for every public and staff screen. */
-:root {
-    --ui-ink: #182b38;
-    --ui-muted: #71808b;
-    --ui-line: #e3e8eb;
-    --ui-paper: #fff;
-    --ui-gold: #c5a078;
-    --ui-focus: 0 0 0 4px rgb(197 160 120 / 18%);
-}
-
 body:not(.page-home) { color: var(--ui-ink); }
 .staff-main { max-width: 94rem; }
 .staff-sidebar { overflow-y: auto; scrollbar-color: #44515b transparent; scrollbar-width: thin; }
@@ -2734,14 +2665,6 @@ body:not(.page--staff-app) .invoice table tfoot th { color: #c5b49e; }
 .hotel-assistant__note { color: #b9a78d; }
 
 /* Hotel Erdi UI foundation: shared tokens and quiet, accessible motion. */
-:root {
-    --ui-ease: cubic-bezier(.22, 1, .36, 1);
-    --ui-fast: 180ms;
-    --ui-normal: 360ms;
-    --ui-space-section: clamp(2rem, 5vw, 4.5rem);
-    --ui-radius: 1.1rem;
-}
-
 html { scroll-behavior: smooth; }
 body { font-family: "DM Sans", "Segoe UI", Arial, sans-serif; }
 h1, h2, h3, h4, .brand__copy strong { font-family: "Playfair Display", Georgia, serif; }

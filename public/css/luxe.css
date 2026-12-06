@@ -1,18 +1,3 @@
-:root {
-    color-scheme: dark;
-    --color-ink: #f1e6d3;
-    --color-muted: #b9a78d;
-    --color-brand: #e0a35a;
-    --color-brand-dark: #f0c98f;
-    --color-surface: #21170f;
-    --color-background: #120d0a;
-    --color-cream: #3a2618;
-    --color-gold: #e0a35a;
-    --color-border: rgb(233 205 165 / 14%);
-    --shadow-panel: 0 24px 70px rgb(0 0 0 / 35%);
-    font-family: "DM Sans", "Segoe UI", sans-serif;
-}
-
 body:not(.page--staff-app) {
     color: var(--color-ink);
     background:
@@ -1432,13 +1417,6 @@ body:not(.page--staff-app) .hotel-assistant__note {
 }
 
 /* Final editorial finish */
-:root {
-    --luxe-copper: #d65a3a;
-    --luxe-amber-soft: #f0c98f;
-    --luxe-glass: rgb(33 23 15 / 78%);
-    --luxe-hairline: rgb(233 205 165 / 14%);
-}
-
 body:not(.page--staff-app) {
     background:
         radial-gradient(ellipse at 12% 18%, rgb(91 48 28 / 12%), transparent 34rem),
