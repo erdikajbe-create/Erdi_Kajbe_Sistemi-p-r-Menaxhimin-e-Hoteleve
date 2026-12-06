@@ -30,7 +30,7 @@ final readonly class AvailabilityRepository
             . 'AND res.check_in < :overlap_out AND res.check_out > :overlap_in) THEN 1 ELSE 0 END) AS available_count '
             . 'FROM rooms r JOIN room_types rt ON rt.id = r.room_type_id '
             . 'LEFT JOIN room_housekeeping h ON h.room_id = r.id '
-            . 'WHERE rt.capacity >= :guests' . $typeFilter . ' '
+            . "WHERE r.status <> 'maintenance' AND rt.capacity >= :guests" . $typeFilter . ' '
             . 'GROUP BY rt.id, rt.name, rt.name_en, rt.capacity, rt.base_price ORDER BY rt.base_price, rt.name',
         );
         $parameters = [

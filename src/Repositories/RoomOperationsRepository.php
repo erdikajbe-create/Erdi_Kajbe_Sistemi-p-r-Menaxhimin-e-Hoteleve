@@ -15,7 +15,7 @@ final readonly class RoomOperationsRepository
     public function lockRoom(int $roomId): ?array
     {
         $statement = $this->pdo->prepare(
-            'SELECT r.id, r.number, r.status, COALESCE(h.status, \'ready\') AS housekeeping_status '
+            'SELECT r.id, r.room_type_id, r.number, r.status, COALESCE(h.status, \'ready\') AS housekeeping_status '
             . 'FROM rooms r LEFT JOIN room_housekeeping h ON h.room_id = r.id WHERE r.id = :id FOR UPDATE',
         );
         $statement->execute(['id' => $roomId]);

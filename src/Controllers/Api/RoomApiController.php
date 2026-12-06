@@ -44,15 +44,15 @@ final readonly class RoomApiController
 
     public function createType(): void
     {
-        Auth::requireRole('admin');
+        $user = Auth::requireRole('admin');
         Csrf::verifyRequest();
-        $this->management->createType(Request::input());
+        $this->management->createType(Request::input(), actorId: (int) $user['id']);
         Response::json(['success' => true, 'message' => 'Lloji i dhomës u krijua.'], 201);
     }
 
     public function updateType(string $id): void
     {
-        Auth::requireRole('admin');
+        $user = Auth::requireRole('admin');
         Csrf::verifyRequest();
         $type = $this->types->find((int) $id) ?? throw new AppException('Lloji i dhomës nuk u gjet.', 404);
         // PATCH: fushat që mungojnë mbajnë vlerën ekzistuese
@@ -65,15 +65,15 @@ final readonly class RoomApiController
             'capacity' => (string) $type['capacity'],
             'amenities' => array_map('strval', array_column($type['amenities'], 'id')),
         ];
-        $this->management->updateType((int) $id, Request::input() + $current);
+        $this->management->updateType((int) $id, Request::input() + $current, actorId: (int) $user['id']);
         Response::json(['success' => true, 'data' => $this->types->find((int) $id)]);
     }
 
     public function deleteType(string $id): void
     {
-        Auth::requireRole('admin');
+        $user = Auth::requireRole('admin');
         Csrf::verifyRequest();
-        $this->management->deleteType((int) $id);
+        $this->management->deleteType((int) $id, (int) $user['id']);
         http_response_code(204);
         exit;
     }
@@ -87,9 +87,9 @@ final readonly class RoomApiController
 
     public function createRoom(): void
     {
-        Auth::requireRole('admin');
+        $user = Auth::requireRole('admin');
         Csrf::verifyRequest();
-        $this->management->createRoom(Request::input());
+        $this->management->createRoom(Request::input(), (int) $user['id']);
         Response::json(['success' => true, 'message' => 'Dhoma u shtua.'], 201);
     }
 

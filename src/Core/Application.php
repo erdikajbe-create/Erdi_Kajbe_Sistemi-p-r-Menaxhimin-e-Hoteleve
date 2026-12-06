@@ -43,6 +43,7 @@ use HotelHub\Controllers\UtilityController;
 use HotelHub\Controllers\StockController;
 use HotelHub\Controllers\StaffSchedulingController;
 use HotelHub\Controllers\EventManagementController;
+use HotelHub\Controllers\EventSpaceOperationsController;
 use HotelHub\Repositories\DashboardRepository;
 use HotelHub\Repositories\AuditLogRepository;
 use HotelHub\Repositories\ReservationRepository;
@@ -74,6 +75,7 @@ use HotelHub\Repositories\MessageDeliveryRepository;
 use HotelHub\Repositories\EmailDeliveryRepository;
 use HotelHub\Repositories\SurveyRepository;
 use HotelHub\Repositories\EventManagementRepository;
+use HotelHub\Repositories\EventSpaceOperationsRepository;
 use HotelHub\Repositories\EventOfferRepository;
 use HotelHub\Repositories\UtilityRepository;
 use HotelHub\Repositories\StockRepository;
@@ -96,6 +98,7 @@ use HotelHub\Services\PricingRuleService;
 use HotelHub\Services\PricingService;
 use HotelHub\Services\RoomImageStorage;
 use HotelHub\Services\EventManagementService;
+use HotelHub\Services\EventSpaceOperationsService;
 use HotelHub\Services\EventSpaceImageStorage;
 use HotelHub\Services\EventOfferService;
 use HotelHub\Services\PrivateEventDocumentStorage;
@@ -120,8 +123,80 @@ final class Application
     private ?AuthService $auth = null;
     private ?AvailabilityService $availability = null;
     private ?RoomManagementService $roomManagement = null;
+    private ?DomainEvents $roomDomainEvents = null;
     /** @var array<class-string, object> */
     private array $instances = [];
+
+    /** Register the transactional room-domain listeners in the application's single wiring point. */
+    public static function registerRoomDomainListeners(
+        DomainEvents $events,
+        PDO $pdo,
+        ?callable $roomTypeInventoryChanged = null,
+        ?RoomImageStorage $images = null,
+    ): void {
+        $audit = new AuditLogRepository($pdo);
+        $rooms = new RoomRepository($pdo);
+        $types = new RoomTypeRepository($pdo);
+        $images ??= new RoomImageStorage();
+        $entities = ['room' => 'room', 'room_type' => 'room_type', 'amenity' => 'amenity'];
+        foreach ($entities as $prefix => $entity) {
+            foreach (['created', 'updated', 'deleted', 'status_changed'] as $suffix) {
+                $event = $prefix . '.' . $suffix;
+                if ($prefix === 'amenity' && $suffix === 'status_changed') continue;
+                if ($prefix !== 'room' && $suffix === 'status_changed') continue;
+                $events->on($event, static function (array $payload) use ($audit, $entity, $event): void {
+                    $audit->record(
+                        isset($payload['actor_id']) ? (int) $payload['actor_id'] : null,
+                        $event,
+                        $entity,
+                        (int) $payload['id'],
+                        $payload['before'] ?? null,
+                        $payload['after'] ?? null,
+                    );
+                });
+            }
+        }
+        $events->on('room.created', static function (array $payload) use ($pdo): void {
+            $statement = $pdo->prepare("INSERT IGNORE INTO room_housekeeping (room_id, status) VALUES (:id, 'ready')");
+            $statement->execute(['id' => $payload['id']]);
+        });
+        $events->on('room.deleted', static function (array $payload) use ($rooms): void {
+            $rooms->deleteDependents((int) $payload['id']);
+        });
+        $events->on('room_type.deleted', static function (array $payload) use ($types): void {
+            $types->removeTypeAmenityLinks((int) $payload['id']);
+            $types->disableTypeDependents((int) $payload['id']);
+        });
+        $events->on('amenity.deleted', static function (array $payload) use ($types): void {
+            $types->removeAmenityLinks((int) $payload['id']);
+        });
+
+        foreach (['room.created', 'room.updated', 'room.status_changed', 'room_type.updated'] as $event) {
+            $events->onAfterCommit($event, static function (array $payload) use ($roomTypeInventoryChanged, $event): void {
+                if ($roomTypeInventoryChanged === null) return;
+                $typeIds = [];
+                if ($event === 'room.created') $typeIds[] = (int) $payload['after']['room_type_id'];
+                elseif ($event === 'room_type.updated') $typeIds[] = (int) $payload['id'];
+                elseif ($event === 'room.status_changed') {
+                    if (($payload['after']['status'] ?? '') === 'available') $typeIds[] = (int) $payload['after']['room_type_id'];
+                } else {
+                    $beforeType = (int) ($payload['before']['room_type_id'] ?? 0);
+                    $afterType = (int) ($payload['after']['room_type_id'] ?? 0);
+                    if ($beforeType !== $afterType) $typeIds = [$beforeType, $afterType];
+                }
+                foreach (array_unique(array_filter($typeIds)) as $typeId) $roomTypeInventoryChanged($typeId);
+            });
+        }
+        foreach (['room_type.updated', 'room_type.deleted'] as $event) {
+            $events->onAfterCommit($event, static function (array $payload) use ($types, $images, $event): void {
+                $oldPath = $payload['before']['image_path'] ?? null;
+                $newPath = $event === 'room_type.deleted' ? null : ($payload['after']['image_path'] ?? null);
+                if (is_string($oldPath) && $oldPath !== '' && $oldPath !== $newPath && !$types->imagePathInUse($oldPath)) {
+                    $images->delete($oldPath);
+                }
+            });
+        }
+    }
 
     /**
      * @param array{host: string, port: string, database: string, username: string, password: string} $databaseConfig
@@ -149,6 +224,7 @@ final class Application
                 'roomTypes' => (new RoomTypeRepository($pdo))->publicAll(),
                 'services' => (new ServiceRepository($pdo))->all(true),
                 'reviews' => (new ReviewRepository($pdo))->all(true, 6),
+                'hotelLocation' => $config['hotel'] ?? [],
             ]));
         });
 
@@ -192,6 +268,12 @@ final class Application
             ['POST', '/staff-tasks', 'createTask'],
             ['POST', '/staff-tasks/{id}/status', 'changeTaskStatus'],
             ['POST', '/staff-shifts', 'createShift'],
+        ]);
+        $this->routes($router, EventSpaceOperationsController::class, [
+            ['POST', '/operations/event-spaces/{id}/housekeeping', 'updateHousekeeping'],
+            ['POST', '/operations/event-space-defects', 'createDefect'],
+            ['POST', '/operations/event-space-defects/{id}', 'updateDefect'],
+            ['GET', '/operations/event-space-defects.csv', 'exportDefects'],
         ]);
         $this->routes($router, HotelOperationsController::class, [
             ['GET', '/operations/inventory', 'index'],
@@ -440,6 +522,12 @@ final class Application
                 $this->get(UserRepository::class),
                 new StaffTaskService($this->get(StaffTaskRepository::class), $this->get(RoomRepository::class), $this->get(UserRepository::class)),
                 $this->get(StaffTaskRepository::class),
+                new EventSpaceOperationsService($this->pdo(), $this->get(EventSpaceOperationsRepository::class), $this->get(AuditLogRepository::class)),
+                $this->get(EventSpaceOperationsRepository::class),
+            ),
+            EventSpaceOperationsController::class => new EventSpaceOperationsController(
+                new EventSpaceOperationsService($this->pdo(), $this->get(EventSpaceOperationsRepository::class), $this->get(AuditLogRepository::class)),
+                $this->get(EventSpaceOperationsRepository::class),
             ),
             RoomTypeController::class => new RoomTypeController($this->roomManagementService(), $this->get(RoomTypeRepository::class), new RoomImageStorage()),
             PublicRoomTypeController::class => new PublicRoomTypeController($this->get(RoomTypeRepository::class)),
@@ -458,7 +546,7 @@ final class Application
             GuestFacilitiesController::class => new GuestFacilitiesController(
                 $this->get(GuestFacilitiesRepository::class), $this->reservationService(),
             ),
-            HotelMapController::class => new HotelMapController($this->get(HotelMapRepository::class)),
+            HotelMapController::class => new HotelMapController($this->get(HotelMapRepository::class), $this->appConfig['hotel'] ?? []),
             GuestRequestController::class => new GuestRequestController(
                 $this->get(GuestRequestRepository::class), $this->reservationService(), $this->get(UserRepository::class),
             ),
@@ -493,11 +581,12 @@ final class Application
             GiftVoucherController::class => new GiftVoucherController($this->get(GiftVoucherRepository::class)),
             SurveyController::class => new SurveyController($this->pdo(), $this->get(SurveyRepository::class), $this->get(ReviewRepository::class)),
             EventManagementController::class => new EventManagementController(
-                new EventManagementService(new EventManagementRepository($this->pdo(), $this->get(AuditLogRepository::class)), new EventSpaceImageStorage(), (string)($this->appConfig['timezone'] ?? 'Europe/Belgrade')),
+                new EventManagementService(new EventManagementRepository($this->pdo(), $this->get(AuditLogRepository::class)), new EventSpaceImageStorage(), (string)($this->appConfig['timezone'] ?? 'Europe/Belgrade'), new EventSpaceOperationsService($this->pdo(), $this->get(EventSpaceOperationsRepository::class), $this->get(AuditLogRepository::class))),
                 new EventManagementRepository($this->pdo(), $this->get(AuditLogRepository::class)),
                 $this->get(UserRepository::class),
                 new EventOfferService(new EventOfferRepository($this->pdo(), $this->get(AuditLogRepository::class)), new EventManagementRepository($this->pdo(), $this->get(AuditLogRepository::class)), new PrivateEventDocumentStorage(), new SmtpMailer($this->smtpConfig + ['host'=>'','port'=>0,'username'=>'','password'=>'','encryption'=>'tls','from'=>'','from_name'=>'HotelHub']), (string)($this->appConfig['url'] ?? ''), (string)($this->appConfig['hotel_name'] ?? 'Hotel Erdi'), (string)($this->appConfig['hotel']['address'] ?? 'Hotel Erdi')),
                 new EventOfferRepository($this->pdo(), $this->get(AuditLogRepository::class)),
+                $this->get(EventSpaceOperationsRepository::class),
             ),
             UtilityController::class => new UtilityController(
                 $this->get(UtilityRepository::class),
@@ -567,8 +656,23 @@ final class Application
     {
         return $this->roomManagement ??= new RoomManagementService(
             $this->pdo(), $this->get(RoomRepository::class), $this->get(RoomOperationsRepository::class),
-            $this->get(RoomTypeRepository::class), $this->get(AuditLogRepository::class),
+            $this->get(RoomTypeRepository::class), $this->roomDomainEvents(),
         );
+    }
+
+    private function roomDomainEvents(): DomainEvents
+    {
+        if ($this->roomDomainEvents !== null) return $this->roomDomainEvents;
+        $events = new DomainEvents();
+        $waitlist = new WaitlistNotificationService(
+            $this->get(WaitlistRepository::class),
+            new SmtpMailer($this->smtpConfig + [
+                'host' => '', 'port' => 587, 'username' => '', 'password' => '', 'encryption' => 'tls', 'from' => '', 'from_name' => 'Hotel Erdi',
+            ]),
+            $this->get(AvailabilityRepository::class),
+        );
+        self::registerRoomDomainListeners($events, $this->pdo(), $waitlist->roomTypeInventoryChanged(...), new RoomImageStorage());
+        return $this->roomDomainEvents = $events;
     }
 
     private function reservationService(): ReservationService
@@ -595,7 +699,11 @@ final class Application
         return $this->instances[InvoiceService::class] ??= new InvoiceService($this->get(ReservationRepository::class), $this->get(PricingRuleRepository::class));
     }
 
-    /** @template T of object @param class-string<T> $repository @return T */
+    /**
+     * @template T of object
+     * @param class-string<T> $repository
+     * @return T
+     */
     private function get(string $repository): object
     {
         if ($repository === StripePaymentRepository::class) {

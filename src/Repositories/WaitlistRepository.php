@@ -34,6 +34,18 @@ final readonly class WaitlistRepository
         )->fetchAll();
     }
 
+    /** @return list<array{check_in:string,check_out:string,adults:int}> */
+    public function waitingPeriodsForType(int $roomTypeId): array
+    {
+        $statement = $this->pdo->prepare(
+            "SELECT DISTINCT check_in, check_out, adults FROM waitlist_entries WHERE status = 'waiting' "
+            . 'AND check_out > CURRENT_DATE AND (room_type_id IS NULL OR room_type_id = :type_id) '
+            . 'ORDER BY check_in, check_out LIMIT 500',
+        );
+        $statement->execute(['type_id' => $roomTypeId]);
+        return $statement->fetchAll();
+    }
+
     public function offerFirstFor(string $checkIn, string $checkOut, int $roomTypeId): ?array
     {
         $this->pdo->beginTransaction();

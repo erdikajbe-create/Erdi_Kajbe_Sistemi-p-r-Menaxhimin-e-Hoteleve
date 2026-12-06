@@ -35,6 +35,16 @@ final readonly class RoomRepository
         return $room === false ? null : $room;
     }
 
+    public function lock(int $id): ?array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT id, room_type_id, number, floor, status FROM rooms WHERE id = :id FOR UPDATE',
+        );
+        $statement->execute(['id' => $id]);
+        $room = $statement->fetch();
+        return $room === false ? null : $room;
+    }
+
     /** Bllokon dhomën gjatë verifikimit dhe krijimit të rezervimit. */
     public function lockWithType(int $id): ?array
     {
@@ -77,7 +87,7 @@ final readonly class RoomRepository
         return $room === false ? null : $room;
     }
 
-    public function create(int $typeId, string $number, int $floor): void
+    public function create(int $typeId, string $number, int $floor): int
     {
         $statement = $this->pdo->prepare(
             'INSERT INTO rooms (room_type_id, number, floor) '
@@ -88,6 +98,7 @@ final readonly class RoomRepository
             'number' => $number,
             'floor' => $floor,
         ]);
+        return (int) $this->pdo->lastInsertId();
     }
 
     public function update(int $id, int $typeId, string $number, int $floor): void
@@ -125,6 +136,50 @@ final readonly class RoomRepository
         $statement = $this->pdo->prepare('SELECT EXISTS(SELECT 1 FROM reservations WHERE room_id = :id)');
         $statement->execute(['id' => $id]);
 
+        return (bool) $statement->fetchColumn();
+    }
+
+    public function hasActiveOrUpcomingReservations(int $id): bool
+    {
+        $statement = $this->pdo->prepare(
+            "SELECT EXISTS(SELECT 1 FROM reservations WHERE room_id = :id AND (status = 'checked_in' "
+            . "OR (status NOT IN ('cancelled','no_show','checked_out') AND check_out > CURRENT_TIMESTAMP)))",
+        );
+        $statement->execute(['id' => $id]);
+        return (bool) $statement->fetchColumn();
+    }
+
+    /** Remove or detach room-owned operational rows before deleting the room. */
+    public function deleteDependents(int $id): void
+    {
+        $statement = $this->pdo->prepare('DELETE FROM maintenance_issues WHERE room_id = :id');
+        $statement->execute(['id' => $id]);
+        $statement = $this->pdo->prepare("DELETE FROM staff_tasks WHERE room_id = :id AND status IN ('open','in_progress')");
+        $statement->execute(['id' => $id]);
+        $statement = $this->pdo->prepare('UPDATE staff_tasks SET room_id = NULL WHERE room_id = :id');
+        $statement->execute(['id' => $id]);
+        foreach (['room_inventory_items', 'guest_incidents'] as $table) {
+            $statement = $this->pdo->prepare('UPDATE ' . $table . ' SET room_id = NULL WHERE room_id = :id');
+            $statement->execute(['id' => $id]);
+        }
+        $statement = $this->pdo->prepare('DELETE FROM room_housekeeping WHERE room_id = :id');
+        $statement->execute(['id' => $id]);
+    }
+
+    /** @return list<int> */
+    public function idsForType(int $typeId): array
+    {
+        $statement = $this->pdo->prepare('SELECT id FROM rooms WHERE room_type_id = :id ORDER BY id');
+        $statement->execute(['id' => $typeId]);
+        return array_map('intval', array_column($statement->fetchAll(), 'id'));
+    }
+
+    public function typeHasReservations(int $typeId): bool
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT EXISTS(SELECT 1 FROM reservations res JOIN rooms r ON r.id = res.room_id WHERE r.room_type_id = :id)',
+        );
+        $statement->execute(['id' => $typeId]);
         return (bool) $statement->fetchColumn();
     }
 

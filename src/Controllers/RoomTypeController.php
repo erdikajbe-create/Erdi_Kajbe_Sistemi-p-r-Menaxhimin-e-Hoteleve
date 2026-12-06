@@ -41,12 +41,12 @@ final readonly class RoomTypeController
 
     public function create(): void
     {
-        Auth::requireRole('admin');
+        $user = Auth::requireRole('admin');
         Csrf::verify($_POST['_csrf'] ?? null);
         $imagePath = null;
         try {
             $imagePath = $this->images->store($_FILES['image'] ?? null);
-            $this->rooms->createType($_POST, $imagePath);
+            $this->rooms->createType($_POST, $imagePath, (int) $user['id']);
         } catch (ValidationException $exception) {
             $this->images->delete($imagePath);
             $this->renderForm($exception->errors(), $_POST, 422);
@@ -60,14 +60,13 @@ final readonly class RoomTypeController
 
     public function update(string $id): void
     {
-        Auth::requireRole('admin');
+        $user = Auth::requireRole('admin');
         Csrf::verify($_POST['_csrf'] ?? null);
         $imagePath = null;
-        $before = $this->types->find((int) $id);
         $removeImage = Input::string($_POST, 'remove_image') === '1';
         try {
             $imagePath = $this->images->store($_FILES['image'] ?? null);
-            $this->rooms->updateType((int) $id, $_POST, $imagePath, $removeImage);
+            $this->rooms->updateType((int) $id, $_POST, $imagePath, $removeImage, (int) $user['id']);
         } catch (ValidationException $exception) {
             $this->images->delete($imagePath);
             $this->renderForm($exception->errors(), $_POST, 422);
@@ -75,28 +74,25 @@ final readonly class RoomTypeController
             $this->images->delete($imagePath);
             $this->renderForm(['name' => $exception->getMessage()], $_POST, $exception->getStatusCode());
         }
-        if ($before !== null && ($imagePath !== null || $removeImage)) {
-            $this->images->delete($before['image_path'] ?? null);
-        }
         Flash::add('success', 'Lloji i dhomës u përditësua.');
         Response::redirect('/admin/room-types');
     }
 
     public function delete(string $id): void
     {
-        Auth::requireRole('admin');
+        $user = Auth::requireRole('admin');
         Csrf::verify($_POST['_csrf'] ?? null);
-        $this->rooms->deleteType((int) $id);
+        $this->rooms->deleteType((int) $id, (int) $user['id']);
         Flash::add('success', 'Lloji i dhomës u fshi.');
         Response::redirect('/admin/room-types');
     }
 
     public function createAmenity(): void
     {
-        Auth::requireRole('admin');
+        $user = Auth::requireRole('admin');
         Csrf::verify($_POST['_csrf'] ?? null);
         try {
-            $this->rooms->createAmenity($_POST);
+            $this->rooms->createAmenity($_POST, (int) $user['id']);
         } catch (ValidationException $exception) {
             $errors = [];
             if (isset($exception->errors()['name'])) {
@@ -115,19 +111,19 @@ final readonly class RoomTypeController
 
     public function deleteAmenity(string $id): void
     {
-        Auth::requireRole('admin');
+        $user = Auth::requireRole('admin');
         Csrf::verify($_POST['_csrf'] ?? null);
-        $this->rooms->deleteAmenity((int) $id);
+        $this->rooms->deleteAmenity((int) $id, (int) $user['id']);
         Flash::add('success', 'Pajisja u fshi.');
         Response::redirect('/admin/room-types');
     }
 
     public function updateAmenity(string $id): void
     {
-        Auth::requireRole('admin');
+        $user = Auth::requireRole('admin');
         Csrf::verify($_POST['_csrf'] ?? null);
         try {
-            $this->rooms->updateAmenity((int) $id, $_POST);
+            $this->rooms->updateAmenity((int) $id, $_POST, (int) $user['id']);
         } catch (ValidationException $exception) {
             $errors = [];
             if (isset($exception->errors()['name'])) {

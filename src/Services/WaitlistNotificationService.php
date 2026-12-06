@@ -48,4 +48,16 @@ final readonly class WaitlistNotificationService
             error_log('HotelHub waitlist notification failed: ' . $exception->getMessage());
         }
     }
+
+    /** Notify the FIFO waitlist for dates that became bookable after inventory changed. */
+    public function roomTypeInventoryChanged(int $roomTypeId): void
+    {
+        if ($this->availability === null) return;
+        foreach ($this->waitlist->waitingPeriodsForType($roomTypeId) as $period) {
+            $rooms = $this->availability->search($period['check_in'], $period['check_out'], (int) $period['adults'], $roomTypeId);
+            if (($rooms[0]['is_available'] ?? false) === true) {
+                $this->roomBecameAvailable($period['check_in'], $period['check_out'], $roomTypeId);
+            }
+        }
+    }
 }

@@ -39,10 +39,10 @@ final readonly class RoomController
 
     public function create(): void
     {
-        Auth::requireRole('admin');
+        $user = Auth::requireRole('admin');
         Csrf::verify($_POST['_csrf'] ?? null);
         try {
-            $this->management->createRoom($_POST);
+            $this->management->createRoom($_POST, (int) $user['id']);
         } catch (ValidationException $exception) {
             $this->renderForm($exception->errors(), $_POST, 422);
         } catch (AppException $exception) {
@@ -54,10 +54,10 @@ final readonly class RoomController
 
     public function update(string $id): void
     {
-        Auth::requireRole('admin');
+        $user = Auth::requireRole('admin');
         Csrf::verify($_POST['_csrf'] ?? null);
         try {
-            $this->management->updateRoom((int) $id, $_POST);
+            $this->management->updateRoom((int) $id, $_POST, (int) $user['id']);
         } catch (ValidationException $exception) {
             $input = $_POST;
             $input['id'] = $id;
@@ -73,9 +73,9 @@ final readonly class RoomController
 
     public function delete(string $id): void
     {
-        Auth::requireRole('admin');
+        $user = Auth::requireRole('admin');
         Csrf::verify($_POST['_csrf'] ?? null);
-        $this->management->deleteRoom((int) $id);
+        $this->management->deleteRoom((int) $id, (int) $user['id']);
         Flash::add('success', 'Dhoma u fshi.');
         Response::redirect('/rooms');
     }
