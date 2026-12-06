@@ -104,11 +104,26 @@ $serviceIcons = ['✦', '♨', '◌', '✧', '⌁'];
 
 <section class="bluejay-section bluejay-faq" id="faq">
     <div class="bluejay-section__heading"><div><p class="eyebrow"><?= e(tr('PYETJE TË SHPESHTA')) ?></p><h2><?= e(tr('Planifikoni me qetësi.')) ?></h2><p><?= e(tr('Përgjigje të shpejta për qëndrimin tuaj.')) ?></p></div></div>
-    <div class="bluejay-faq__items">
-        <details><summary><?= e(tr('Si mund ta rezervoj dhomën?')) ?></summary><p><?= e(tr('Zgjidhni datat dhe numrin e mysafirëve, pastaj rezervoni një dhomë të lirë. Mund të rezervoni edhe pa krijuar llogari.')) ?></p></details>
-        <details><summary><?= e(tr('Kur konfirmohet rezervimi?')) ?></summary><p><?= e(tr('Kërkesa regjistrohet në sistem dhe recepsioni ju kontakton për konfirmimin e qëndrimit.')) ?></p></details>
-        <details><summary><?= e(tr('Kur bëhet check-in dhe check-out?')) ?></summary><p><?= e(tr('Check-in fillon nga ora 14:00, ndërsa check-out bëhet deri në orën 11:00.')) ?></p></details>
-        <details><summary><?= e(tr('Si mund të kërkoj ndryshim ose anulim?')) ?></summary><p><?= e(tr('Telefononi recepsionin në')) ?> <a href="tel:+38345957115">045 957 115</a>. <?= e(tr('Anulimi online për llogaritë e regjistruara lejohet deri 24 orë para mbërritjes.')) ?></p></details>
+    <div class="bluejay-faq__groups">
+        <section class="bluejay-faq__group" aria-labelledby="faq-stay-title">
+            <div class="bluejay-faq__group-heading"><span class="bluejay-faq__group-mark" aria-hidden="true">01</span><div><p class="eyebrow"><?= e(tr('QËNDRIMI NË HOTEL')) ?></p><h3 id="faq-stay-title"><?= e(tr('Dhomat dhe qëndrimi')) ?></h3></div></div>
+            <div class="bluejay-faq__items">
+                <details><summary><?= e(tr('Si mund ta rezervoj dhomën?')) ?></summary><p><?= e(tr('Zgjidhni datat dhe numrin e mysafirëve, pastaj rezervoni një dhomë të lirë. Mund të rezervoni edhe pa krijuar llogari.')) ?></p></details>
+                <details><summary><?= e(tr('Kur konfirmohet rezervimi?')) ?></summary><p><?= e(tr('Kërkesa regjistrohet në sistem dhe recepsioni ju kontakton për konfirmimin e qëndrimit.')) ?></p></details>
+                <details><summary><?= e(tr('Kur bëhet check-in dhe check-out?')) ?></summary><p><?= e(tr('Check-in fillon nga ora 14:00, ndërsa check-out bëhet deri në orën 11:00.')) ?></p></details>
+                <details><summary><?= e(tr('Si mund të kërkoj ndryshim ose anulim?')) ?></summary><p><?= e(tr('Telefononi recepsionin në')) ?> <a href="tel:+38345957115">045 957 115</a>. <?= e(tr('Anulimi online për llogaritë e regjistruara lejohet deri 24 orë para mbërritjes.')) ?></p></details>
+            </div>
+        </section>
+        <section class="bluejay-faq__group bluejay-faq__group--events" aria-labelledby="faq-events-title">
+            <div class="bluejay-faq__group-heading"><span class="bluejay-faq__group-mark" aria-hidden="true">02</span><div><p class="eyebrow"><?= e(tr('EVENTE DHE TAKIME')) ?></p><h3 id="faq-events-title"><?= e(tr('Sallat dhe organizimi')) ?></h3></div></div>
+            <div class="bluejay-faq__items">
+                <details><summary><?= e(tr('Si mund të kërkoj sallë për event?')) ?></summary><p><?= e(tr('Hapni faqen e sallave, zgjidhni hapësirën dhe dërgoni datën, orarin, numrin e pjesëmarrësve dhe kërkesat tuaja. Kërkesa nuk e konfirmon vetvetiu rezervimin.')) ?> <a href="/events/request"><?= e(tr('Shiko sallat dhe dërgo kërkesë')) ?> →</a></p></details>
+                <details><summary><?= e(tr('Si caktohet çmimi i sallës?')) ?></summary><p><?= e(tr('Çmimi diskutohet me agjentët tanë sipas sallës, kohëzgjatjes, pjesëmarrësve dhe shërbimeve të kërkuara. Oferta ju dërgohet për shqyrtim para konfirmimit.')) ?></p></details>
+                <details><summary><?= e(tr('A mund të rezervohet salla nëse është zënë?')) ?></summary><p><?= e(tr('Disponueshmëria kontrollohet kur dërgoni kërkesën dhe rishikohet para konfirmimit. Një sallë nuk mund të konfirmohet për dy evente që përputhen në kohë.')) ?></p></details>
+                <details><summary><?= e(tr('Kur konfirmohet rezervimi i eventit?')) ?></summary><p><?= e(tr('Rezervimi bëhet përfundimtar pasi të pranoni ofertën e hotelit dhe të verifikohet sërish disponueshmëria e sallës dhe burimeve.')) ?></p></details>
+                <details><summary><?= e(tr('A mund të kërkoj pajisje ose ushqim për eventin?')) ?></summary><p><?= e(tr('Po. Përfshini kërkesat për projektor, zë, vendosje të sallës, catering ose shërbime të tjera te formulari. Ekipi do t’ju tregojë çfarë mund të ofrohet.')) ?></p></details>
+            </div>
+        </section>
     </div>
 </section>
 

@@ -2696,3 +2696,31 @@ body:not(.page--staff-app) .invoice table tfoot th { color: #c5b49e; }
     .reservation-domain-note { align-items: stretch; flex-direction: column; }
     .reservation-domain-note .button { width: 100%; justify-content: center; }
 }
+
+/* Keep the concierge appearance identical on public and staff pages. */
+.hotel-assistant__panel {
+    border: 1px solid rgb(240 201 143 / 35%);
+    border-radius: 1.2rem;
+    background: radial-gradient(ellipse at 100% 0, rgb(214 90 58 / 7%), transparent 42%), #21170f;
+    box-shadow: 0 30px 90px rgb(0 0 0 / 58%), 0 0 0 1px rgb(255 246 230 / 3%);
+}
+.hotel-assistant__header { border-bottom: 1px solid rgb(233 205 165 / 15%); background: linear-gradient(100deg, rgb(214 90 58 / 8%), transparent 75%), #2a1a10; }
+.hotel-assistant__header strong, .hotel-assistant__header small { color: #f1e6d3; }
+.hotel-assistant__avatar { color: #f0c98f; background: #3a2618; }
+.hotel-assistant__messages, .hotel-assistant__suggestions, .hotel-assistant__form, .hotel-assistant__note { color: #f1e6d3; background: #21170f; }
+.hotel-assistant__messages { background-image: radial-gradient(ellipse at 0 0, rgb(224 163 90 / 5%), transparent 60%); }
+.hotel-assistant__bubble { border-radius: 1rem; }
+.hotel-assistant__bubble--assistant { border: 1px solid rgb(240 201 143 / 14%); border-bottom-left-radius: .25rem; color: #f1e6d3; background: #3a2618; }
+.hotel-assistant__bubble--user { border: 1px solid rgb(240 201 143 / 40%); border-bottom-right-radius: .25rem; color: #24180e; background: linear-gradient(135deg, #d4a45f, #edc987); }
+.hotel-assistant__suggestions button { border-color: rgb(224 163 90 / 35%); border-radius: 999px; color: #f0c98f; background: #2a1a10; }
+.hotel-assistant__suggestions button:hover, .hotel-assistant__actions a:hover { border-color: #e0a35a; color: #fff2df; background: #49301c; }
+.hotel-assistant__actions a { border-color: rgb(224 163 90 / 40%); color: #f0c98f; background: #2a1a10; }
+.hotel-assistant__form { border-top-color: rgb(233 205 165 / 16%); }
+.hotel-assistant__form textarea { border-color: rgb(233 205 165 / 24%); border-radius: .85rem; color: #f1e6d3; background: #120d0a; }
+.hotel-assistant__form textarea::placeholder { color: #ad9a81; }
+.hotel-assistant__form textarea:focus { border-color: #e0a35a; outline-color: rgb(224 163 90 / 22%); }
+.hotel-assistant__form > button, .hotel-assistant__launcher { border: 1px solid rgb(224 163 90 / 50%); color: #24180e; background: linear-gradient(135deg, #d4a45f, #edc987); }
+.hotel-assistant__form > button:hover, .hotel-assistant__launcher:hover { background: linear-gradient(135deg, #e0b574, #f3d59d); }
+.hotel-assistant__launcher { box-shadow: 0 12px 34px rgb(0 0 0 / 35%); }
+.hotel-assistant__launcher > span:first-child { color: #51371e; }
+.hotel-assistant__note { color: #b9a78d; }
