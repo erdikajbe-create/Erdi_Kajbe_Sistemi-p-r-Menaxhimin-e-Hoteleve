@@ -12,7 +12,7 @@ final class View
     /**
      * @param array<string, mixed> $data
      */
-    public static function render(string $template, array $data = []): string
+    public static function render(string $template, array $data = [], bool $withLayout = true): string
     {
         $templatePath = dirname(__DIR__, 2) . '/views/' . $template . '.php';
 
@@ -30,6 +30,10 @@ final class View
         } catch (Throwable $exception) {
             ob_end_clean();
             throw $exception;
+        }
+
+        if (!$withLayout) {
+            return $content;
         }
 
         ob_start();
