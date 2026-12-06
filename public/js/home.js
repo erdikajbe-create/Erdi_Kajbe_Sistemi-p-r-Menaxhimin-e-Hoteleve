@@ -25,6 +25,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             hero.style.setProperty('--exterior-zoom', `${1 + exteriorFade * 0.85}`);
             hero.style.setProperty('--exterior-fade', `${1 - exteriorFade}`);
+            hero.style.setProperty('--exterior-blur', `${(1 - exteriorFade) * 0.55}px`);
             hero.style.setProperty('--interior-zoom', `${1.08 - interiorFade * 0.08}`);
             hero.style.setProperty('--interior-fade', `${interiorFade}`);
             hero.style.setProperty('--arrival-fade', `${1 - smoothstep(0.12, 0.34, progress)}`);

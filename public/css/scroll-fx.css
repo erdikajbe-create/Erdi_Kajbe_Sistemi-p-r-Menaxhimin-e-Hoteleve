@@ -1,0 +1,97 @@
+/* Public scroll storytelling; progressive enhancement keeps static content visible. */
+:root { --fx-header-h: 5.5rem; }
+body:not(.page--staff-app) { --fx-header-h: 5rem; }
+body:not(.page--staff-app) :is(#rooms, #guest-reviews, #experience, #gallery, #services, #faq, #about, #contact) { scroll-margin-top: calc(var(--fx-header-h) + 1rem); }
+body:not(.page--staff-app) #request-form { scroll-margin-top: calc(var(--fx-header-h) + 1rem); }
+.fx-progress { position: fixed; z-index: 120; inset: 0 0 auto; height: 2px; transform: scaleX(var(--fx-scroll-progress, 0)); transform-origin: left center; pointer-events: none; background: linear-gradient(90deg, var(--champagne, #e9d8ab), var(--gold, #c8a45a) 45%, var(--emerald-glow, #34b48f)); }
+@supports (animation-timeline: scroll()) {
+    .fx-progress { animation: fx-progress-fill linear both; animation-timeline: scroll(root); }
+    @keyframes fx-progress-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+}
+
+/* With scripting disabled every marked element stays in normal document flow. */
+html:not(.fx-ready) body:not(.page--staff-app) [data-reveal] { opacity: 1 !important; transform: none !important; }
+.fx-ready [data-reveal]:not(.is-visible) { opacity: 0; transform: translateY(1.15rem); }
+[data-reveal] { transition: opacity 650ms cubic-bezier(.22,1,.36,1), transform 650ms cubic-bezier(.22,1,.36,1); transition-delay: var(--fx-delay, 0ms); }
+[data-reveal].is-visible { opacity: 1; transform: none; }
+.fx-ready [data-fx="fade-up"]:not(.fx-visible) { opacity: 0; transform: translate3d(0, 1.25rem, 0); }
+.fx-ready [data-fx="fade-left"]:not(.fx-visible) { opacity: 0; transform: translate3d(1.5rem, 0, 0); }
+.fx-ready [data-fx="fade-right"]:not(.fx-visible) { opacity: 0; transform: translate3d(-1.5rem, 0, 0); }
+.fx-ready [data-fx="scale-in"]:not(.fx-visible) { opacity: 0; transform: scale(.96); }
+.fx-ready [data-fx="clip-reveal"]:not(.fx-visible) { clip-path: inset(0 100% 0 0); }
+[data-fx] { transition: opacity 700ms cubic-bezier(.22,1,.36,1), transform 700ms cubic-bezier(.22,1,.36,1), clip-path 900ms cubic-bezier(.22,1,.36,1); transition-delay: var(--fx-delay, 0ms); }
+[data-fx].fx-visible { opacity: 1; transform: none; clip-path: inset(0); }
+
+/* Native scroll timelines enhance reveal and image movement where supported. */
+@supports (animation-timeline: view()) {
+    .fx-ready [data-fx="fade-up"] { animation: fx-fade-up linear both; animation-timeline: view(); animation-range: entry 0% cover 35%; }
+    .fx-ready [data-fx="clip-reveal"] { animation: fx-clip-open linear both; animation-timeline: view(); animation-range: entry 0% cover 42%; }
+    .fx-ready [data-fx-parallax-native] { animation: fx-parallax-native linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
+    @keyframes fx-fade-up { from { opacity: 0; transform: translateY(1.25rem); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fx-clip-open { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+    @keyframes fx-parallax-native { from { transform: translateY(var(--fx-native-from, 36px)); } to { transform: translateY(var(--fx-native-to, -36px)); } }
+}
+
+/* Subtle stagger across image and card families. */
+.bluejay-gallery__grid img { clip-path: inset(0); transition: clip-path 900ms cubic-bezier(.22,1,.36,1), transform 900ms cubic-bezier(.22,1,.36,1); }
+.fx-ready .bluejay-gallery__grid img[data-fx="clip-reveal"]:not(.fx-visible) { clip-path: inset(0 100% 0 0); }
+.bluejay-gallery__grid img.fx-visible { clip-path: inset(0); }
+.review-stars [data-star] { display: inline-block; transform: scale(.65); transform-origin: center bottom; opacity: .35; animation: fx-star-in 380ms cubic-bezier(.22,1,.36,1) both; animation-delay: var(--fx-star-delay, 0ms); animation-play-state: paused; }
+.bluejay-review.is-visible .review-stars [data-star] { animation-play-state: running; }
+@keyframes fx-star-in { to { opacity: 1; transform: scale(1); } }
+body:not(.page--staff-app) .bluejay-section { position: relative; }
+body:not(.page--staff-app) .bluejay-section::after { position: absolute; right: max(1.5rem, calc((100% - 88rem) / 2)); bottom: 0; left: max(1.5rem, calc((100% - 88rem) / 2)); height: 1px; transform: scaleX(.45); transform-origin: left; background: linear-gradient(90deg, var(--champagne, #e9d8ab), var(--emerald-glow, #34b48f), transparent); opacity: .52; content: ""; }
+@supports (animation-timeline: view()) {
+    body:not(.page--staff-app) .bluejay-section::after { animation: fx-divider linear both; animation-timeline: view(); animation-range: entry 0% cover 28%; }
+    @keyframes fx-divider { from { transform: scaleX(0); opacity: .15; } to { transform: scaleX(1); opacity: .72; } }
+}
+.bluejay-faq__group-mark, .luxe-hero__counter { box-shadow: 0 0 16px var(--fx-glow, transparent); transition: box-shadow 180ms ease; }
+
+/* Hero choreography continues to use home.js variables; keep search usable throughout. */
+body:not(.page--staff-app) .luxe-hero.is-animating .luxe-search { visibility: visible; opacity: max(.92, var(--search-fade, 1)); pointer-events: auto; }
+body:not(.page--staff-app) .luxe-hero.is-animating:not(.is-search-active) .luxe-search { pointer-events: auto; }
+body:not(.page--staff-app) .luxe-hero__exterior { filter: blur(var(--exterior-blur, 0px)) saturate(.9) contrast(1.04); }
+body:not(.page--staff-app) .luxe-hero__chapter--arrival h1 { letter-spacing: -.045em; }
+body:not(.page--staff-app) .luxe-scroll-cue { transition: opacity 240ms ease, transform 240ms ease; }
+body:not(.page--staff-app) .luxe-hero.is-animating.is-search-active .luxe-scroll-cue { opacity: 0; transform: translateY(.5rem); pointer-events: none; }
+
+/* Desktop-only pinned storytelling. Mobile and reduced-motion use ordinary flow. */
+@media (min-width: 1100px) and (prefers-reduced-motion: no-preference) {
+    body:not(.page--staff-app) #rooms .bluejay-room-grid { display: grid; grid-template-columns: minmax(0, 58rem); justify-content: center; gap: 1.1rem; padding-bottom: 16vh; }
+    body:not(.page--staff-app) #rooms .bluejay-room-card { position: sticky; top: calc(var(--fx-header-h) + 1.5rem + var(--fx-stack-offset, 0rem)); min-height: 24rem; transform: scale(var(--fx-stack-scale, 1)); transform-origin: top center; }
+    body:not(.page--staff-app) #experience { min-height: 115svh; align-items: start; }
+    body:not(.page--staff-app) .bluejay-experience__image { position: sticky; top: calc(var(--fx-header-h) + 1.25rem); min-height: 76svh; overflow: hidden; }
+    body:not(.page--staff-app) .bluejay-experience__image::before, body:not(.page--staff-app) .bluejay-experience__image::after { position: absolute; inset: -8%; content: ""; background-position: center; background-size: cover; transform: translateY(var(--fx-parallax-y, 0px)) scale(1.08); transition: opacity 250ms ease; }
+    body:not(.page--staff-app) .bluejay-experience__image::before { background-image: url("https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1400&q=82"); opacity: var(--fx-layer-two, 0); }
+    body:not(.page--staff-app) .bluejay-experience__image::after { background-image: url("https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=1400&q=82"); opacity: var(--fx-layer-three, 0); }
+    body:not(.page--staff-app) .bluejay-faq__group-heading { position: sticky; top: calc(var(--fx-header-h) + .75rem); z-index: 2; background: var(--surface, #10211c); }
+    body:not(.page--staff-app) .public-room-facts { position: sticky; top: calc(var(--fx-header-h) + 1rem); }
+    body:not(.page--staff-app) .public-room-gallery { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+    body:not(.page--staff-app) .public-room-gallery img { position: sticky; top: calc(var(--fx-header-h) + 1.25rem); width: min(100%, 64rem); max-height: 68svh; justify-self: center; object-fit: cover; }
+    body:not(.page--staff-app) .public-room-gallery img:nth-child(2) { top: calc(var(--fx-header-h) + 2.25rem); }
+    body:not(.page--staff-app) .public-room-gallery img:nth-child(3) { top: calc(var(--fx-header-h) + 3.25rem); }
+    body:not(.page--staff-app) .public-room-breadcrumb { position: sticky; top: var(--fx-header-h); z-index: 5; width: fit-content; padding: .35rem .75rem; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-glass); backdrop-filter: blur(14px); }
+    body:not(.page--staff-app) .bluejay-cta[data-reveal].is-visible { animation: fx-curtain-reveal 900ms cubic-bezier(.22,1,.36,1) both; }
+    @keyframes fx-curtain-reveal { from { clip-path: inset(0 0 100%); } to { clip-path: inset(0); } }
+}
+
+/* Public header anchors remain reachable beneath the sticky bar. */
+body:not(.page--staff-app) .site-header { --fx-header-height: 5rem; transition: min-height 300ms ease, padding 300ms ease, transform 320ms cubic-bezier(.22,1,.36,1), background 300ms ease; }
+body:not(.page--staff-app) .site-header.is-scrolled { min-height: 4.35rem; padding-block: .5rem; }
+@media (max-width: 899px), (pointer: coarse), (prefers-reduced-motion: reduce) {
+    body:not(.page--staff-app) .luxe-scroll { height: 250svh; min-height: 0; }
+    body:not(.page--staff-app) #rooms .bluejay-room-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; padding-bottom: 0; }
+    body:not(.page--staff-app) #rooms .bluejay-room-card { position: relative; top: auto; min-height: 0; transform: none; }
+    body:not(.page--staff-app) .bluejay-experience__image { position: relative; top: auto; min-height: 22rem; }
+    body:not(.page--staff-app) .bluejay-faq__group-heading, body:not(.page--staff-app) .public-room-facts, body:not(.page--staff-app) .public-room-breadcrumb { position: static; }
+    body:not(.page--staff-app) .public-room-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    body:not(.page--staff-app) .public-room-gallery img { position: static; width: 100%; max-height: none; }
+    body:not(.page--staff-app) .bluejay-experience__image::before, body:not(.page--staff-app) .bluejay-experience__image::after { display: none; }
+    .fx-ready [data-fx="clip-reveal"] { clip-path: none !important; animation: none !important; }
+    .fx-ready [data-fx-parallax-native] { animation: none !important; transform: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
+    .fx-progress { transform: scaleX(var(--fx-scroll-progress, 0)); }
+    .fx-ready [data-fx], .fx-ready [data-reveal] { opacity: 1 !important; clip-path: none !important; transform: none !important; }
+}

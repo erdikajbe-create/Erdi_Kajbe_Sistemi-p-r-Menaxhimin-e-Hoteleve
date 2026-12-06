@@ -6,7 +6,7 @@
  * @var int|null $selectedRoomTypeId
  * @var array{check_in: string, check_out: string, guests: string} $search
  */
-?><section class="page-heading">
+?><section class="page-heading" data-fx="fade-up">
     <p class="eyebrow"><?= e(tr('Disponueshmëria')) ?></p>
     <h1><?= e(tr('Kërko dhoma të lira')) ?></h1>
     <p><?= e(tr('Zgjidh datat e qëndrimit dhe numrin e mysafirëve.')) ?></p>
@@ -16,7 +16,7 @@
     <?php endif; ?>
 </section>
 
-<section class="panel">
+<section class="panel" data-fx="fade-up">
     <form class="form-grid" data-availability-form novalidate>
         <?php if ($selectedRoomTypeId !== null): ?><input type="hidden" name="room_type_id" value="<?= e($selectedRoomTypeId) ?>"><?php endif; ?>
         <div>

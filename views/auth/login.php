@@ -5,7 +5,7 @@
  * @var array<string, string|list<string>> $old
  */
 $isEnglish = \HotelHub\Core\Locale::current() === 'en';
-?><section class="form-card">
+?><section class="form-card" data-fx="fade-up">
     <p class="eyebrow"><?= $isEnglish ? 'YOUR ACCOUNT' : 'LLOGARIA JUAJ' ?></p>
     <h1><?= $isEnglish ? 'Sign in to Hotel Erdi' : 'Hyr në Hotel Erdi' ?></h1>
     <p class="muted"><?= $isEnglish ? 'Enter your email and password. HotelHub identifies your role from your account and opens your work area.' : 'Shkruaj emailin dhe fjalëkalimin. HotelHub e njeh rolin nga llogaria dhe hap faqen e punës përkatëse.' ?></p>

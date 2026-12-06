@@ -1,4 +1,4 @@
-<section class="bluejay-section">
+<section class="bluejay-section" data-fx="fade-up">
     <div class="bluejay-section__heading">
         <div>
             <p class="eyebrow"><?= e(tr('REZERVIMET')) ?></p>
@@ -7,7 +7,7 @@
         </div>
     </div>
     <div class="bluejay-room-grid">
-        <article class="bluejay-room-card">
+        <article class="bluejay-room-card" data-fx="fade-up">
             <div class="bluejay-room-card__body">
                 <p class="eyebrow"><?= e(tr('QËNDRIMI NË HOTEL')) ?></p>
                 <h2><?= e(tr('Rezervo dhomë')) ?></h2>
@@ -15,7 +15,7 @@
                 <a class="button button--gold" href="<?= e($roomUrl) ?>"><?= e(tr('Vazhdo me dhomat')) ?> <span aria-hidden="true">→</span></a>
             </div>
         </article>
-        <article class="bluejay-room-card">
+        <article class="bluejay-room-card" data-fx="fade-up">
             <div class="bluejay-room-card__body">
                 <p class="eyebrow"><?= e(tr('EVENTE DHE TAKIME')) ?></p>
                 <h2><?= e(tr('Rezervo sallë')) ?></h2>

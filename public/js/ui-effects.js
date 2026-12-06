@@ -48,23 +48,6 @@
             });
         }
 
-        let previousY = window.scrollY;
-        let ticking = false;
-        window.addEventListener('scroll', () => {
-            if (ticking) return;
-            ticking = true;
-            window.requestAnimationFrame(() => {
-                const y = window.scrollY;
-                publicHeader.classList.toggle('is-scrolled', y > 24);
-                if (!reduceMotion && y > 180 && Math.abs(y - previousY) > 5 && !publicHeader.classList.contains('ui-menu-open')) {
-                    publicHeader.classList.toggle('ui-header-hidden', y > previousY);
-                } else if (y <= 180 || y < previousY) {
-                    publicHeader.classList.remove('ui-header-hidden');
-                }
-                previousY = y;
-                ticking = false;
-            });
-        }, { passive: true });
     }
 
     if (staffSidebar) {

@@ -5,7 +5,7 @@ $formNotice = is_string($formNotice ?? null) ? $formNotice : '';
 $value = static fn (string $key, string $fallback = ''): string => e(is_string($oldInput[$key] ?? null) ? $oldInput[$key] : $fallback);
 $fieldError = static fn (string $key): string => isset($formErrors[$key]) && is_string($formErrors[$key]) ? (string) $formErrors[$key] : '';
 ?>
-<section class="bluejay-section event-request-page">
+<section class="bluejay-section event-request-page" data-fx="fade-up">
     <div class="event-request-heading">
         <div class="event-request-heading__copy">
             <p class="eyebrow"><?= e(tr('EVENTE DHE TAKIME')) ?></p>
@@ -39,7 +39,7 @@ $fieldError = static fn (string $key): string => isset($formErrors[$key]) && is_
     <?php if ($spaces === []): ?>
         <div class="event-request-empty"><strong><?= e(tr('Sallat nuk janë aktive për kërkesa online')) ?></strong><p><?= e(tr('Administratori mund t’i aktivizojë dhe t’i menaxhojë te moduli i eventeve.')) ?></p><a class="button button--light" href="/admin/events#spaces"><?= e(tr('Hap menaxhimin e sallave')) ?></a></div>
     <?php else: ?>
-    <section class="event-request-form-panel" id="request-form">
+    <section class="event-request-form-panel" id="request-form" data-fx="fade-up">
         <div class="event-request-form-panel__heading">
             <div><p class="eyebrow"><?= e(tr('HAPI I FUNDIT')) ?></p><h2><?= e(tr('Dërgo kërkesën për event')) ?></h2></div>
             <span><?= e(tr('Përgjigjja zakonisht brenda një dite pune')) ?></span>

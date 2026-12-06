@@ -97,6 +97,7 @@ $isNavActive = static function (string $href) use ($currentPath): bool {
     <link rel="stylesheet" href="/css/style.css?v=<?= (int) filemtime(__DIR__ . '/../public/css/style.css') ?>">
     <?php if (!$isStaffApp): ?><link rel="stylesheet" href="/css/luxe.css?v=<?= (int) filemtime(__DIR__ . '/../public/css/luxe.css') ?>"><?php endif; ?>
     <link rel="stylesheet" href="/css/theme.css?v=<?= (int) filemtime(__DIR__ . '/../public/css/theme.css') ?>">
+    <?php if (!$isStaffApp): ?><link rel="stylesheet" href="/css/scroll-fx.css?v=<?= (int) filemtime(__DIR__ . '/../public/css/scroll-fx.css') ?>"><?php endif; ?>
 </head>
 <body class="page-<?= e(preg_replace('/[^a-z0-9-]/i', '-', $pageKey)) ?><?= $isStaffApp ? ' page--staff-app' : '' ?>">
 <?php if ($isStaffApp): ?>
@@ -148,11 +149,12 @@ $isNavActive = static function (string $href) use ($currentPath): bool {
         <?= $content ?>
     </main>
     <?php if ($currentPath === '/'): ?>
-        <footer class="bluejay-footer" id="contact"><div class="bluejay-footer__main"><div><a class="brand" href="/"><span class="brand__mark" aria-hidden="true">E</span><span class="brand__copy"><strong>Hotel Erdi</strong><small>LUXURY STAY</small></span></a><p>Elegancë, rehati dhe mikpritje me zemër.</p></div><div><h2>Na kontaktoni</h2><p><a href="tel:+38345957115">045 957 115</a><br>Rezervime dhe informata</p></div><div><h2>Orari</h2><p>Recepsioni · 24 orë<br>Çdo ditë të javës</p></div><div><h2>Lidhje të shpejta</h2><a href="/availability">Disponueshmëria</a><a href="/login">Hyr në llogari</a></div></div><small>© <?= date('Y') ?> Hotel Erdi · Menaxhim nga Hotel Erdi</small></footer>
+        <footer class="bluejay-footer" id="contact" data-reveal><div class="bluejay-footer__main"><div><a class="brand" href="/"><span class="brand__mark" aria-hidden="true">E</span><span class="brand__copy"><strong>Hotel Erdi</strong><small>LUXURY STAY</small></span></a><p>Elegancë, rehati dhe mikpritje me zemër.</p></div><div><h2>Na kontaktoni</h2><p><a href="tel:+38345957115">045 957 115</a><br>Rezervime dhe informata</p></div><div><h2>Orari</h2><p>Recepsioni · 24 orë<br>Çdo ditë të javës</p></div><div><h2>Lidhje të shpejta</h2><a href="/availability">Disponueshmëria</a><a href="/login">Hyr në llogari</a></div></div><small>© <?= date('Y') ?> Hotel Erdi · Menaxhim nga Hotel Erdi</small></footer>
     <?php else: ?><footer class="site-footer"><p>Hotel Erdi <span>·</span> Sistem për menaxhimin e hotelit</p></footer><?php endif; ?>
 <?php endif; ?>
 <?php if ($currentPath === '/'): ?><script src="/js/home.js" defer></script><?php endif; ?>
 <?php foreach (($scripts ?? []) as $script): ?><script src="<?= e($script) ?>" defer></script><?php endforeach; ?>
+<?php if (!$isStaffApp): ?><script src="/js/scroll-fx.js?v=<?= (int) filemtime(__DIR__ . '/../public/js/scroll-fx.js') ?>" defer></script><?php endif; ?>
 <aside class="hotel-assistant" data-hotel-assistant>
     <section id="hotel-assistant-panel" class="hotel-assistant__panel" data-assistant-panel aria-label="Asistenti virtual i Hotel Erdi" hidden>
         <header class="hotel-assistant__header"><span class="hotel-assistant__avatar" aria-hidden="true">E</span><div><strong>Asistenti Hotel Erdi</strong><small><span></span> Këtu për t’ju ndihmuar</small></div><button type="button" data-assistant-reset aria-label="Fillo bisedë të re" title="Bisedë e re">↻</button><button type="button" data-assistant-close aria-label="Mbyll asistentin">×</button></header>
