@@ -35,7 +35,29 @@ $serviceIcons = ['✦', '♨', '◌', '✧', '⌁'];
             <div class="bluejay-search__fields">
                 <label for="home-check-in"><?= e(tr('Mbërritja')) ?><input id="home-check-in" type="date" name="check_in" min="<?= e(date('Y-m-d')) ?>" required></label>
                 <label for="home-check-out"><?= e(tr('Largimi')) ?><input id="home-check-out" type="date" name="check_out" min="<?= e(date('Y-m-d')) ?>" required></label>
-                <label><?= e(tr('Mysafirë')) ?><select name="guests"><option value="1">1 <?= e(tr('mysafir')) ?></option><?php for ($guestCount = 2; $guestCount <= 6; $guestCount++): ?><option value="<?= $guestCount ?>"><?= $guestCount ?> <?= e(tr('mysafirë')) ?></option><?php endfor; ?></select></label>
+                <div class="room-picker-field" data-room-picker-field data-up-to="<?= e(tr('Deri në')) ?>" data-guest-singular="<?= e(tr('mysafir')) ?>" data-guest-plural="<?= e(tr('mysafirë')) ?>" data-from="<?= e(tr('Nga')) ?>" data-night="<?= e(tr('natë')) ?>" data-show-all="<?= e(tr('Shfaq të gjitha llojet')) ?>">
+                    <span class="room-picker-field__label" id="home-room-type-label"><?= e(tr('Lloji i dhomës')) ?></span>
+                    <select class="room-picker__native" name="room_type_id" aria-labelledby="home-room-type-label" data-room-picker-select>
+                        <option value="" data-capacity="1" data-price="" data-image=""><?= e(tr('Çfarëdo dhome')) ?></option>
+                        <?php foreach ($roomTypes as $roomType): ?>
+                            <?php
+                            $pickerRoomName = \HotelHub\Core\Locale::current() === 'en' && trim((string) ($roomType['name_en'] ?? '')) !== ''
+                                ? trim((string) $roomType['name_en'])
+                                : $roomType['name'];
+                            ?>
+                            <option value="<?= e($roomType['id']) ?>" data-capacity="<?= e($roomType['capacity']) ?>" data-price="<?= e(money($roomType['base_price'])) ?>" data-image="<?= e(room_type_image_url($roomType['image_path'] ?? null, $roomType['name'] ?? null)) ?>"><?= e($pickerRoomName) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <input type="hidden" name="guests" value="1" data-room-picker-guests>
+                    <div class="room-picker" data-room-picker>
+                        <button class="room-picker__trigger" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="home-room-type-options" aria-labelledby="home-room-type-label home-room-type-value" data-room-picker-trigger>
+                            <span class="room-picker__selected-image" data-room-picker-selected-image aria-hidden="true">✦</span>
+                            <span class="room-picker__selected-copy"><span class="room-picker__selected-name" id="home-room-type-value" data-room-picker-name><?= e(tr('Çfarëdo dhome')) ?></span><span class="room-picker__selected-capacity" data-room-picker-capacity><?= e(tr('Shfaq të gjitha llojet')) ?></span></span>
+                            <span class="room-picker__chevron" aria-hidden="true"></span>
+                        </button>
+                        <div class="room-picker__list" id="home-room-type-options" role="listbox" aria-label="<?= e(tr('Lloji i dhomës')) ?>" tabindex="-1" hidden data-room-picker-list></div>
+                    </div>
+                </div>
             </div>
             <button class="button button--gold" type="submit"><?= e(tr('Kërko disponueshmërinë')) ?> <span aria-hidden="true">→</span></button>
         </form>

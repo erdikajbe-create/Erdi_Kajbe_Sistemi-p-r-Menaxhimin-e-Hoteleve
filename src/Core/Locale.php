@@ -322,6 +322,8 @@ final class Locale
             'Aktive' => 'Active',
             'Çaktivizuar' => 'Inactive',
             'Lloji i dhomës' => 'Room type',
+            'Çfarëdo dhome' => 'Any room',
+            'Shfaq të gjitha llojet' => 'Show all types',
             'Të gjitha llojet' => 'All room types',
             'Emri' => 'Name',
             'Zbritje për mysafir të kthyer (10%)' => 'Returning guest discount (10%)',

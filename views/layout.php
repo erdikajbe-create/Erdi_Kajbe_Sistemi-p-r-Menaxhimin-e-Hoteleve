@@ -98,6 +98,7 @@ $isNavActive = static function (string $href) use ($currentPath): bool {
     <?php if (!$isStaffApp): ?><link rel="stylesheet" href="/css/luxe.css?v=<?= (int) filemtime(__DIR__ . '/../public/css/luxe.css') ?>"><?php endif; ?>
     <link rel="stylesheet" href="/css/theme.css?v=<?= (int) filemtime(__DIR__ . '/../public/css/theme.css') ?>">
     <?php if (!$isStaffApp): ?><link rel="stylesheet" href="/css/scroll-fx.css?v=<?= (int) filemtime(__DIR__ . '/../public/css/scroll-fx.css') ?>"><?php endif; ?>
+    <?php if (!$isStaffApp && $currentPath === '/'): ?><link rel="stylesheet" href="/css/room-picker.css?v=<?= (int) filemtime(__DIR__ . '/../public/css/room-picker.css') ?>"><?php endif; ?>
 </head>
 <body class="page-<?= e(preg_replace('/[^a-z0-9-]/i', '-', $pageKey)) ?><?= $isStaffApp ? ' page--staff-app' : '' ?>">
 <?php if ($isStaffApp): ?>
@@ -153,6 +154,7 @@ $isNavActive = static function (string $href) use ($currentPath): bool {
     <?php else: ?><footer class="site-footer"><p>Hotel Erdi <span>·</span> Sistem për menaxhimin e hotelit</p></footer><?php endif; ?>
 <?php endif; ?>
 <?php if ($currentPath === '/'): ?><script src="/js/home.js" defer></script><?php endif; ?>
+<?php if ($currentPath === '/' && !$isStaffApp): ?><script src="/js/room-picker.js?v=<?= (int) filemtime(__DIR__ . '/../public/js/room-picker.js') ?>" defer></script><?php endif; ?>
 <?php foreach (($scripts ?? []) as $script): ?><script src="<?= e($script) ?>" defer></script><?php endforeach; ?>
 <?php if (!$isStaffApp): ?><script src="/js/scroll-fx.js?v=<?= (int) filemtime(__DIR__ . '/../public/js/scroll-fx.js') ?>" defer></script><?php endif; ?>
 <aside class="hotel-assistant" data-hotel-assistant>
