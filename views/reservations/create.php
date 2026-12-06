@@ -34,7 +34,7 @@
 
 <?php if ($roomUnavailable): ?>
     <section class="panel empty-state">
-        <h2>Kjo kategori dhome nuk është e disponueshme për datat e zgjedhura</h2>
+        <h2><?= (int) ($old['room_id'] ?? 0) > 0 ? 'Kjo dhomë nuk është më e disponueshme për datat e zgjedhura' : 'Kjo kategori dhome nuk është e disponueshme për datat e zgjedhura' ?></h2>
         <p>Zgjidhni data të tjera ose kërkoni dhoma të lira.</p>
         <a class="button" href="/availability">Kërko dhoma</a>
     </section>
@@ -64,6 +64,7 @@
             </div>
         <?php else: ?>
             <input type="hidden" name="room_type_id" value="<?= e($roomType['id']) ?>">
+            <?php if ((int) ($old['room_id'] ?? 0) > 0): ?><input type="hidden" name="room_id" value="<?= e($old['room_id']) ?>"><?php endif; ?>
             <?= field_error($errors, 'room_type_id') ?>
         <?php endif; ?>
 

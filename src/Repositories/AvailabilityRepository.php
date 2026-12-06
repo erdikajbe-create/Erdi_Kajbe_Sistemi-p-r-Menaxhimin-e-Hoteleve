@@ -10,7 +10,7 @@ final readonly class AvailabilityRepository
 {
     public function __construct(private PDO $pdo) {}
 
-    /** @return list<array<string, mixed>> Public, aggregated room-type availability; never returns room or reservation IDs. */
+    /** @return list<array<string, mixed>> Public, aggregated type availability; does not expose operational room records. */
     public function search(string $checkIn, string $checkOut, int $guests, ?int $roomTypeId = null): array
     {
         return $this->roomsForDates($checkIn, $checkOut, $guests, $roomTypeId);
@@ -55,5 +55,36 @@ final readonly class AvailabilityRepository
         unset($type);
 
         return $types;
+    }
+
+    /**
+     * Individual rooms available to book. The public booking flow intentionally exposes only the chosen room's
+     * number, floor and room type; reservation and operational fields are never selected.
+     *
+     * @return list<array{room_id:int,number:string,floor:int,room_type_id:int,room_type_name:string,room_type_name_en:?string,capacity:int,base_price:string,image_path:?string}>
+     */
+    public function freeRooms(string $checkIn, string $checkOut, int $guests, ?int $roomTypeId = null): array
+    {
+        $typeFilter = $roomTypeId === null ? '' : ' AND rt.id = :room_type_id';
+        $statement = $this->pdo->prepare(
+            'SELECT r.id AS room_id, r.number, r.floor, rt.id AS room_type_id, rt.name AS room_type_name, '
+            . 'rt.name_en AS room_type_name_en, rt.capacity, rt.base_price, rt.image_path '
+            . 'FROM rooms r JOIN room_types rt ON rt.id = r.room_type_id '
+            . 'LEFT JOIN room_housekeeping h ON h.room_id = r.id '
+            . "WHERE r.status = 'available' AND COALESCE(h.status, 'ready') = 'ready' AND rt.capacity >= :guests "
+            . 'AND NOT EXISTS (SELECT 1 FROM reservations res WHERE res.room_id = r.id '
+            . "AND res.status NOT IN ('cancelled','no_show') AND res.check_in < :overlap_out AND res.check_out > :overlap_in) "
+            . $typeFilter . ' ORDER BY rt.base_price, rt.name, r.number',
+        );
+        $parameters = ['guests' => $guests, 'overlap_out' => $checkOut, 'overlap_in' => $checkIn];
+        if ($roomTypeId !== null) $parameters['room_type_id'] = $roomTypeId;
+        $statement->execute($parameters);
+        return array_map(static fn (array $row): array => [
+            'room_id' => (int) $row['room_id'], 'number' => (string) $row['number'], 'floor' => (int) $row['floor'],
+            'room_type_id' => (int) $row['room_type_id'], 'room_type_name' => (string) $row['room_type_name'],
+            'room_type_name_en' => $row['room_type_name_en'] === null ? null : (string) $row['room_type_name_en'],
+            'capacity' => (int) $row['capacity'], 'base_price' => (string) $row['base_price'],
+            'image_path' => $row['image_path'] === null ? null : (string) $row['image_path'],
+        ], $statement->fetchAll());
     }
 }

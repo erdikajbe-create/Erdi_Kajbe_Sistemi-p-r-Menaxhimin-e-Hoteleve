@@ -328,6 +328,7 @@ final class Application
         ]);
         $this->routes($router, AvailabilityController::class, [
             ['GET', '/availability', 'index'],
+            ['GET', '/api/availability/free-rooms', 'freeRooms'],
         ]);
         $this->routes($router, WaitlistController::class, [
             ['POST', '/waitlist', 'store'],
@@ -564,6 +565,7 @@ final class Application
                 $this->get(ReviewRepository::class), $this->get(PromotionRepository::class),
                 $this->get(GuestFacilitiesRepository::class), $this->get(AppointmentRepository::class),
                 $this->get(RoomTypeRepository::class),
+                $this->get(AvailabilityRepository::class),
             ),
             AppointmentController::class => new AppointmentController(
                 $this->get(AppointmentRepository::class), $this->get(ServiceRepository::class), $this->reservationService(),

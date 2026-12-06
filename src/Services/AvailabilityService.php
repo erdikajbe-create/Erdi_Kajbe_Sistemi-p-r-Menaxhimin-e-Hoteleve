@@ -40,6 +40,39 @@ final readonly class AvailabilityService
         return $this->addPricing($rows, $validated['check_in'], $validated['check_out']);
     }
 
+    /** @param array<string, mixed> $input @return list<array<string, mixed>> */
+    public function freeRooms(array $input, ?string $today = null): array
+    {
+        $validated = self::validateCriteria($input, $today);
+        $roomTypeId = self::roomTypeFilter($input);
+        $rooms = $this->availability->freeRooms(
+            $validated['check_in'], $validated['check_out'], (int) $validated['guests'], $roomTypeId,
+        );
+        $groups = [];
+        foreach ($rooms as $room) {
+            $typeId = (int) $room['room_type_id'];
+            if (!isset($groups[$typeId])) {
+                $groups[$typeId] = [
+                    'room_type_id' => $typeId,
+                    'room_type_name' => $room['room_type_name'],
+                    'room_type_name_en' => $room['room_type_name_en'],
+                    'capacity' => $room['capacity'],
+                    'base_price' => $room['base_price'],
+                    'image_path' => $room['image_path'],
+                    'nights' => \HotelHub\Core\StayRules::nights($validated['check_in'], $validated['check_out']),
+                    'available_count' => 0,
+                    'is_available' => true,
+                    'rooms' => [],
+                ];
+            }
+            $groups[$typeId]['rooms'][] = [
+                'room_id' => $room['room_id'], 'number' => $room['number'], 'floor' => $room['floor'],
+            ];
+            $groups[$typeId]['available_count']++;
+        }
+        return $this->addPricing(array_values($groups), $validated['check_in'], $validated['check_out']);
+    }
+
     /** @param array<string, mixed> $input */
     private static function roomTypeFilter(array $input): ?int
     {

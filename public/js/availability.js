@@ -52,77 +52,71 @@ if (form) {
         return errors;
     };
 
-    const renderRooms = (rooms) => {
-        const hasAvailableRoom = rooms.some((room) => room.is_available);
+    const renderRooms = (groups) => {
+        const hasAvailableRoom = groups.some((group) => Array.isArray(group.rooms) && group.rooms.length > 0);
         waitlistPanel.hidden = hasAvailableRoom;
         if (!hasAvailableRoom && lastSearch !== null) {
             waitlistPanel.querySelector('[data-waitlist-checkin]')?.setAttribute('value', lastSearch.check_in);
             waitlistPanel.querySelector('[data-waitlist-checkout]')?.setAttribute('value', lastSearch.check_out);
             waitlistPanel.querySelector('[data-waitlist-guests]')?.setAttribute('value', lastSearch.guests);
         }
-        if (rooms.length === 0) {
+        if (!hasAvailableRoom) {
             setState(text('Nuk u gjetën dhoma për kriteret e zgjedhura.', 'No rooms match the selected criteria.'));
             return;
         }
 
         const grid = document.createElement('div');
         grid.className = 'room-grid';
-        rooms.forEach((room) => {
-            const card = document.createElement('article');
-            card.className = 'room-card';
-            card.classList.add(room.is_available ? 'room-card--available' : 'room-card--unavailable');
+        groups.forEach((group) => {
+            const rooms = Array.isArray(group.rooms) ? group.rooms : [];
+            if (rooms.length === 0) return;
+            const roomTypeName = english && group.room_type_name_en ? group.room_type_name_en : group.room_type_name;
+            const groupTitle = document.createElement('h2');
+            groupTitle.className = 'room-grid__group-title';
+            groupTitle.textContent = `${roomTypeName} · ${rooms.length} ${text('dhoma të disponueshme', 'rooms available')}`;
+            grid.append(groupTitle);
+            rooms.forEach((room) => {
+                const card = document.createElement('article');
+                card.className = 'room-card room-card--available';
 
-            const image = document.createElement('img');
-            image.className = 'room-card__image';
-            image.src = room.image_url || '/images/room-placeholder.svg';
-            const roomTypeName = english && room.room_type_name_en ? room.room_type_name_en : room.room_type_name;
-            image.alt = roomTypeName;
-            image.width = 900;
-            image.height = 600;
-            image.loading = 'lazy';
-            image.decoding = 'async';
-            const heading = document.createElement('h2');
-            heading.textContent = roomTypeName;
+                const image = document.createElement('img');
+                image.className = 'room-card__image';
+                image.src = group.image_url || '/images/room-placeholder.svg';
+                image.alt = roomTypeName;
+                image.width = 900;
+                image.height = 600;
+                image.loading = 'lazy';
+                image.decoding = 'async';
+                const heading = document.createElement('h2');
+                heading.textContent = `${text('Dhoma', 'Room')} ${room.number} · ${roomTypeName}`;
 
-            const details = document.createElement('p');
-            details.textContent = `${text('Deri në', 'Up to')} ${room.capacity} ${room.capacity === 1 ? text('mysafir', 'guest') : text('mysafirë', 'guests')}`;
+                const location = document.createElement('p');
+                location.textContent = `${text('Kati', 'Floor')} ${room.floor}`;
+                const details = document.createElement('p');
+                details.textContent = `${text('Kapaciteti', 'Capacity')}: ${group.capacity} ${group.capacity === 1 ? text('mysafir', 'guest') : text('mysafirë', 'guests')}`;
+                const price = document.createElement('p');
+                const firstNightRate = group.nightly_rates?.[0]?.rate || group.base_price;
+                price.textContent = `${firstNightRate} € / ${text('natë', 'night')}`;
+                const total = document.createElement('p');
+                total.textContent = `${group.nights} ${text('netë', 'nights')} · ${text('Gjithsej', 'Total')} ${group.total_amount} €${group.discount_label ? ` · ${text('Zbritje', 'Discount')}: ${group.discount_label}` : ''}`;
+                const availability = document.createElement('p');
+                availability.className = 'room-card__availability';
+                availability.textContent = `${rooms.length} ${text('dhoma të disponueshme', 'rooms available')}`;
 
-            const price = document.createElement('p');
-            const firstNightRate = room.nightly_rates?.[0]?.rate || room.base_price;
-            price.textContent = `${firstNightRate} € / ${text('natë', 'night')}`;
-
-            const total = document.createElement('p');
-            total.textContent = `${room.nights} ${text('netë', 'nights')} · ${text('Gjithsej', 'Total')} ${room.total_amount} €${room.discount_label ? ` · ${text('Zbritje', 'Discount')}: ${room.discount_label}` : ''}`;
-
-            const rateBreakdown = document.createElement('p');
-            rateBreakdown.className = 'muted room-card__price-breakdown';
-            rateBreakdown.textContent = (room.nightly_rates || []).map((night) => {
-                const rule = night.rule_name ? ` · ${night.rule_name}` : '';
-                return `${night.date}: ${night.rate} €${rule}`;
-            }).join(' | ');
-
-            const availability = document.createElement('p');
-            availability.className = 'room-card__availability';
-            availability.textContent = room.is_available
-                ? `${room.available_count} ${text('dhoma të disponueshme', 'rooms available')}`
-                : text('Nuk disponohet për këto data', 'Not available for these dates');
-
-            const bookingQuery = new URLSearchParams({
-                room_type_id: String(room.room_type_id),
-                check_in: form.elements.check_in.value,
-                check_out: form.elements.check_out.value,
-                guests: form.elements.guests.value,
-            });
-            if (room.is_available) {
+                const bookingQuery = new URLSearchParams({
+                    room_id: String(room.room_id),
+                    room_type_id: String(group.room_type_id),
+                    check_in: form.elements.check_in.value,
+                    check_out: form.elements.check_out.value,
+                    guests: form.elements.guests.value,
+                });
                 const book = document.createElement('a');
                 book.className = 'button';
                 book.href = `/reservations/create?${bookingQuery}`;
-                book.textContent = text('Rezervo këtë lloj dhome', 'Book this room type');
-                card.append(image, heading, availability, details, price, rateBreakdown, total, book);
-            } else {
-                card.append(image, heading, availability, details, price, rateBreakdown, total);
-            }
-            grid.append(card);
+                book.textContent = text('Rezervo këtë dhomë', 'Book this room');
+                card.append(image, heading, location, details, price, availability, total, book);
+                grid.append(card);
+            });
         });
 
         results.replaceChildren(grid);
@@ -137,7 +131,7 @@ if (form) {
 
         try {
             const query = new URLSearchParams(values);
-            const response = await fetch(`/api/availability/rooms?${query}`, {
+            const response = await fetch(`/api/availability/free-rooms?${query}`, {
                 headers: { Accept: 'application/json' },
             });
             const payload = await response.json();

@@ -44,6 +44,21 @@ final class ReservationServiceTest extends DatabaseTestCase
         ), 'guest_id nga klienti injorohet');
     }
 
+    public function testGuestCanBookTheExactRoomSelectedAndCannotBookItAfterItBecomesUnavailable(): void
+    {
+        $service = $this->reservations();
+        $criteria = ['room_id' => '3', 'room_type_id' => '2', 'check_in' => self::day(240), 'check_out' => self::day(242), 'adults' => '2'];
+        $reservationId = $service->create($criteria, self::GUEST);
+        self::assertSame(3, (int) self::value('SELECT room_id FROM reservations WHERE id = ?', [$reservationId]));
+
+        try {
+            $service->create($criteria, self::GUEST);
+            self::fail('Dhoma e zgjedhur nuk duhet të rezervohet dy herë për të njëjtat data.');
+        } catch (RoomNotAvailableException) {
+            self::assertSame(1, (int) self::value('SELECT COUNT(*) FROM reservations WHERE room_id = 3 AND check_in = ? AND check_out = ?', [self::day(240), self::day(242)]));
+        }
+    }
+
     public function testOverlappingReservationIsRejectedButAdjacentAndCancelledAreAllowed(): void
     {
         $service = $this->reservations();

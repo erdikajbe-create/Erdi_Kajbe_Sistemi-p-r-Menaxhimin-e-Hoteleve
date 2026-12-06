@@ -87,6 +87,28 @@ final readonly class RoomRepository
         return $room === false ? null : $room;
     }
 
+    /** Lock and revalidate the exact public room selected during availability search. */
+    public function lockAvailableRoom(int $roomId, int $typeId, string $checkIn, string $checkOut, int $guests): ?array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT r.id, r.number, r.floor, r.status, r.room_type_id, '
+            . "COALESCE((SELECT h.status FROM room_housekeeping h WHERE h.room_id = r.id), 'ready') AS housekeeping_status, "
+            . 'rt.name AS room_type_name, rt.capacity, rt.base_price '
+            . 'FROM rooms r JOIN room_types rt ON rt.id = r.room_type_id '
+            . "WHERE r.id = :room_id AND r.room_type_id = :room_type_id AND r.status = 'available' AND rt.capacity >= :guests "
+            . "AND COALESCE((SELECT h.status FROM room_housekeeping h WHERE h.room_id = r.id), 'ready') = 'ready' "
+            . 'AND NOT EXISTS (SELECT 1 FROM reservations res WHERE res.room_id = r.id '
+            . "AND res.status NOT IN ('cancelled','no_show') AND res.check_in < :check_out AND res.check_out > :check_in) "
+            . 'LIMIT 1 FOR UPDATE',
+        );
+        $statement->execute([
+            'room_id' => $roomId, 'room_type_id' => $typeId, 'guests' => $guests,
+            'check_out' => $checkOut, 'check_in' => $checkIn,
+        ]);
+        $room = $statement->fetch();
+        return $room === false ? null : $room;
+    }
+
     public function create(int $typeId, string $number, int $floor): int
     {
         $statement = $this->pdo->prepare(

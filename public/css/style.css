@@ -275,6 +275,8 @@ td {
     gap: 1rem;
 }
 
+.room-grid__group-title { grid-column: 1 / -1; margin: .5rem 0 0; }
+
 .room-card,
 .management-item {
     min-width: 0;

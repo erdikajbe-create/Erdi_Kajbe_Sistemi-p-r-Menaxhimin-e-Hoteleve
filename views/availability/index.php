@@ -2,6 +2,7 @@
 /**
  * @var string $title
  * @var string $today
+ * @var array<int, int> $todayCounts
  * @var array<string, mixed>|null $selectedRoomType
  * @var int|null $selectedRoomTypeId
  * @var array{check_in: string, check_out: string, guests: string} $search
@@ -16,7 +17,31 @@
     <?php endif; ?>
 </section>
 
-<section class="panel" data-fx="fade-up">
+<section class="availability-room-types" id="room-types" aria-labelledby="availability-room-types-title">
+    <div class="section-heading"><div><p class="eyebrow"><?= e(tr('QËNDRIMI NË HOTEL')) ?></p><h2 id="availability-room-types-title"><?= e(tr('Zgjidh llojin e dhomës')) ?></h2></div>
+        <?php if ($selectedRoomType !== null): ?><p class="muted"><?= e(tr('Lloji i zgjedhur')) ?>: <strong><?= e($selectedName) ?></strong></p><?php endif; ?>
+    </div>
+    <?php if ($selectedRoomType !== null): ?><p class="muted"><a href="/availability#room-types"><?= e(tr('Ndrysho llojin')) ?></a></p><?php endif; ?>
+    <div class="public-room-grid">
+        <?php foreach ($roomTypes as $type): ?>
+            <?php
+            $typeName = \HotelHub\Core\Locale::current() === 'en' && trim((string) ($type['name_en'] ?? '')) !== '' ? $type['name_en'] : $type['name'];
+            $typeUrl = '/availability?' . http_build_query(array_filter(['room_type_id' => (int) $type['id'], 'check_in' => $search['check_in'], 'check_out' => $search['check_out'], 'guests' => $search['guests']], static fn (mixed $value): bool => $value !== '' && $value !== null));
+            ?>
+            <article class="public-room-card <?= $selectedRoomTypeId === (int) $type['id'] ? 'is-selected' : '' ?>">
+                <a class="public-room-card__image-link" href="<?= e($typeUrl) ?>"><img src="<?= e(room_type_image_url($type['image_path'] ?? null, $typeName)) ?>" alt="<?= e($typeName) ?>" loading="lazy" width="900" height="600"></a>
+                <div class="public-room-card__body">
+                    <div class="public-room-card__heading"><h3><?= e($typeName) ?></h3><?php if ($selectedRoomTypeId === (int) $type['id']): ?><strong><?= e(tr('I zgjedhur')) ?></strong><?php endif; ?></div>
+                    <p><?= e(tr('Deri në')) ?> <?= e($type['capacity']) ?> <?= e((int) $type['capacity'] === 1 ? tr('mysafir') : tr('mysafirë')) ?></p>
+                    <p class="public-room-card__meta"><span><?= e(tr('Nga')) ?> <?= e(money($type['base_price'])) ?> / <?= e(tr('natë')) ?></span><span><?= e($todayCounts[(int) $type['id']] ?? 0) ?> <?= e(tr('dhoma të lira sot')) ?></span></p>
+                    <a class="button button--light" href="<?= e($typeUrl) ?>"><?= e(tr('Zgjidh këtë lloj')) ?></a>
+                </div>
+            </article>
+        <?php endforeach; ?>
+    </div>
+</section>
+
+<section class="panel" data-fx="fade-up" data-selected-room-type="<?= e($selectedRoomTypeId ?? '') ?>">
     <form class="form-grid" data-availability-form novalidate>
         <?php if ($selectedRoomTypeId !== null): ?><input type="hidden" name="room_type_id" value="<?= e($selectedRoomTypeId) ?>"><?php endif; ?>
         <div>

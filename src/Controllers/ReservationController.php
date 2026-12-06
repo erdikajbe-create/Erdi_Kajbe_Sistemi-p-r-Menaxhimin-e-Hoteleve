@@ -55,6 +55,7 @@ final readonly class ReservationController
         $isStaff = Auth::isStaff();
         $canViewAll = Auth::can('reservations.view_all');
         $canManageVip = Auth::can('guest_experience.manage');
+        $canViewEvents = Auth::can('events.manage') || Auth::can('events.financial');
         if (!$canManageVip) unset($filters['vip']);
 
         Response::html(View::render('reservations/index', [
@@ -64,6 +65,7 @@ final readonly class ReservationController
             'isStaff' => $isStaff,
             'user' => $user,
             'canManageVip' => $canManageVip,
+            'canViewEvents' => $canViewEvents,
             'isFinance' => $user['role'] === 'finance',
             'canViewAll' => $canViewAll,
             'statuses' => ReservationStatus::cases(),
@@ -302,7 +304,7 @@ final readonly class ReservationController
             'reviewExists' => $this->reviews?->existsForReservation($id) ?? false,
             'stripeEnabled' => trim((string) ($_ENV['STRIPE_SECRET_KEY'] ?? '')) !== '',
             'parkingRequests' => $this->facilities?->parkingRequests($id) ?? [],
-            'parkingRates' => $isGuest ? ($this->facilities?->rates() ?? []) : [],
+            'parkingRates' => $user['role'] === 'guest' ? ($this->facilities?->rates() ?? []) : [],
             'transportRequests' => $this->facilities?->transportRequests($id) ?? [],
             'appointmentSlots' => $this->appointments?->slots($reservation['check_in'], $reservation['check_out']) ?? [],
             'appointments' => $this->appointments?->forReservation($id) ?? [],
@@ -337,15 +339,25 @@ final readonly class ReservationController
                 if ($roomTypeId > 0) $values['room_type_id'] = (string) $roomTypeId;
             }
             if ($roomTypeId > 0) $roomType = $this->roomTypes?->findPublic($roomTypeId);
-            unset($values['room_id']);
             $checkIn = is_string($values['check_in'] ?? null) ? $values['check_in'] : '';
             $checkOut = is_string($values['check_out'] ?? null) ? $values['check_out'] : '';
             $guestCount = (int) ($values['adults'] ?? $values['guests'] ?? 1) + (int) ($values['children'] ?? 0);
             if ($roomType !== null && $this->availability !== null
                 && \HotelHub\Core\StayRules::isValidDate($checkIn)
                 && \HotelHub\Core\StayRules::isValidDate($checkOut) && $checkOut > $checkIn) {
-                $matchingTypes = $this->availability->search($checkIn, $checkOut, max(1, $guestCount), $roomTypeId);
-                $roomUnavailable = $matchingTypes === [] || !$matchingTypes[0]['is_available'];
+                if ($roomId > 0) {
+                    $matchingRooms = $this->availability->freeRooms([
+                        'check_in' => $checkIn, 'check_out' => $checkOut, 'guests' => (string) max(1, $guestCount), 'room_type_id' => (string) $roomTypeId,
+                    ]);
+                    $availableRoomIds = [];
+                    foreach ($matchingRooms as $group) {
+                        foreach ($group['rooms'] as $availableRoom) $availableRoomIds[] = (int) $availableRoom['room_id'];
+                    }
+                    $roomUnavailable = !in_array($roomId, $availableRoomIds, true);
+                } else {
+                    $matchingTypes = $this->availability->search($checkIn, $checkOut, max(1, $guestCount), $roomTypeId);
+                    $roomUnavailable = $matchingTypes === [] || !$matchingTypes[0]['is_available'];
+                }
             }
         }
 

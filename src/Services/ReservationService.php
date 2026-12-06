@@ -139,14 +139,18 @@ final readonly class ReservationService
         $data = $this->validateCreate($input, $isStaff);
 
         $id = $this->transaction(function () use ($data, $user, $isStaff): int {
-            $room = $data['room_id'] > 0
-                ? $this->rooms->lockWithType($data['room_id'])
+            $room = $data['room_id'] > 0 && !$isStaff
+                ? $this->rooms->lockAvailableRoom($data['room_id'], (int) $data['room_type_id'], $data['check_in'], $data['check_out'], $data['adults'] + $data['children'])
+                : ($data['room_id'] > 0
+                    ? $this->rooms->lockWithType($data['room_id'])
                 : $this->rooms->lockAvailableByType(
                     (int) $data['room_type_id'], $data['check_in'], $data['check_out'], $data['adults'] + $data['children'],
-                );
+                ));
             if ($room === null) {
                 if (!$isStaff) {
-                    throw new RoomNotAvailableException('Ky lloj dhome nuk është më i disponueshëm për datat e zgjedhura.');
+                    throw new RoomNotAvailableException($data['room_id'] > 0
+                        ? 'Dhoma e zgjedhur nuk është më e disponueshme për datat e zgjedhura.'
+                        : 'Ky lloj dhome nuk është më i disponueshëm për datat e zgjedhura.');
                 }
                 throw new ValidationException(['room_id' => 'Dhoma e zgjedhur nuk ekziston.']);
             }
@@ -308,7 +312,7 @@ final readonly class ReservationService
             );
             if ($pricingChanged && $quote !== null) $this->pricing?->saveReservationRates($id, $quote['nightly_rates']);
             $this->auditLogs?->record((int) $user['id'], 'reservation.updated', 'reservation', $id, $before, [
-                'room_id' => $roomId,
+                'room_id' => $data['room_id'],
                 'check_in' => $data['check_in'],
                 'check_out' => $data['check_out'],
                 'adults' => $data['adults'],
@@ -805,6 +809,9 @@ final readonly class ReservationService
             $errors['room_type_id'] = 'Zgjidhni llojin e dhomës.';
         } else {
             $roomTypeId = (int) $roomTypeInput;
+            if (trim($roomId) !== '' && (filter_var($roomId, FILTER_VALIDATE_INT) === false || (int) $roomId < 1)) {
+                $errors['room_id'] = 'Dhoma e zgjedhur nuk është e vlefshme.';
+            }
         }
 
         $adults = trim(Input::string($input, 'adults'));
@@ -841,7 +848,7 @@ final readonly class ReservationService
         }
 
         return [
-            'room_id' => $isStaff ? (int) $roomId : 0,
+            'room_id' => (int) $roomId,
             'room_type_id' => $roomTypeId,
             'guest_id' => $guestId,
             'check_in' => $criteria['check_in'],
