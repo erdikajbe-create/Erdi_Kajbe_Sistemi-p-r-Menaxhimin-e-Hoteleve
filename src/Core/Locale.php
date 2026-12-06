@@ -44,6 +44,7 @@ final class Locale
             'në pritje' => 'pending', 'Nuk ka kërkesa të reja' => 'No new requests',
             'Tarifat presin konfigurimin' => 'Rates need to be configured', 'Fatura' => 'Invoice', 'Hap faturën' => 'Open invoice',
             'Oferta në pritje' => 'Quote pending', 'Çmimi' => 'Price', 'Në pritje të ofertës' => 'Awaiting quote',
+            'Konfirmoni ndryshimin e statusit të eventit?' => 'Confirm the event status change?', 'Zgjidh statusin e ri' => 'Choose the new status',
             'Kalendari i sallave' => 'Hall calendar', 'Ditore' => 'Day', 'Javore' => 'Week', 'Mujore' => 'Month',
             'Krijo ofertë ose rezervim' => 'Create an offer or booking', 'Titulli i eventit' => 'Event title',
             'Lloji i eventit' => 'Event type', 'Salla' => 'Hall', 'Fillimi' => 'Starts', 'Mbarimi' => 'Ends',
