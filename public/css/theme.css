@@ -384,3 +384,21 @@ body:not(.page--staff-app) .table-wrap th { background: var(--surface-2); }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* Final contrast pass: all staff-panel text remains readable on dark surfaces. */
+body.page--staff-app {
+    --muted: #b7cec3;
+    --ivory: #fffaf0;
+    --champagne: #f3d99d;
+}
+body.page--staff-app :where(h1, h2, h3, h4, p, li, td, th, label, legend, small, strong, span, a, summary, .muted, .stat__hint, .stat__label) {
+    color: var(--ivory);
+}
+body.page--staff-app :where(.muted, .stat__hint, .stat__label, small) { color: var(--muted) !important; }
+body.page--staff-app :where(.eyebrow, th, label, legend) { color: var(--champagne) !important; }
+body.page--staff-app :where(a) { color: #d9f1e5; }
+body.page--staff-app :where(a:hover) { color: #f3d99d; }
+body.page--staff-app :where(.page-heading h1, .page-heading h2, .panel h1, .panel h2, .panel h3, .stat__value) { color: var(--ivory) !important; }
+body.page--staff-app :where(.status-badge--confirmed, .status-badge--available, .status-badge--ready, .status-badge--resolved) { color: #70d7ae !important; }
+body.page--staff-app :where(.status-badge--pending, .status-badge--waiting, .status-badge--warning, .status-badge--urgent, .status-badge--overdue) { color: #f2ca76 !important; }
+body.page--staff-app :where(.status-badge--cancelled, .status-badge--no_show, .status-badge--maintenance) { color: #f29b8f !important; }
