@@ -150,9 +150,9 @@ $isNavActive = static function (string $href) use ($currentPath): bool {
         <?php foreach (\HotelHub\Core\Flash::consumeAll() as $flash): ?><div class="flash flash--<?= e($flash['type']) ?>" role="status"><?= e(tr($flash['message'])) ?></div><?php endforeach; ?>
         <?= $content ?>
     </main>
-    <?php if ($currentPath === '/'): ?>
+    <?php if ($currentPath === '/' ): ?>
+        <?php $mapCompact = true; require __DIR__ . '/partials/hotel-location.php'; unset($mapCompact); ?>
         <footer class="bluejay-footer" id="contact" data-reveal><div class="bluejay-footer__main"><div><a class="brand" href="/"><span class="brand__mark" aria-hidden="true">E</span><span class="brand__copy"><strong>Hotel Erdi</strong><small>LUXURY STAY</small></span></a><p>Elegancë, rehati dhe mikpritje me zemër.</p></div><div><h2>Na kontaktoni</h2><p><a href="tel:+38345957115">045 957 115</a><br>Rezervime dhe informata</p></div><div><h2>Orari</h2><p>Recepsioni · 24 orë<br>Çdo ditë të javës</p></div><div><h2>Lidhje të shpejta</h2><a href="/availability">Disponueshmëria</a><a href="/login">Hyr në llogari</a></div></div><small>© <?= date('Y') ?> Hotel Erdi · Menaxhim nga Hotel Erdi</small>
-            <?php $mapCompact = true; require __DIR__ . '/partials/hotel-location.php'; unset($mapCompact); ?>
         </footer>
         </footer>
     <?php else: ?><footer class="site-footer"><p>Hotel Erdi <span>·</span> Sistem për menaxhimin e hotelit</p></footer><?php endif; ?>
