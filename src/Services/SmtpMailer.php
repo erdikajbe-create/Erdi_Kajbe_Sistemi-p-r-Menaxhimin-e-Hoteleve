@@ -15,9 +15,9 @@ final readonly class SmtpMailer implements EmailSender
 
     public function isConfigured(): bool
     {
-        return trim((string) ($this->config['host'] ?? '')) !== ''
-            && trim((string) ($this->config['from'] ?? '')) !== ''
-            && (int) ($this->config['port'] ?? 0) > 0;
+        return trim($this->config['host']) !== ''
+            && trim($this->config['from']) !== ''
+            && $this->config['port'] > 0;
     }
 
     public function send(string $to, string $subject, string $body): void

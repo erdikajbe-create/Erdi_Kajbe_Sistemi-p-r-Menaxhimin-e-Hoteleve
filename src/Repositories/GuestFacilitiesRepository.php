@@ -69,6 +69,7 @@ final readonly class GuestFacilitiesRepository
     {
         $this->pdo->beginTransaction();
         try {
+            $spaceRow = null;
             $request = $this->pdo->prepare('SELECT * FROM parking_requests WHERE id = :id FOR UPDATE');
             $request->execute(['id' => $id]);
             $row = $request->fetch();
@@ -88,7 +89,7 @@ final readonly class GuestFacilitiesRepository
                 foreach($conflict->fetchAll() as $booked){if(ParkingAvailability::overlaps($row['starts_at'],$row['ends_at'],$booked['starts_at'],$booked['ends_at'])){$this->pdo->commit();return false;}}
             }
             $fee=['amount'=>0.0,'unit'=>'free','rate'=>0.0];
-            if($status==='confirmed'&&$spaceId!==null){$fee=$this->parkingFee($row['starts_at'],$row['ends_at'],$spaceRow['space_type']);}
+            if($status==='confirmed'&&$spaceId!==null){if($spaceRow===null){$this->pdo->rollBack();return false;}$fee=$this->parkingFee($row['starts_at'],$row['ends_at'],$spaceRow['space_type']);}
             $assignedSpace=$status==='confirmed'?$spaceId:null;$update = $this->pdo->prepare('UPDATE parking_requests SET parking_space_id = :space, status = :status, assigned_by = :actor, approved_by=:actor2, fee_amount=:fee, fee_unit=:unit, fee_rate=:rate WHERE id = :id');
             $update->execute(['space'=>$assignedSpace,'status'=>$status,'actor'=>$actorId,'actor2'=>$actorId,'fee'=>$fee['amount'],'unit'=>$fee['unit'],'rate'=>$fee['rate'],'id'=>$id]);
             if($row['parking_space_id']!==null&&(int)$row['parking_space_id']!==$spaceId&&$row['actual_entry_at']===null)$this->pdo->prepare("UPDATE parking_spaces SET space_status='free' WHERE id=:id AND space_status='reserved'")->execute(['id'=>$row['parking_space_id']]);

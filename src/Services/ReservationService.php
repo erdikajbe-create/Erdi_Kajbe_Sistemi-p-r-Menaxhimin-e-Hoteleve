@@ -310,7 +310,7 @@ final readonly class ReservationService
                 $promotionId,
                 $promotionName,
             );
-            if ($pricingChanged && $quote !== null) $this->pricing?->saveReservationRates($id, $quote['nightly_rates']);
+            if ($pricingChanged) $this->pricing?->saveReservationRates($id, $quote['nightly_rates']);
             $this->auditLogs?->record((int) $user['id'], 'reservation.updated', 'reservation', $id, $before, [
                 'room_id' => $data['room_id'],
                 'check_in' => $data['check_in'],
@@ -404,8 +404,9 @@ final readonly class ReservationService
      */
     public function listFor(array $filters, array $user): array
     {
+        $status = ReservationStatus::tryFrom(Input::string($filters, 'status'));
         $clean = [
-            'status' => ReservationStatus::tryFrom(Input::string($filters, 'status'))?->value ?? '',
+            'status' => $status === null ? '' : $status->value,
             'date' => StayRules::isValidDate(Input::string($filters, 'date')) ? Input::string($filters, 'date') : '',
             'q' => mb_substr(trim(Input::string($filters, 'q')), 0, 60),
         ];

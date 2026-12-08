@@ -10,12 +10,11 @@ use HotelHub\Core\Flash;
 use HotelHub\Core\Response;
 use HotelHub\Core\View;
 use HotelHub\Exceptions\ValidationException;
-use HotelHub\Repositories\RoomTypeRepository;
 use HotelHub\Services\WaitlistService;
 
 final readonly class WaitlistController
 {
-    public function __construct(private WaitlistService $waitlist, private RoomTypeRepository $roomTypes)
+    public function __construct(private WaitlistService $waitlist)
     {
     }
 

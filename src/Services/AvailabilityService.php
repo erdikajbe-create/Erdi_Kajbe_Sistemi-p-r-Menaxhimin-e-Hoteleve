@@ -77,7 +77,7 @@ final readonly class AvailabilityService
     private static function roomTypeFilter(array $input): ?int
     {
         $value = $input['room_type_id'] ?? '';
-        if ($value === '' || $value === null) return null;
+        if ($value === '') return null;
         if ((!is_string($value) && !is_int($value)) || filter_var($value, FILTER_VALIDATE_INT) === false || (int) $value < 1) {
             throw new ValidationException(['room_type_id' => 'Lloji i dhomës nuk është i vlefshëm.']);
         }

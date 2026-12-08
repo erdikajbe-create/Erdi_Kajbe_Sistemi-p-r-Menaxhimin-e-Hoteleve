@@ -16,6 +16,8 @@ use HotelHub\Repositories\UserRepository;
 use HotelHub\Services\RoomOperationsService;
 use HotelHub\Services\StaffTaskService;
 use HotelHub\Repositories\StaffTaskRepository;
+use HotelHub\Repositories\EventSpaceOperationsRepository;
+use HotelHub\Services\EventSpaceOperationsService;
 
 final readonly class RoomOperationsController
 {
@@ -25,6 +27,8 @@ final readonly class RoomOperationsController
         private UserRepository $users,
         private ?StaffTaskService $staffTaskService = null,
         private ?StaffTaskRepository $staffTasks = null,
+        private ?EventSpaceOperationsService $eventSpaceService = null,
+        private ?EventSpaceOperationsRepository $eventSpaceOperations = null,
     ) {
     }
 
@@ -49,6 +53,9 @@ final readonly class RoomOperationsController
         $rooms = $this->repository->rooms($housekeepingFilters);
         $notReadyRooms = array_values(array_filter($rooms, static fn (array $room): bool =>
             in_array($room['status'], ['maintenance', 'cleaning'], true) || $room['housekeeping_status'] !== 'ready'));
+        $eventSpaceFilters = $this->eventSpaceService?->defectFilters($_GET) ?? [];
+        $canViewEventHousekeeping = Auth::can('housekeeping.view');
+        $canViewEventDefects = Auth::can('maintenance.view');
         Response::html(View::render('operations/index', [
             'title' => 'Operacionet e dhomave',
             'rooms' => $rooms,
@@ -72,6 +79,19 @@ final readonly class RoomOperationsController
             'shifts' => $this->staffTasks?->shifts($user['role'] === 'admin' ? null : (int) $user['id']) ?? [],
             'canManageTasks' => $manageTasks,
             'canManageShifts' => $user['role'] === 'admin',
+            'eventSpaces' => ($canViewEventHousekeeping || $canViewEventDefects) ? ($this->eventSpaceOperations?->spacesWithOperations() ?? []) : [],
+            'eventSpaceHousekeepingHistory' => $canViewEventHousekeeping ? ($this->eventSpaceOperations?->housekeepingHistory() ?? []) : [],
+            'eventSpaceDefects' => $canViewEventDefects ? ($this->eventSpaceOperations?->defects($eventSpaceFilters) ?? []) : [],
+            'eventSpaceDefectMetrics' => $canViewEventDefects ? ($this->eventSpaceOperations?->defectMetrics() ?? []) : [],
+            'eventSpaceDefectHistory' => $canViewEventDefects ? ($this->eventSpaceOperations?->defectHistory() ?? []) : [],
+            'eventSpaceBookings' => $canViewEventDefects ? ($this->eventSpaceOperations?->recentBookings() ?? []) : [],
+            'eventSpaceDefectFilters' => $eventSpaceFilters,
+            'eventSpaceMaintenanceStaff' => Auth::can('maintenance.report') ? $this->users->listMaintenanceStaff() : [],
+            'canViewEventHousekeeping' => $canViewEventHousekeeping,
+            'canManageEventHousekeeping' => Auth::can('housekeeping.manage'),
+            'canViewEventDefects' => $canViewEventDefects,
+            'canReportEventDefects' => Auth::can('maintenance.report'),
+            'canManageEventDefects' => Auth::can('maintenance.manage'),
         ]));
     }
 

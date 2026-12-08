@@ -19,7 +19,6 @@ use HotelHub\Repositories\GuestRepository;
 use HotelHub\Repositories\RoomRepository;
 use HotelHub\Repositories\ServiceRepository;
 use HotelHub\Repositories\ReviewRepository;
-use HotelHub\Repositories\PromotionRepository;
 use HotelHub\Repositories\GuestFacilitiesRepository;
 use HotelHub\Repositories\AppointmentRepository;
 use HotelHub\Repositories\RoomTypeRepository;
@@ -40,7 +39,6 @@ final readonly class ReservationController
         private GuestRepository $guests,
         private ServiceRepository $services,
         private ?ReviewRepository $reviews = null,
-        private ?PromotionRepository $promotions = null,
         private ?GuestFacilitiesRepository $facilities = null,
         private ?AppointmentRepository $appointments = null,
         private ?RoomTypeRepository $roomTypes = null,
@@ -346,14 +344,8 @@ final readonly class ReservationController
                 && \HotelHub\Core\StayRules::isValidDate($checkIn)
                 && \HotelHub\Core\StayRules::isValidDate($checkOut) && $checkOut > $checkIn) {
                 if ($roomId > 0) {
-                    $matchingRooms = $this->availability->freeRooms([
-                        'check_in' => $checkIn, 'check_out' => $checkOut, 'guests' => (string) max(1, $guestCount), 'room_type_id' => (string) $roomTypeId,
-                    ]);
-                    $availableRoomIds = [];
-                    foreach ($matchingRooms as $group) {
-                        foreach ($group['rooms'] as $availableRoom) $availableRoomIds[] = (int) $availableRoom['room_id'];
-                    }
-                    $roomUnavailable = !in_array($roomId, $availableRoomIds, true);
+                    $matchingRooms = $this->availability->freeRooms($checkIn, $checkOut, max(1, $guestCount), $roomTypeId);
+                    $roomUnavailable = !in_array($roomId, array_column($matchingRooms, 'room_id'), true);
                 } else {
                     $matchingTypes = $this->availability->search($checkIn, $checkOut, max(1, $guestCount), $roomTypeId);
                     $roomUnavailable = $matchingTypes === [] || !$matchingTypes[0]['is_available'];

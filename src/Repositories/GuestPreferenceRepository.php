@@ -91,6 +91,7 @@ final readonly class GuestPreferenceRepository
                     $this->purgePreparationTasks(
                         $userId,
                         $actorId,
+                        true,
                         'guest.preparation_preference_changed',
                     );
                 }

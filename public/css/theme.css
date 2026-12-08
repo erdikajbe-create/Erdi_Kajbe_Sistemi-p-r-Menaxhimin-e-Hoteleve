@@ -178,6 +178,101 @@ fieldset, .checkbox-group, .form-grid fieldset { border-color: var(--border); bo
 [role="tablist"], .tabs, .tab-list { border-color: var(--border); }
 [role="tab"], .tabs a, .tab-list a { border-radius: var(--radius-pill); color: var(--muted); }
 [role="tab"][aria-selected="true"], .tabs .is-active, .tab-list .is-active { color: var(--champagne); background: var(--surface-2); }
+
+/* Keep staff screens and shared hotel surfaces on the Noir Emerald palette. */
+:root[data-theme="light"] {
+    color-scheme: dark;
+    --bg: #07100e;
+    --bg-2: #0b1a16;
+    --surface: #10211c;
+    --surface-2: #163028;
+    --surface-glass: rgb(16 33 28 / 88%);
+    --ivory: #f6f1e7;
+    --muted: #9db3a9;
+    --border: rgb(233 216 171 / 18%);
+    --color-cream: var(--surface-2);
+    --color-background: var(--bg);
+    --color-surface: var(--surface);
+}
+body { color-scheme: dark; }
+body.page--staff-app,
+body:not(.page--staff-app) {
+    color: var(--ivory);
+    background-color: var(--bg);
+}
+body.page--staff-app :where(.staff-shell, .staff-main, .staff-content, .staff-sidebar, .staff-topbar, .staff-nav),
+body:not(.page--staff-app) :where(.page-heading, .panel, .stat, .form-card, .room-card, .feature-card, .management-item, .table-wrap, .modal, dialog, .hotel-assistant__panel, .hotel-assistant__messages, .hotel-assistant__suggestions, .hotel-assistant__form, .hotel-assistant__note, .hotel-map-board, .hotel-map-marker, .event-space-card, .event-calendar-day, .event-calendar-item, .bluejay-section--warm, .bluejay-room-card, .bluejay-service-card, .bluejay-review, .bluejay-faq__items details, .dashboard-shortcuts > a, .collection-toolbar--embedded, .event-resource-option, .event-extra, .stay-event-form, .pricing-rule-card, .operations-issue, .invoice, .availability-results .room-card, .page-heading) {
+    color: var(--ivory) !important;
+    border-color: var(--border) !important;
+    background-color: var(--surface) !important;
+    background-image: linear-gradient(145deg, rgb(255 255 255 / 2%), transparent 62%) !important;
+    box-shadow: var(--shadow-soft);
+}
+body.page--staff-app .staff-sidebar { background: linear-gradient(180deg, #0d1b17, #08110f) !important; }
+body.page--staff-app .staff-topbar { border-bottom-color: var(--border) !important; background: rgb(7 16 14 / 94%) !important; }
+body.page--staff-app .staff-topbar__role,
+body.page--staff-app .staff-topbar .ui-staff-toggle { color: var(--champagne) !important; border-color: var(--border) !important; background: var(--surface-2) !important; }
+body.page--staff-app .page-heading,
+body.page--staff-app .page-dashboard .page-heading { background: linear-gradient(120deg, var(--surface), var(--surface-2)) !important; }
+body.page--staff-app .page-heading h1,
+body.page--staff-app .page-heading h2 { color: var(--ivory) !important; }
+body.page--staff-app .page-heading .eyebrow,
+body.page--staff-app .eyebrow { color: var(--champagne) !important; }
+body.page--staff-app :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea, .search-input, .search-field),
+body:not(.page--staff-app) :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+    color-scheme: dark;
+    color: var(--ivory) !important;
+    border-color: rgb(233 216 171 / 24%) !important;
+    background-color: var(--bg-2) !important;
+}
+body :where(input, select, textarea)::placeholder { color: var(--muted) !important; opacity: 1; }
+body :where(input, select, textarea):focus { border-color: var(--emerald-glow) !important; box-shadow: 0 0 0 3px rgb(52 180 143 / 20%), 0 0 1rem rgb(52 180 143 / 10%) !important; }
+body select option,
+body select optgroup { color: var(--ivory); background: var(--surface); }
+body input[type="date"], body input[type="time"], body input[type="datetime-local"] { color-scheme: dark; }
+body.page--staff-app :where(button.button--light, .button--light, .button--outline, .button--ghost, .button--secondary),
+body:not(.page--staff-app) :where(button.button--light, .button--light, .button--outline, .button--ghost, .button--secondary) {
+    color: var(--champagne) !important;
+    border-color: var(--border) !important;
+    background: var(--surface-2) !important;
+}
+body :where(table, .responsive-table) { color: var(--ivory); background: transparent; }
+body :where(thead th, table th) { color: var(--champagne) !important; border-color: var(--border) !important; background: var(--surface-2) !important; }
+body :where(tbody td) { border-color: var(--border) !important; }
+body :where(tbody tr:hover) { background: rgb(52 180 143 / 9%) !important; }
+body :where(details, summary, [role="tablist"], .tabs, .tab-list, .pagination, .pager, .pagination a, .pagination button) { color: var(--ivory); border-color: var(--border); }
+body :where(details, [role="tablist"], .tabs, .tab-list) { background-color: var(--surface); }
+body :where(.status-badge--pending, .status-badge--waiting, .status-badge--warning, .status-badge--needs_cleaning, .status-badge--in_cleaning, .status-badge--high, .status-badge--overdue, .status-badge--urgent) { color: #f2ca76 !important; border-color: rgb(230 180 80 / 28%) !important; background: rgb(126 83 20 / 25%) !important; }
+body :where(.status-badge--cancelled, .status-badge--no_show, .status-badge--maintenance) { color: #f29b8f !important; border-color: rgb(233 133 120 / 28%) !important; background: rgb(111 40 34 / 25%) !important; }
+body :where(.status-badge--confirmed, .status-badge--available, .status-badge--ready, .status-badge--resolved, .status-badge--success) { color: #70d7ae !important; border-color: rgb(76 199 154 / 28%) !important; background: rgb(24 94 69 / 24%) !important; }
+body :where(.flash, .empty-state, .incident-message, .reservation-domain-note, .event-request-staff-note, .event-queue-count, .report-unit) { color: var(--ivory) !important; border-color: var(--border); background: var(--surface-2) !important; }
+body :where(.hotel-map-board) { background-color: #0b1a16 !important; }
+body :where(.hotel-map-board__corridor) { border-color: var(--border); background: rgb(22 48 40 / 58%) !important; }
+body :where(.hotel-map-marker) { border-color: var(--border) !important; background: var(--surface-2) !important; }
+@media print {
+    body { color-scheme: light; color: #111; background: #fff !important; }
+}
+.event-space-ops { margin-top: 1.5rem; }
+.event-space-ops__grid, .event-space-ops__defects { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1rem; margin-top: 1rem; }
+.event-space-ops__card, .event-space-ops__defect, .event-space-ops__report { min-width: 0; padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius-control); background: linear-gradient(145deg, rgb(255 255 255 / 2%), transparent 62%), var(--surface-2); }
+.event-space-ops__card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .7rem; }
+.event-space-ops__card h3, .event-space-ops__defect h3 { margin: .15rem 0; color: var(--ivory); font-family: var(--font-display); font-size: 1.05rem; }
+.event-space-ops__event { padding: .7rem; border-left: 2px solid var(--champagne); border-radius: 0 .45rem .45rem 0; color: var(--ivory); background: rgb(52 180 143 / 8%); font-size: .83rem; }
+.event-space-ops__action { display: flex; flex-wrap: wrap; align-items: end; gap: .7rem; margin-top: .75rem; }
+.event-space-ops__action label { flex: 1 1 12rem; }
+.event-space-ops__action button { align-self: end; }
+.event-space-ops__reports { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .7rem; margin: 1rem 0; }
+.event-space-ops__report h3 { margin: 0 0 .5rem; color: var(--champagne); font-size: .9rem; }
+.event-space-ops__report ul { display: grid; gap: .35rem; margin: 0; padding: 0; list-style: none; }
+.event-space-ops__report li { display: flex; justify-content: space-between; gap: .5rem; color: var(--muted); font-size: .8rem; }
+.event-space-ops__report li strong { color: var(--ivory); }
+.event-space-ops__filters { margin: 1rem 0; }
+.event-space-ops__report-form, .event-space-ops__history { margin-top: 1rem; padding: .75rem; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); }
+.event-space-ops__report-form > summary, .event-space-ops__history > summary { color: var(--champagne); font-weight: 700; cursor: pointer; }
+.event-space-defect-warning { margin: 1rem 0; }
+.event-space-defect-warning ul { margin: .5rem 0; }
+.event-space-defect-warning a { color: var(--champagne); }
+@media (max-width: 640px) { .event-space-ops__action { display: grid; } .event-space-ops__action button { width: 100%; } }
 dialog, .modal, [role="dialog"] { border: 1px solid var(--border); border-radius: var(--radius-card); color: var(--ivory); background: var(--surface); box-shadow: var(--shadow-lift); }
 
 /* Public shell and editorial home page. */

@@ -141,7 +141,7 @@ final readonly class ReservationRepository
     }
 
     /**
-     * @param array{status?: string, date?: string, q?: string} $filters
+     * @param array{status?: string, date?: string, q?: string, vip?: string} $filters
      * @return list<array<string, mixed>>
      */
     public function search(array $filters, ?int $guestUserId = null, int $limit = 200): array

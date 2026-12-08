@@ -18,7 +18,7 @@ final class EventOfferRepositoryTest extends DatabaseTestCase
     public function testOfferAcceptanceConfirmsBookingAndContractVersionsAreImmutable(): void
     {
         [$repo,$booking,$guest,$actor]=$this->fixture('offer-flow');
-        $offer=$repo->create($booking,null,['title'=>'Conference','total_amount'=>'300.00'],['terms'=>'Standard terms','payment'=>null,'cancellation'=>null],date('Y-m-d H:i:s',time()+86400),$actor);
+        $offer=$repo->create($booking,null,['title'=>'Conference','subtotal'=>'300.00','tax_percent'=>'0.00','tax_amount'=>'0.00','total_amount'=>'300.00'],['terms'=>'Standard terms','payment'=>null,'cancellation'=>null],date('Y-m-d H:i:s',time()+86400),$actor);
         self::assertTrue($repo->claimEmail($offer,'guest-'.$guest.'@example.test'));
         $repo->emailResult($offer,false,'SMTP offline');
         self::assertSame('draft',self::value('SELECT status FROM event_offers WHERE id=:id',['id'=>$offer]));
@@ -38,10 +38,10 @@ final class EventOfferRepositoryTest extends DatabaseTestCase
     public function testOfferAcceptanceRejectsRoomConflictWithoutChangingOfferOrBooking(): void
     {
         [$repo,$booking,$guest,$actor]=$this->fixture('offer-conflict');
-        $space=(int)self::value('SELECT space_id FROM event_bookings WHERE id=:id',['id'=>$booking]);
-        self::insert("INSERT INTO event_bookings(code,space_id,title,event_type,organizer_name,starts_at,ends_at,attendees,total_amount,status,created_by) VALUES(:code,:space,'Conflict','meeting','Other',DATE_ADD(NOW(),INTERVAL 3 DAY),TIMESTAMPADD(HOUR,3,DATE_ADD(NOW(),INTERVAL 3 DAY)),10,100,'confirmed',:actor)",['code'=>'CF'.bin2hex(random_bytes(5)),'space'=>$space,'actor'=>$actor]);
         $offer=$repo->create($booking,null,['title'=>'Blocked event'],['terms'=>'Terms','payment'=>null,'cancellation'=>null],date('Y-m-d H:i:s',time()+86400),$actor);
         $repo->claimEmail($offer,'guest-'.$guest.'@example.test');$repo->emailResult($offer,true);$repo->markSent($offer,$actor);
+        $space=(int)self::value('SELECT space_id FROM event_bookings WHERE id=:id',['id'=>$booking]);
+        self::insert("INSERT INTO event_bookings(code,space_id,title,event_type,organizer_name,starts_at,ends_at,attendees,total_amount,status,created_by) VALUES(:code,:space,'Conflict','meeting','Other',DATE_ADD(NOW(),INTERVAL 3 DAY),TIMESTAMPADD(HOUR,3,DATE_ADD(NOW(),INTERVAL 3 DAY)),10,100,'confirmed',:actor)",['code'=>'CF'.bin2hex(random_bytes(5)),'space'=>$space,'actor'=>$actor]);
         try {$repo->respond($offer,'accepted',$guest,'Offer Guest');self::fail('A room conflict must block acceptance.');}
         catch(AppException $e){self::assertSame(409,$e->getStatusCode());}
         self::assertSame('sent',self::value('SELECT status FROM event_offers WHERE id=:id',['id'=>$offer]));

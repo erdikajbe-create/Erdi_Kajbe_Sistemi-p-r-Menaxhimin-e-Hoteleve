@@ -253,3 +253,5 @@ $counts = array_count_values(array_column($rooms, 'housekeeping_status'));
         </tbody></table></div>
     <?php endif; ?>
 </section>
+
+<?php require __DIR__ . '/event-space-operations.php'; ?>

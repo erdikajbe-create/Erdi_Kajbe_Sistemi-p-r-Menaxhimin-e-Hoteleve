@@ -14,6 +14,7 @@ use HotelHub\Core\View;
 use HotelHub\Exceptions\AppException;
 use HotelHub\Exceptions\ValidationException;
 use HotelHub\Repositories\EventManagementRepository;
+use HotelHub\Repositories\EventSpaceOperationsRepository;
 use HotelHub\Repositories\EventOfferRepository;
 use HotelHub\Repositories\UserRepository;
 use HotelHub\Services\EventManagementService;
@@ -22,7 +23,7 @@ use Throwable;
 
 final readonly class EventManagementController
 {
-    public function __construct(private EventManagementService $service,private EventManagementRepository $events,private UserRepository $users,private EventOfferService $offerService,private EventOfferRepository $offerDocs){}
+    public function __construct(private EventManagementService $service,private EventManagementRepository $events,private UserRepository $users,private EventOfferService $offerService,private EventOfferRepository $offerDocs,private ?EventSpaceOperationsRepository $spaceOperations=null){}
 
     public function index(): void
     {
@@ -40,9 +41,9 @@ final readonly class EventManagementController
             });
         }
         $pendingEventRequests=count(array_filter($bookings,static fn(array $booking):bool=>in_array($booking['status'],['inquiry','pending'],true)));
-        $selectedId=filter_var(Input::string($_GET,'id'),FILTER_VALIDATE_INT);$selected=$selectedId&&($manage||$financial)?$this->events->booking((int)$selectedId):null;
+        $selectedId=filter_var(Input::string($_GET,'id'),FILTER_VALIDATE_INT);$selected=$selectedId?$this->events->booking((int)$selectedId):null;
         $spaces=$this->events->spaces();$layouts=[];foreach($spaces as $space)$layouts[$space['id']]=$this->events->layouts((int)$space['id']);$offerContracts=[];$offerEmails=[];if($selected)foreach($this->offerDocs->offers((int)$selected['id']) as $item){$offerContracts[$item['id']]=$this->offerDocs->contracts((int)$item['id']);$offerEmails[$item['id']]=$this->offerDocs->emailLog((int)$item['id']);}
-        Response::html(View::render('events/index',['title'=>'Rezervimet e sallave dhe eventeve','user'=>$user,'canManage'=>$manage,'canFinancial'=>$financial,'canPayment'=>Auth::can('events.payments'),'spaces'=>$spaces,'resources'=>$this->events->resources(),'packages'=>$this->events->packages(),'vendors'=>$this->events->vendors(),'bookings'=>$bookings,'pendingEventRequests'=>$pendingEventRequests,'selected'=>$selected,'layouts'=>$layouts,'staff'=>$manage?$this->users->listOperationalStaff():[],'filters'=>$filters,'period'=>$period,'blocks'=>$this->events->blocks($period['from'],$period['to']),'offers'=>$selected?$this->offerDocs->offers((int)$selected['id']):[],'documents'=>$selected?$this->offerDocs->files((int)$selected['id']):[],'installments'=>$selected?$this->offerDocs->installments((int)$selected['id']):[],'offerTemplates'=>$manage?$this->offerDocs->templates():[],'offerContracts'=>$offerContracts,'offerEmails'=>$offerEmails,'isAdmin'=>$user['role']==='admin']));
+        Response::html(View::render('events/index',['title'=>'Rezervimet e sallave dhe eventeve','user'=>$user,'canManage'=>$manage,'canFinancial'=>$financial,'canPayment'=>Auth::can('events.payments'),'spaces'=>$spaces,'resources'=>$this->events->resources(),'packages'=>$this->events->packages(),'vendors'=>$this->events->vendors(),'bookings'=>$bookings,'pendingEventRequests'=>$pendingEventRequests,'selected'=>$selected,'layouts'=>$layouts,'staff'=>$manage?$this->users->listOperationalStaff():[],'filters'=>$filters,'period'=>$period,'blocks'=>$this->events->blocks($period['from'],$period['to']),'offers'=>$selected?$this->offerDocs->offers((int)$selected['id']):[],'documents'=>$selected?$this->offerDocs->files((int)$selected['id']):[],'installments'=>$selected?$this->offerDocs->installments((int)$selected['id']):[],'offerTemplates'=>$manage?$this->offerDocs->templates():[],'offerContracts'=>$offerContracts,'offerEmails'=>$offerEmails,'isAdmin'=>$user['role']==='admin','urgentEventDefects'=>$this->spaceOperations?->urgentOpenDefectsBySpace()??[]]));
     }
 
     public function createOffer(string $booking): void {$u=Auth::requirePermission('events.manage');Csrf::verifyRequest();$this->run(fn()=>$this->offerService->create((int)$booking,$_POST,(int)$u['id']),'Draft i ofertës u krijua me dokument PDF.');Response::redirect('/admin/events?id='.(int)$booking.'#offers');}

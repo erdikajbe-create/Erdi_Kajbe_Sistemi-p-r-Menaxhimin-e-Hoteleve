@@ -34,7 +34,7 @@ final class UtilityConsumptionCalculator
     {
         $remaining=$consumption;$previous='0.0000';$cost='0.00';
         foreach($tiers as $tier){$limit=isset($tier['up_to'])?(string)$tier['up_to']:null;$available=$limit===null?$remaining:bcsub($limit,$previous,4);if(bccomp($available,'0',4)<0)$available='0.0000';$slice=bccomp($remaining,$available,4)<0?$remaining:$available;$cost=bcadd($cost,bcmul($slice,(string)$tier['unit_price'],2),2);$remaining=bcsub($remaining,$slice,4);if($limit!==null)$previous=$limit;if(bccomp($remaining,'0',4)<=0)break;}
-        if(bccomp($remaining,'0',4)>0){$last=$tiers?end($tiers):null;if($last!==false&&$last!==null)$cost=bcadd($cost,bcmul($remaining,(string)$last['unit_price'],2),2);}
+        if(bccomp($remaining,'0',4)>0){$last=$tiers?end($tiers):null;if($last!==null)$cost=bcadd($cost,bcmul($remaining,(string)$last['unit_price'],2),2);}
         return $cost;
     }
 }

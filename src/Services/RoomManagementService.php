@@ -298,33 +298,6 @@ final readonly class RoomManagementService
         return array_intersect_key($type, array_flip(['name','name_en','description','description_en','image_path','base_price','capacity']))
             + ['amenity_ids' => array_map('intval', array_column($type['amenities'] ?? [], 'id'))];
     }
-    private function requireType(int $id): array
-    {
-        $type = $this->types->find($id);
-        if ($type === null) {
-            throw new AppException('Lloji i dhomës nuk u gjet.', 404);
-        }
-
-        return $type;
-    }
-
-    private function requireAmenity(int $id): void
-    {
-        if (!in_array($id, array_map('intval', array_column($this->types->amenities(), 'id')), true)) {
-            throw new AppException('Pajisja nuk u gjet.', 404);
-        }
-    }
-
-    private function requireRoom(int $id): array
-    {
-        $room = $this->rooms->find($id);
-        if ($room === null) {
-            throw new AppException('Dhoma nuk u gjet.', 404);
-        }
-
-        return $room;
-    }
-
     /**
      * @return array{name: string, name_en: string, description: string, description_en: string, base_price: string, capacity: string}
      */

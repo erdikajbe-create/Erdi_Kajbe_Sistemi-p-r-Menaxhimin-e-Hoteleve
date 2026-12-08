@@ -14,7 +14,7 @@ use HotelHub\Repositories\HotelMapRepository;
 
 final readonly class HotelMapController
 {
-    public function __construct(private HotelMapRepository $maps)
+    public function __construct(private HotelMapRepository $maps, private array $hotelLocation = [])
     {
     }
 
@@ -22,6 +22,7 @@ final readonly class HotelMapController
     {
         Response::html(View::render('map/index', [
             'title' => 'Harta e hotelit', 'locations' => $this->maps->all(),
+            'hotelLocation' => $this->hotelLocation,
             'manage' => Auth::user() !== null && Auth::user()['role'] === 'admin',
             'allLocations' => Auth::user() !== null && Auth::user()['role'] === 'admin' ? $this->maps->all(true) : [],
         ]));

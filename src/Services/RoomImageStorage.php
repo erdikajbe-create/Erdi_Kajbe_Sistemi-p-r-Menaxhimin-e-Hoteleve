@@ -34,7 +34,7 @@ final readonly class RoomImageStorage
 
         $info = @getimagesize($tmpPath);
         $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($tmpPath);
-        if ($info === false || !isset(self::MIME_EXTENSIONS[$mime]) || ($info['mime'] ?? '') !== $mime
+        if ($info === false || !isset(self::MIME_EXTENSIONS[$mime]) || $info['mime'] !== $mime
             || $info[0] < 1 || $info[1] < 1 || $info[0] > 5000 || $info[1] > 5000) {
             throw new ValidationException(['image' => 'Përdor fotografi JPG, PNG ose WebP me përmasa deri në 5000 × 5000 pikselë.']);
         }

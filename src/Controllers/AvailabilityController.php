@@ -19,7 +19,7 @@ final readonly class AvailabilityController
     public function index(): void
     {
         $selectedTypeId = filter_var($_GET['room_type_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        $selectedRoomType = $selectedTypeId === false || $selectedTypeId === null ? null : $this->roomTypes->findPublic((int) $selectedTypeId);
+        $selectedRoomType = $selectedTypeId === false ? null : $this->roomTypes->findPublic((int) $selectedTypeId);
         $selectedRoomTypeId = $selectedRoomType === null ? null : (int) $selectedTypeId;
         $roomTypes = $this->roomTypes->publicAll();
         $today = date('Y-m-d');

@@ -115,11 +115,6 @@ use PDO;
 final class Application
 {
     private ?PDO $pdo = null;
-    private ?UserRepository $users = null;
-    private ?GuestRepository $guests = null;
-    private ?AvailabilityRepository $availabilityRepository = null;
-    private ?RoomRepository $rooms = null;
-    private ?RoomTypeRepository $roomTypes = null;
     private ?AuthService $auth = null;
     private ?AvailabilityService $availability = null;
     private ?RoomManagementService $roomManagement = null;
@@ -492,6 +487,7 @@ final class Application
                 'POST' => $router->post($path, $handler),
                 'PATCH' => $router->patch($path, $handler),
                 'DELETE' => $router->delete($path, $handler),
+                default => throw new \InvalidArgumentException('Unsupported route method: ' . $method),
             };
         }
     }
@@ -539,7 +535,6 @@ final class Application
             ),
             WaitlistController::class => new WaitlistController(
                 new WaitlistService($this->get(WaitlistRepository::class), $this->get(RoomTypeRepository::class)),
-                $this->get(RoomTypeRepository::class), $this->get(AvailabilityRepository::class),
             ),
             HotelOperationsController::class => new HotelOperationsController(
                 $this->get(HotelOperationsRepository::class), $this->get(RoomRepository::class),
@@ -562,7 +557,7 @@ final class Application
             ReservationController::class => new ReservationController(
                 $this->reservationService(), $this->invoiceService(), $this->get(RoomRepository::class),
                 $this->get(GuestRepository::class), $this->get(ServiceRepository::class),
-                $this->get(ReviewRepository::class), $this->get(PromotionRepository::class),
+                $this->get(ReviewRepository::class),
                 $this->get(GuestFacilitiesRepository::class), $this->get(AppointmentRepository::class),
                 $this->get(RoomTypeRepository::class),
                 $this->get(AvailabilityRepository::class),

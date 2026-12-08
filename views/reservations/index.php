@@ -11,9 +11,11 @@ $thekso = static function (string $value, string $needle): string {
 };
 ?>
 <section class="page-heading page-heading--split">
-    <div><p class="eyebrow"><?= $isStaff ? 'Recepsioni' : ($canViewAll ? 'Financat' : 'Llogaria juaj') ?></p><h1><?= e($title) ?></h1></div>
+    <div><p class="eyebrow"><?= $isStaff ? 'Recepsioni' : ($canViewAll ? 'Financat' : 'Llogaria juaj') ?></p><h1><?= e($isStaff ? tr('Rezervimet e dhomave') : $title) ?></h1></div>
     <div class="page-heading__actions"><?php if ($isStaff): ?><a class="button button--light" href="/reservations/export.csv<?= $filters !== [] ? '?' . e(http_build_query($filters)) : '' ?>">Eksporto CSV ↓</a><?php endif; ?><a class="button" href="<?= $isStaff ? '/reservations/create' : '/availability' ?>">+ Rezervim i ri</a></div>
 </section>
+
+<?php if ($canViewEvents ?? false): ?><section class="panel reservation-domain-note"><p><?= e(tr('Kjo faqe përmban vetëm rezervimet e dhomave të hotelit. Rezervimet e sallave dhe eventeve menaxhohen veçmas.')) ?></p><a class="button button--light" href="/admin/events#bookings"><?= e(tr('Hap rezervimet e sallave')) ?> →</a></section><?php endif; ?>
 
 <section class="panel reservation-search-panel">
     <form method="get" action="/reservations" class="reservation-filters" id="reservation-search" <?= $isStaff ? 'data-api="/api/reservations" data-staff="1"' : '' ?>>

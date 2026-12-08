@@ -27,7 +27,7 @@ final readonly class BookingController
     public function options(): void
     {
         $user = Auth::user();
-        $isFrontDesk = is_array($user) && in_array($user['role'] ?? '', ['admin', 'receptionist'], true);
+        $isFrontDesk = is_array($user) && in_array($user['role'], ['admin', 'receptionist'], true);
         $canManageEvents = Auth::can('events.manage');
         $canViewEventFinance = Auth::can('events.financial');
         Response::html(View::render('booking/options', [
