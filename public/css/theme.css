@@ -402,3 +402,26 @@ body.page--staff-app :where(.page-heading h1, .page-heading h2, .panel h1, .pane
 body.page--staff-app :where(.status-badge--confirmed, .status-badge--available, .status-badge--ready, .status-badge--resolved) { color: #70d7ae !important; }
 body.page--staff-app :where(.status-badge--pending, .status-badge--waiting, .status-badge--warning, .status-badge--urgent, .status-badge--overdue) { color: #f2ca76 !important; }
 body.page--staff-app :where(.status-badge--cancelled, .status-badge--no_show, .status-badge--maintenance) { color: #f29b8f !important; }
+
+/* Reservation details: clear two-column hierarchy and readable invoice. */
+body.page--staff-app .detail-layout { align-items: start; gap: 1.5rem; }
+body.page--staff-app .detail-layout > .panel { padding: clamp(1.25rem, 2vw, 2rem); }
+body.page--staff-app .detail-list { grid-template-columns: minmax(8rem, .65fr) 1.35fr; gap: .9rem 1.25rem; }
+body.page--staff-app .detail-list dt { color: #b7cec3 !important; font-weight: 600; }
+body.page--staff-app .detail-list dd { color: #fffaf0 !important; }
+body.page--staff-app .invoice { overflow: hidden; border-color: rgb(233 216 171 / 24%); background: linear-gradient(145deg, #132a25, #0d1e1b) !important; }
+body.page--staff-app .invoice__title h2,
+body.page--staff-app .invoice__details strong,
+body.page--staff-app .invoice table td,
+body.page--staff-app .invoice table th { color: #fffaf0 !important; }
+body.page--staff-app .invoice__title p,
+body.page--staff-app .invoice__details small,
+body.page--staff-app .invoice__line-meta,
+body.page--staff-app .invoice__label,
+body.page--staff-app .invoice__empty-row td { color: #b7cec3 !important; }
+body.page--staff-app .invoice table thead th { color: #f3d99d !important; background: #17332d !important; }
+body.page--staff-app .invoice__balance th,
+body.page--staff-app .invoice__balance td { color: #f3d99d !important; background: #173b31 !important; }
+body.page--staff-app .invoice__balance.is-settled th,
+body.page--staff-app .invoice__balance.is-settled td { color: #70d7ae !important; }
+body.page--staff-app .actions { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; margin-top: 1.5rem; }
