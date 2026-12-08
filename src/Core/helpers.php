@@ -108,6 +108,7 @@ if (!function_exists('room_type_gallery_urls')) {
             'double' => 'dhomadouble',
             'familjare', 'family', 'family room' => 'dhomafamiljare',
             'suite' => 'dhomasuite',
+            'vip' => 'viproom',
             default => null,
         };
         if ($prefix === null) {
@@ -115,6 +116,10 @@ if (!function_exists('room_type_gallery_urls')) {
         }
 
         $directory = dirname(__DIR__, 2) . '/public/images/rooms/';
+        if ($prefix === 'viproom') {
+            return is_file($directory . 'viproom.png') ? ['/images/rooms/viproom.png'] : [];
+        }
+
         $images = [];
         for ($number = 1; $number <= 4; $number++) {
             $filename = $prefix . $number . '.jpeg';
