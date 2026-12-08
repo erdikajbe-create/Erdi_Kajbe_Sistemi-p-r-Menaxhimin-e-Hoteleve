@@ -209,6 +209,30 @@ final readonly class HotelAssistantService
         $normalized = mb_strtolower($message);
         $actions = [];
 
+        if (preg_match('/check[\s-]?in|mb[eë]rrit/i', $normalized) === 1 || preg_match('/check[\s-]?out|largim/i', $normalized) === 1) {
+            $reply = [];
+            if (preg_match('/check[\s-]?in|mb[eë]rrit/i', $normalized) === 1) $reply[] = $english ? 'Check-in starts at 14:00.' : 'Check-in fillon nga ora 14:00.';
+            if (preg_match('/check[\s-]?out|largim/i', $normalized) === 1) $reply[] = $english ? 'Check-out is by 11:00.' : 'Check-out bëhet deri në orën 11:00.';
+            return $this->offlineResult(implode(' ', $reply), ['hotel_policy']);
+        }
+
+        if (preg_match('/telefon|kontakt|num[eë]r|phone|contact|adres|address|recepsion|reception/i', $normalized) === 1) {
+            return $this->offlineResult($english ? 'Hotel Erdi reception is open 24 hours every day. Phone: 045 957 115.' : 'Recepsioni i Hotel Erdi është i hapur 24 orë çdo ditë. Telefoni: 045 957 115.', ['hotel_information']);
+        }
+
+        if (preg_match('/si.*rezerv|rezerv.*si|how.*book|booking|book a room/i', $normalized) === 1) {
+            $actions[] = ['label' => $english ? 'Check availability' : 'Kontrollo disponueshmërinë', 'url' => '/availability'];
+            return $this->offlineResult($english ? 'Choose your dates and number of guests on the availability page, select a room and complete the booking form. The reservation remains pending until hotel staff confirms it.' : 'Zgjidh datat dhe numrin e mysafirëve te faqja e disponueshmërisë, zgjidh dhomën dhe plotëso formularin. Rezervimi mbetet në pritje derisa ta konfirmojë stafi.', ['booking_policy'], $actions);
+        }
+
+        if (preg_match('/anul|cancel|refund|rimburs/i', $normalized) === 1) {
+            return $this->offlineResult($english ? 'Guest cancellation is available up to 24 hours before the 14:00 check-in time, for eligible pending or confirmed reservations. For a specific reservation, sign in to your account or contact reception.' : 'Anulimi nga mysafiri lejohet deri 24 orë para orës 14:00 të check-in-it, për rezervimet në pritje ose të konfirmuara që plotësojnë kushtin. Për rezervim konkret, hyni në llogari ose kontaktoni recepsionin.', ['cancellation_policy'], [['label' => $english ? 'Open my account' : 'Hap llogarinë time', 'url' => '/account']]);
+        }
+
+        if (preg_match('/ankes|problem|complaint|emergency|urgjenc|112/i', $normalized) === 1) {
+            return $this->offlineResult($english ? 'For an urgent safety or medical emergency call 112 and contact the 24-hour reception at 045 957 115. For a hotel complaint, reception can assist immediately.' : 'Për urgjencë shëndetësore ose sigurie telefononi 112 dhe kontaktoni recepsionin 24-orësh në 045 957 115. Për ankesë, recepsioni mund t’ju ndihmojë menjëherë.', ['hotel_contact']);
+        }
+
         if (preg_match('/sh[eë]rbim|service|ofron|offer/i', $normalized) === 1) {
             $services = $this->services->all(true);
             $lines = array_map(static fn (array $service): string => '- ' . (string) $service['name'] . ': ' . number_format((float) $service['price'], 2, '.', ',') . ' EUR', array_slice($services, 0, 12));
