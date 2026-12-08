@@ -29,6 +29,20 @@ $thekso = static function (string $value, string $needle): string {
 </section>
 
 <section class="panel" id="reservation-results" aria-live="polite">
+    <?php if ($isStaff && $reservations !== []): ?>
+        <div class="reservation-quick-confirm">
+            <strong>Konfirmim i shpejtë</strong>
+            <?php foreach ($reservations as $pendingReservation): ?>
+                <?php if (($pendingReservation['status'] ?? '') === 'pending'): ?>
+                    <form method="post" action="/reservations/<?= e($pendingReservation['id']) ?>/confirm" class="inline-form" data-confirm="Ta konfirmoni rezervimin <?= e($pendingReservation['code']) ?>?">
+                        <?= csrf_field() ?>
+                        <span><?= e($pendingReservation['code']) ?> · <?= e($pendingReservation['first_name'] . ' ' . $pendingReservation['last_name']) ?></span>
+                        <button class="button button--small" type="submit">Konfirmo</button>
+                    </form>
+                <?php endif; ?>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
     <?php if ($reservations === []): ?><div class="empty-state"><h2><?= $q !== '' ? 'Nuk u gjet asnjë rezervim për «' . e($q) . '»' : 'Nuk ka rezervime' ?></h2><p><?= $filters !== [] ? 'Asnjë rezervim nuk përputhet me filtrat.' : 'Ende nuk ka rezervime.' ?></p><a class="button" href="<?= $isStaff ? '/reservations/create' : '/availability' ?>">Krijo të parin</a></div>
     <?php else: ?><div class="table-wrap"><table class="responsive-table"><thead><tr><th>Kodi</th><?php if ($isStaff): ?><th>Mysafiri</th><?php endif; ?><th>Dhoma</th><th>Datat</th><th>Persona</th><th>Totali i netëve</th><th>Statusi</th></tr></thead><tbody>
         <?php foreach ($reservations as $reservation): ?><tr><td data-label="Kodi"><a href="/reservations/<?= e($reservation['id']) ?>"><strong><?= $thekso((string) $reservation['code'], $q) ?></strong></a></td><?php if ($isStaff): ?><td data-label="Mysafiri"><?= $thekso($reservation['first_name'] . ' ' . $reservation['last_name'], $q) ?><?php if($canManageVip && ((int)($reservation['is_vip']??0)===1||(int)($reservation['vip_status']??0)===1)): ?> <span class="status-badge">VIP</span><?php endif ?></td><?php endif; ?><td data-label="Dhoma"><?= e($reservation['room_number']) ?> · <?= e($reservation['room_type_name']) ?></td><td data-label="Datat"><?= e(date_al($reservation['check_in'])) ?> – <?= e(date_al($reservation['check_out'])) ?></td><td data-label="Persona"><?= e((int) $reservation['adults'] + (int) $reservation['children']) ?></td><td data-label="Totali"><?= e(money($reservation['total_amount'])) ?></td><td data-label="Statusi"><?= reservation_badge($reservation['status']) ?></td></tr><?php endforeach; ?>

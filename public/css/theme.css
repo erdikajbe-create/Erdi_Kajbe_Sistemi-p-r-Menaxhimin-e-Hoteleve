@@ -402,6 +402,26 @@ body.page--staff-app :where(.page-heading h1, .page-heading h2, .panel h1, .pane
 body.page--staff-app :where(.status-badge--confirmed, .status-badge--available, .status-badge--ready, .status-badge--resolved) { color: #70d7ae !important; }
 body.page--staff-app :where(.status-badge--pending, .status-badge--waiting, .status-badge--warning, .status-badge--urgent, .status-badge--overdue) { color: #f2ca76 !important; }
 body.page--staff-app :where(.status-badge--cancelled, .status-badge--no_show, .status-badge--maintenance) { color: #f29b8f !important; }
+.page--staff-app .reservation-quick-confirm { display: grid; gap: .65rem; margin-bottom: 1rem; padding: .9rem 1rem; border: 1px solid rgb(233 216 171 / 22%); border-radius: .8rem; color: #fffaf0; background: #17382f; }
+.page--staff-app .reservation-quick-confirm form { display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap; padding-top: .55rem; border-top: 1px solid rgb(233 216 171 / 14%); }
+
+/* Center FAQ plus/minus controls vertically inside each question row. */
+body:not(.page--staff-app) .bluejay-faq__items summary {
+    min-height: 3.5rem;
+    display: flex;
+    align-items: center;
+    padding: .75rem 3.5rem .75rem 1.2rem !important;
+}
+body:not(.page--staff-app) .bluejay-faq__items summary::after {
+    top: 50% !important;
+    right: 1rem !important;
+    display: grid !important;
+    width: 2rem;
+    height: 2rem;
+    place-items: center;
+    transform: translateY(-50%);
+    line-height: 1;
+}
 
 /* One consistent Hotel Erdi AI assistant style on public and staff pages. */
 .hotel-assistant__panel {
