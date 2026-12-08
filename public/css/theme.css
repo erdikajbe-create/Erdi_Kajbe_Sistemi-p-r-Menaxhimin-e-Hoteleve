@@ -366,6 +366,21 @@ body:not(.page--staff-app) :is(.button.button--light, .button.button--secondary,
 body:not(.page--staff-app) .table-wrap :is(table, th, td) { border-color: var(--border); color: var(--ivory); }
 body:not(.page--staff-app) .table-wrap th { background: var(--surface-2); }
 
+/* Dark palette for staff event pages. */
+.page--staff-app .event-calendar-day,
+.page--staff-app .event-space-card,
+.page--staff-app #bookings .table-wrap,
+.page--staff-app #bookings table { border-color: rgb(214 181 135 / 28%) !important; color: #f4eadb !important; background: #102a24 !important; }
+.page--staff-app .event-calendar-item { color: #f4eadb !important; background: #1b493b !important; }
+.page--staff-app .event-calendar-item--confirmed,
+.page--staff-app .event-calendar-item--in_progress { color: #dcf7e8 !important; background: #27604d !important; }
+.page--staff-app .event-calendar-item--cancelled,
+.page--staff-app .event-calendar-item--blocked { color: #ffdcd2 !important; background: #5a302c !important; }
+.page--staff-app #bookings thead,
+.page--staff-app #bookings th { color: #e9d8ab !important; background: #17332d !important; }
+.page--staff-app #bookings td { color: #f4eadb !important; background: transparent !important; }
+.page--staff-app #bookings tr { background: #102a24 !important; }
+
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
