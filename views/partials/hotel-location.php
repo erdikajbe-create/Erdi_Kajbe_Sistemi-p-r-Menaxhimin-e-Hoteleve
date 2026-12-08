@@ -1,9 +1,9 @@
 <?php
 $hotelLocation = $hotelLocation ?? [];
 $hotelName = (string) ($hotelLocation['name'] ?? 'Hotel Erdi');
-$hotelAddress = (string) ($hotelLocation['address'] ?? 'Hotel Erdi, Prishtinë, Kosovë');
-$hotelLatitude = (float) ($hotelLocation['lat'] ?? 42.6629);
-$hotelLongitude = (float) ($hotelLocation['lng'] ?? 21.1655);
+$hotelAddress = (string) ($hotelLocation['address'] ?? 'Hotel Erdi, Komuna e Dragashit, Kosovë');
+$hotelLatitude = (float) ($hotelLocation['lat'] ?? 42.0625);
+$hotelLongitude = (float) ($hotelLocation['lng'] ?? 20.653333);
 $hotelPhone = trim((string) ($hotelLocation['phone'] ?? ''));
 $hotelPhoneHref = preg_replace('/[^0-9+]/', '', $hotelPhone) ?: '';
 $hotelDirections = 'https://www.google.com/maps/dir/?' . http_build_query(['api' => 1, 'destination' => $hotelLatitude . ',' . $hotelLongitude]);

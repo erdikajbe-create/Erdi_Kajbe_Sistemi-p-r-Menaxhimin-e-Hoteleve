@@ -43,9 +43,9 @@ return [
     ],
     'hotel' => [
         'name' => $_ENV['HOTEL_NAME'] ?? 'Hotel Erdi',
-        'address' => $_ENV['HOTEL_ADDRESS'] ?? 'Hotel Erdi, Prishtinë, Kosovë',
-        'lat' => (float) ($_ENV['HOTEL_LAT'] ?? 42.6629),
-        'lng' => (float) ($_ENV['HOTEL_LNG'] ?? 21.1655),
+        'address' => $_ENV['HOTEL_ADDRESS'] ?? 'Hotel Erdi, Komuna e Dragashit, Kosovë',
+        'lat' => (float) ($_ENV['HOTEL_LAT'] ?? 42.0625),
+        'lng' => (float) ($_ENV['HOTEL_LNG'] ?? 20.653333),
         'phone' => $_ENV['HOTEL_PHONE'] ?? '045 957 115',
     ],
     'messaging' => [
