@@ -281,6 +281,7 @@ final readonly class ReservationController
 
         Response::html(View::render('reservations/show', [
             'title' => 'Rezervimi ' . $reservation['code'],
+            'user' => $user,
             'reservation' => $reservation,
             'invoice' => $this->invoices->forReservation($reservation),
             'status' => ReservationStatus::from($reservation['status']),
