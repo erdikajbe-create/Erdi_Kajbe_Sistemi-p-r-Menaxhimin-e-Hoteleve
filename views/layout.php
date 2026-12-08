@@ -174,6 +174,7 @@ $isNavActive = static function (string $href) use ($currentPath): bool {
 </aside>
 <script src="/js/assistant.js" defer></script>
 <script src="/js/ui-effects.js" defer></script>
+<script src="/js/forms.js" defer></script>
 </body>
 </html>
 <?php echo \HotelHub\Core\Locale::translateMarkup((string) ob_get_clean()); ?>
