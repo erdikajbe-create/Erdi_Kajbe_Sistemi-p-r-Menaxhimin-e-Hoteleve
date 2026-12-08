@@ -10,7 +10,7 @@ $hotelDirections = 'https://www.google.com/maps/dir/?' . http_build_query(['api'
 $mapCompact = $mapCompact ?? false;
 ?>
 <section class="hotel-location<?= $mapCompact ? ' hotel-location--compact' : '' ?>" aria-label="<?= e(tr('Lokacioni')) ?>">
-    <?php if (!$mapCompact): ?><div class="hotel-location__heading"><p class="eyebrow"><?= e(tr('NA GJENI NË PRISHTINË')) ?></p><h2><?= e(tr('Lokacioni')) ?></h2><p><?= e($hotelAddress) ?></p></div><?php endif; ?>
+    <?php if (!$mapCompact): ?><div class="hotel-location__heading"><p class="eyebrow">NA GJENI NË DRAGASH</p><h2><?= e(tr('Lokacioni')) ?></h2><p><?= e($hotelAddress) ?></p></div><?php endif; ?>
     <div class="hotel-location-map" data-hotel-map data-lat="<?= e($hotelLatitude) ?>" data-lng="<?= e($hotelLongitude) ?>" data-name="<?= e($hotelName) ?>" data-address="<?= e($hotelAddress) ?>" data-phone="<?= e($hotelPhone) ?>" data-directions="<?= e($hotelDirections) ?>" data-directions-label="<?= e(tr('Udhëzime')) ?>" data-call-label="<?= e(tr('Telefono')) ?>">
         <div class="hotel-location-map__canvas" data-hotel-map-canvas aria-label="<?= e(tr('Harta e lokacionit të hotelit')) ?>"></div>
         <div class="hotel-location-map__fallback" data-hotel-map-fallback>
