@@ -303,6 +303,52 @@ body:not(.page--staff-app) .password-toggle {
 }
 body:not(.page--staff-app) .password-toggle:hover { color: var(--color-accent); }
 
+/* Staff event calendar: keep the dark Hotel Erdi palette consistent. */
+.page--staff-app .event-calendar-day {
+    border-color: rgb(214 181 135 / 24%);
+    color: #f4eadb;
+    background: linear-gradient(145deg, #132a25, #0d1e1b);
+}
+.page--staff-app .event-calendar-item {
+    border: 1px solid rgb(214 181 135 / 18%);
+    color: #f4eadb;
+    background: #1b3a31;
+}
+.page--staff-app .event-calendar-item--confirmed,
+.page--staff-app .event-calendar-item--in_progress {
+    color: #d9f4e5;
+    background: #205344;
+}
+.page--staff-app .event-calendar-item--cancelled,
+.page--staff-app .event-calendar-item--blocked {
+    color: #f6d7cd;
+    background: #512d2a;
+}
+.page--staff-app .event-space-card {
+    border-color: rgb(214 181 135 / 24%);
+    background: linear-gradient(145deg, #132a25, #0d1e1b);
+}
+.page--staff-app #bookings .table-wrap,
+.page--staff-app #bookings table,
+.page--staff-app #bookings thead,
+.page--staff-app #bookings tbody,
+.page--staff-app #bookings tr,
+.page--staff-app #bookings th,
+.page--staff-app #bookings td {
+    background: transparent;
+}
+.page--staff-app #bookings thead {
+    background: #17332d;
+}
+.page--staff-app #bookings th {
+    color: #e9d8ab;
+    border-bottom-color: rgb(214 181 135 / 24%);
+}
+.page--staff-app #bookings td {
+    color: #f4eadb;
+    border-bottom-color: rgb(214 181 135 / 14%);
+}
+
 body:not(.page--staff-app) .table-wrap {
     overflow: auto;
     border: 1px solid var(--color-border);
