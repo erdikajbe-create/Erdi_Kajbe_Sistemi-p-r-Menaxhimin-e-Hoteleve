@@ -405,8 +405,8 @@ body.page--staff-app :where(.status-badge--cancelled, .status-badge--no_show, .s
 
 /* One consistent Hotel Erdi AI assistant style on public and staff pages. */
 .hotel-assistant__panel {
-    width: min(30rem, calc(100vw - 2rem)) !important;
-    height: min(46rem, calc(100vh - 7rem)) !important;
+    width: min(38rem, calc(100vw - 2rem)) !important;
+    height: min(48rem, calc(100vh - 7rem)) !important;
     overflow: hidden !important;
     border: 1px solid rgb(233 216 171 / 24%) !important;
     border-radius: 1.1rem !important;
@@ -428,11 +428,15 @@ body.page--staff-app :where(.status-badge--cancelled, .status-badge--no_show, .s
 .hotel-assistant__bubble { border-radius: .85rem !important; }
 .hotel-assistant__bubble--assistant { border-color: rgb(233 216 171 / 16%) !important; color: #fffaf0 !important; background: #17382f !important; }
 .hotel-assistant__bubble--user { color: #10211c !important; background: linear-gradient(135deg, #e9d8ab, #34b48f) !important; }
-.hotel-assistant__suggestions { gap: .45rem !important; padding: .75rem !important; }
+.hotel-assistant__suggestions { display: flex !important; flex-wrap: wrap !important; align-content: flex-start !important; gap: .55rem !important; padding: 1rem !important; overflow-y: auto !important; }
 .hotel-assistant__suggestions button {
+    min-height: 2.35rem !important;
+    padding: .62rem .85rem !important;
     border: 1px solid rgb(233 216 171 / 28%) !important;
     color: #f3d99d !important;
     background: #17382f !important;
+    font-size: .92rem !important;
+    line-height: 1.35 !important;
 }
 .hotel-assistant__suggestions button:hover { color: #10211c !important; background: #e9d8ab !important; }
 .hotel-assistant__form { border-top-color: rgb(233 216 171 / 18%) !important; }
