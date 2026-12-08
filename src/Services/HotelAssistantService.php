@@ -34,7 +34,7 @@ final readonly class HotelAssistantService
         }
 
         if ($this->apiKey === '') {
-            return $this->offlineAnswer($message, $locale);
+            return $this->offlineAnswer($message, $history, $locale);
             throw new AppException('Asistenti AI nuk është konfiguruar. Vendosni OPENAI_API_KEY në skedarin .env.', 503, null, 'AI_NOT_CONFIGURED');
         }
 
@@ -53,7 +53,7 @@ final readonly class HotelAssistantService
                 if (!\in_array($exception->getErrorCode(), ['AI_RATE_LIMITED', 'AI_QUOTA_EXCEEDED', 'AI_NETWORK_UNAVAILABLE', 'AI_UNAVAILABLE', 'AI_AUTH_FAILED', 'AI_CURL_UNAVAILABLE', 'AI_INVALID_RESPONSE', 'AI_EMPTY_RESPONSE'], true)) {
                     throw $exception;
                 }
-                return $this->offlineAnswer($message, $locale);
+                return $this->offlineAnswer($message, $history, $locale);
             }
             $calls = \array_values(\array_filter($response['output'] ?? [], static fn (mixed $item): bool =>
                 \is_array($item) && ($item['type'] ?? '') === 'function_call'));
@@ -203,11 +203,61 @@ final readonly class HotelAssistantService
     }
 
     /** @return array{reply: string, actions: list<array{label: string, url: string}>, verified: bool, sources: list<string>, requires_user_input: bool, missing_fields: list<string>} */
-    private function offlineAnswer(string $message, string $locale): array
+    private function offlineAnswer(string $message, array $history, string $locale): array
     {
         $english = $locale === 'en';
-        $normalized = mb_strtolower($message);
+        $context = $message;
+        foreach (array_slice($history, -6) as $turn) {
+            $context .= "\n" . (string) ($turn['content'] ?? '');
+        }
+        $normalized = mb_strtolower($context);
         $actions = [];
+
+        if (preg_match('/orari|orar[eë]t|hours?|schedule|kur hap|kur mbyll/i', $normalized) === 1) {
+            return $this->offlineResult(
+                $english
+                    ? 'Hotel Erdi reception is open 24 hours every day. Check-in starts at 14:00 and check-out is by 11:00.'
+                    : 'Recepsioni i Hotel Erdi është i hapur 24 orë çdo ditë. Check-in fillon nga ora 14:00 dhe check-out bëhet deri në orën 11:00.',
+                ['hotel_information'],
+            );
+        }
+
+        if (preg_match('/parking|parkim|transport|taxi|aeroport|airport/i', $normalized) === 1) {
+            return $this->offlineResult(
+                $english ? 'HotelHub supports parking and transport requests. Parking types include standard, family, electric, accessible and VIP. Availability and the final rate are confirmed by reception for the specific stay.' : 'HotelHub mbështet kërkesa për parking dhe transport. Llojet e parkingut janë standard, familjar, elektrik, i aksesueshëm dhe VIP. Disponueshmëria dhe tarifa përfundimtare konfirmohen nga recepsioni për qëndrimin konkret.',
+                ['parking_information'],
+                [['label' => $english ? 'Check availability' : 'Kontrollo disponueshmërinë', 'url' => '/availability']],
+            );
+        }
+
+        if (preg_match('/event|sall[eë]|konferenc|conference|catering|das[eë]m[eë]|meeting/i', $normalized) === 1) {
+            return $this->offlineResult(
+                $english ? 'HotelHub supports event requests for halls, resources and catering. Availability and the final offer are confirmed by hotel staff.' : 'HotelHub mbështet kërkesa për evente, salla, burime dhe catering. Disponueshmëria dhe oferta përfundimtare konfirmohen nga stafi i hotelit.',
+                ['event_information'],
+                [['label' => $english ? 'Request an event' : 'Kërko event', 'url' => '/events/request']],
+            );
+        }
+
+        if (preg_match('/fatur|invoice|pages|payment|voucher|kupon|ofert|promoc|lista e pritjes|waitlist|k[eë]rkes|request|vler[eë]sim|review|ankes|complaint/i', $normalized) === 1) {
+            return $this->offlineResult(
+                $english ? 'HotelHub supports account reservations and invoices, payments, gift vouchers, promotions, waitlist requests, guest requests, complaints and post-stay reviews. Sign in to access personal information or contact reception at 045 957 115.' : 'HotelHub mbështet rezervime dhe fatura në llogari, pagesa, vouchers, oferta, listë pritjeje, kërkesa të mysafirëve, ankesa dhe vlerësime pas qëndrimit. Hyni në llogari për të dhënat personale ose kontaktoni recepsionin në 045 957 115.',
+                ['guest_support_information'],
+                [['label' => $english ? 'Open my account' : 'Hap llogarinë time', 'url' => '/account']],
+            );
+        }
+
+        if (preg_match('/cilat.*data|datat.*lir|when.*available|available dates|kur ka dhoma/i', $normalized) === 1
+            && preg_match('/\d{4}-\d{2}-\d{2}/', $message) !== 1) {
+            return $this->offlineResult(
+                $english
+                    ? 'Please provide the check-in date, check-out date and number of guests so I can check availability.'
+                    : 'Më jep datën e check-in-it, datën e check-out-it dhe numrin e mysafirëve që ta kontrolloj disponueshmërinë.',
+                ['availability'],
+                [['label' => $english ? 'Check availability' : 'Kontrollo disponueshmërinë', 'url' => '/availability']],
+                true,
+                ['check_in', 'check_out', 'guests'],
+            );
+        }
 
         if (preg_match('/check[\s-]?in|mb[eë]rrit/i', $normalized) === 1 || preg_match('/check[\s-]?out|largim/i', $normalized) === 1) {
             $reply = [];
@@ -257,12 +307,25 @@ final readonly class HotelAssistantService
             }
         }
 
-        if (preg_match('/(\d{4}-\d{2}-\d{2}).*(\d{4}-\d{2}-\d{2})/i', $message, $dates) === 1) {
-            preg_match('/(?:p[eë]r|for|guests?|mysafir[eë]?)\s*(\d{1,2})/i', $message, $guestMatch);
+        preg_match_all('/\b(?:\d{4}-\d{2}-\d{2}|\d{1,2}[.\/-]\d{1,2}[.\/-]\d{4})\b/', $context, $dateMatches);
+        $datesFound = array_values(array_unique($dateMatches[0] ?? []));
+        if (count($datesFound) === 1 && preg_match('/cilat.*data|datat.*lir|availability|disponueshm/i', $normalized) === 1) {
+            return $this->offlineResult(
+                $english ? 'I have the check-in date. Please provide the check-out date and number of guests.' : 'E mora datën e check-in-it. Tani më jep datën e check-out-it dhe numrin e mysafirëve.',
+                ['availability'],
+                [['label' => $english ? 'Check availability' : 'Kontrollo disponueshmërinë', 'url' => '/availability']],
+                true,
+                ['check_out', 'guests'],
+            );
+        }
+        if (count($datesFound) >= 2) {
+            $checkIn = $this->normalizeAssistantDate($datesFound[0]);
+            $checkOut = $this->normalizeAssistantDate($datesFound[1]);
+            preg_match('/(?:p[eë]r|for|guests?|mysafir[eë]?)\s*(\d{1,2})/i', $context, $guestMatch);
             $guests = (int) ($guestMatch[1] ?? 0);
             if ($guests < 1) return $this->offlineResult($english ? 'How many guests should I check for?' : 'Për sa mysafirë ta kontrolloj disponueshmërinë?', ['availability'], [], true, ['guests']);
             $toolActions = [];
-            $result = $this->runTool('search_room_availability', ['check_in' => $dates[1], 'check_out' => $dates[2], 'guests' => $guests, 'room_type_id' => null], $toolActions);
+            $result = $this->runTool('search_room_availability', ['check_in' => $checkIn, 'check_out' => $checkOut, 'guests' => $guests, 'room_type_id' => null], $toolActions);
             $rooms = $result['rooms'] ?? [];
             if ($rooms === []) return $this->offlineResult($english ? 'No available rooms were found for these dates.' : 'Nuk u gjet asnjë dhomë e lirë për këto data.', ['availability']);
             $lines = array_map(static fn (array $room): string => '- ' . $room['type'] . ', ' . $room['price_per_night'] . ' EUR/night, total ' . $room['total'] . ' EUR', array_slice($rooms, 0, 4));
@@ -270,6 +333,16 @@ final readonly class HotelAssistantService
         }
 
         return $this->offlineResult($english ? 'I can help with rooms, prices, services and availability. Please provide your dates and number of guests.' : 'Mund të ndihmoj me dhomat, çmimet, shërbimet dhe disponueshmërinë. Jep datat dhe numrin e mysafirëve.', ['offline_fallback']);
+    }
+
+    private function normalizeAssistantDate(string $date): string
+    {
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1) return $date;
+        $parts = preg_split('/[.\/-]/', $date);
+        if (count($parts) === 3 && strlen((string) $parts[2]) === 4) {
+            return sprintf('%04d-%02d-%02d', (int) $parts[2], (int) $parts[1], (int) $parts[0]);
+        }
+        return $date;
     }
 
     /** @param list<string> $sources @param list<array{label: string, url: string}> $actions @param list<string> $missing */
@@ -344,6 +417,55 @@ final readonly class HotelAssistantService
                 'reception' => '24 orë çdo ditë', 'check_in' => 'nga ora 14:00',
                 'check_out' => 'deri në orën 11:00',
                 'booking_url' => '/availability',
+            ];
+        }
+
+        if ($name === 'get_guest_services_information') {
+            $actions[] = ['label' => 'Hap shërbimet e hotelit', 'url' => '/#services'];
+            return [
+                'verified' => true,
+                'features' => [
+                    ['name' => 'Dhomat dhe rezervimet', 'url' => '/availability'],
+                    ['name' => 'Parking dhe transport', 'url' => '/operations/facilities'],
+                    ['name' => 'Evente dhe salla', 'url' => '/events/request'],
+                    ['name' => 'Kërkesa për mysafirë', 'url' => '/requests'],
+                    ['name' => 'Lista e pritjes', 'url' => '/availability'],
+                    ['name' => 'Harta e hotelit', 'url' => '/map'],
+                    ['name' => 'Vouchers dhe oferta', 'url' => '/availability'],
+                    ['name' => 'Vlerësime pas qëndrimit', 'url' => '/account'],
+                ],
+            ];
+        }
+
+        if ($name === 'get_parking_information') {
+            $actions[] = ['label' => 'Kërko parking', 'url' => '/availability'];
+            return [
+                'verified' => true,
+                'message' => 'HotelHub mbështet kërkesa për parking standard, familjar, elektrik, të aksesueshëm dhe VIP. Disponueshmëria dhe tarifa konfirmohen nga recepsioni për rezervimin konkret.',
+                'url' => '/availability',
+            ];
+        }
+
+        if ($name === 'get_event_information') {
+            $actions[] = ['label' => 'Kërko event', 'url' => '/events/request'];
+            return [
+                'verified' => true,
+                'message' => 'HotelHub mbështet kërkesa për evente, salla, burime, catering, oferta dhe kontrata. Disponueshmëria dhe çmimi përfundimtar konfirmohen nga stafi.',
+                'url' => '/events/request',
+            ];
+        }
+
+        if ($name === 'get_guest_support_information') {
+            return [
+                'verified' => true,
+                'topics' => [
+                    'booking' => ['url' => '/availability', 'message' => 'Kërkimi dhe rezervimi fillojnë nga faqja e disponueshmërisë.'],
+                    'account' => ['url' => '/account', 'message' => 'Llogaria shfaq rezervimet, faturat dhe preferencat personale.'],
+                    'requests' => ['url' => '/requests', 'message' => 'Kërkesat speciale dërgohen te recepsioni dhe nuk garantohen pa konfirmim.'],
+                    'complaint' => ['url' => '/account', 'message' => 'Për ankesë kontaktoni recepsionin 24/7 në 045 957 115.'],
+                    'emergency' => ['url' => '/account', 'message' => 'Për urgjencë mjekësore ose sigurie telefononi 112 dhe recepsionin.'],
+                    'review' => ['url' => '/account', 'message' => 'Vlerësimi lejohet pas check-out dhe shfaqet pas miratimit.'],
+                ],
             ];
         }
 
@@ -596,6 +718,30 @@ PROMPT;
             [
                 'type' => 'function', 'name' => 'get_hotel_information',
                 'description' => 'Merr telefonin zyrtar, orarin e recepsionit dhe oraret e check-in/check-out.',
+                'strict' => true,
+                'parameters' => ['type' => 'object', 'properties' => new \stdClass(), 'required' => [], 'additionalProperties' => false],
+            ],
+            [
+                'type' => 'function', 'name' => 'get_guest_services_information',
+                'description' => 'Merr listën e funksioneve publike të HotelHub dhe lidhjet për mysafirët.',
+                'strict' => true,
+                'parameters' => ['type' => 'object', 'properties' => new \stdClass(), 'required' => [], 'additionalProperties' => false],
+            ],
+            [
+                'type' => 'function', 'name' => 'get_parking_information',
+                'description' => 'Merr informacionin zyrtar për parkingun, transportin dhe llojet e vendeve.',
+                'strict' => true,
+                'parameters' => ['type' => 'object', 'properties' => new \stdClass(), 'required' => [], 'additionalProperties' => false],
+            ],
+            [
+                'type' => 'function', 'name' => 'get_event_information',
+                'description' => 'Merr informacionin zyrtar për eventet, sallat, catering dhe kërkesat për event.',
+                'strict' => true,
+                'parameters' => ['type' => 'object', 'properties' => new \stdClass(), 'required' => [], 'additionalProperties' => false],
+            ],
+            [
+                'type' => 'function', 'name' => 'get_guest_support_information',
+                'description' => 'Merr udhëzime të verifikuara për rezervime, llogari, kërkesa, ankesa, urgjenca dhe vlerësime.',
                 'strict' => true,
                 'parameters' => ['type' => 'object', 'properties' => new \stdClass(), 'required' => [], 'additionalProperties' => false],
             ],
