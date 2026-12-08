@@ -601,7 +601,7 @@ final class Application
             AuthApiController::class => new AuthApiController($this->authService()),
             AssistantApiController::class => new AssistantApiController(new HotelAssistantService(
                 (string) ($this->openAiConfig['api_key'] ?? ''),
-                (string) ($this->openAiConfig['model'] ?? 'gpt-6.2-astra'),
+                (string) ($this->openAiConfig['model'] ?? 'gpt-4o-mini'),
                 $this->availabilityService(),
                 $this->get(ServiceRepository::class),
                 $this->get(RoomTypeRepository::class),

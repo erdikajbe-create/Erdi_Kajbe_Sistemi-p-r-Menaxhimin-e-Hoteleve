@@ -29,7 +29,7 @@ final readonly class AssistantApiController
             $_SESSION['_assistant_attempts'] ?? [],
             static fn (mixed $time): bool => \is_int($time) && $time > $now - 600,
         ));
-        if (\count($attempts) >= 8) {
+        if (\count($attempts) >= 20) {
             throw new AppException('Keni dërguar disa mesazhe radhazi. Prisni pak dhe provoni përsëri.', 429, null, 'AI_CHAT_RATE_LIMITED');
         }
         $attempts[] = $now;
@@ -42,7 +42,7 @@ final readonly class AssistantApiController
         }
 
         $history = [];
-        foreach (\array_slice(\is_array($input['history'] ?? null) ? $input['history'] : [], -8) as $turn) {
+        foreach (\array_slice(\is_array($input['history'] ?? null) ? $input['history'] : [], -10) as $turn) {
             if (!\is_array($turn) || !\in_array($turn['role'] ?? null, ['user', 'assistant'], true)
                 || !\is_string($turn['content'] ?? null)) {
                 continue;
@@ -58,11 +58,14 @@ final readonly class AssistantApiController
             ? 'i kyçur si mysafir'
             : 'mysafir anonim';
 
-        Response::json(['success' => true, 'data' => $this->assistant->reply(
+        $data = $this->assistant->reply(
             $message,
             $history,
             Locale::current(),
             $userState,
-        )]);
+        );
+        $data['request_id'] = bin2hex(random_bytes(12));
+
+        Response::json(['success' => true, 'data' => $data]);
     }
 }

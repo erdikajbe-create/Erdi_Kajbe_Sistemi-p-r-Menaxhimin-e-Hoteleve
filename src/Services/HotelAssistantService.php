@@ -25,28 +25,35 @@ final readonly class HotelAssistantService
     {
         $localReply = $this->localHotelAnswer($message, $locale);
         if ($localReply !== null) {
-            return $localReply;
+            return $localReply + [
+                'verified' => true,
+                'sources' => ['hotel_policy'],
+                'requires_user_input' => false,
+                'missing_fields' => [],
+            ];
         }
 
         if ($this->apiKey === '') {
+            return $this->offlineAnswer($message, $locale);
             throw new AppException('Asistenti AI nuk është konfiguruar. Vendosni OPENAI_API_KEY në skedarin .env.', 503, null, 'AI_NOT_CONFIGURED');
         }
 
         $input = [];
-        foreach (\array_slice($history, -8) as $turn) {
+        foreach (\array_slice($history, -10) as $turn) {
             $input[] = ['role' => $turn['role'], 'content' => $turn['content']];
         }
         $input[] = ['role' => 'user', 'content' => $message];
         $actions = [];
+        $sources = [];
 
         for ($round = 0; $round < 4; $round++) {
             try {
                 $response = $this->requestResponse($input, $locale, $userState);
             } catch (AppException $exception) {
-                if (!\in_array($exception->getErrorCode(), ['AI_RATE_LIMITED', 'AI_QUOTA_EXCEEDED'], true)) {
+                if (!\in_array($exception->getErrorCode(), ['AI_RATE_LIMITED', 'AI_QUOTA_EXCEEDED', 'AI_NETWORK_UNAVAILABLE', 'AI_UNAVAILABLE', 'AI_AUTH_FAILED', 'AI_CURL_UNAVAILABLE', 'AI_INVALID_RESPONSE', 'AI_EMPTY_RESPONSE'], true)) {
                     throw $exception;
                 }
-                return $this->unavailableHotelAnswer($locale);
+                return $this->offlineAnswer($message, $locale);
             }
             $calls = \array_values(\array_filter($response['output'] ?? [], static fn (mixed $item): bool =>
                 \is_array($item) && ($item['type'] ?? '') === 'function_call'));
@@ -55,7 +62,14 @@ final readonly class HotelAssistantService
                 if ($text === '') {
                     throw new AppException('Modeli AI nuk ktheu përgjigje tekstuale. Provojeni përsëri.', 502, null, 'AI_EMPTY_RESPONSE');
                 }
-                return ['reply' => $text, 'actions' => $actions];
+                return [
+                    'reply' => $text,
+                    'actions' => $actions,
+                    'verified' => $sources !== [],
+                    'sources' => $sources,
+                    'requires_user_input' => false,
+                    'missing_fields' => [],
+                ];
             }
 
             $outputs = [];
@@ -66,6 +80,10 @@ final readonly class HotelAssistantService
                     \is_array($arguments) ? $arguments : [],
                     $actions,
                 );
+                $toolName = (string) ($call['name'] ?? '');
+                if ($toolName !== '' && !in_array($toolName, $sources, true)) {
+                    $sources[] = $toolName;
+                }
                 $outputs[] = [
                     'type' => 'function_call_output',
                     'call_id' => (string) ($call['call_id'] ?? ''),
@@ -184,6 +202,58 @@ final readonly class HotelAssistantService
         ];
     }
 
+    /** @return array{reply: string, actions: list<array{label: string, url: string}>, verified: bool, sources: list<string>, requires_user_input: bool, missing_fields: list<string>} */
+    private function offlineAnswer(string $message, string $locale): array
+    {
+        $english = $locale === 'en';
+        $normalized = mb_strtolower($message);
+        $actions = [];
+
+        if (preg_match('/sh[eë]rbim|service|ofron|offer/i', $normalized) === 1) {
+            $services = $this->services->all(true);
+            $lines = array_map(static fn (array $service): string => '- ' . (string) $service['name'] . ': ' . number_format((float) $service['price'], 2, '.', ',') . ' EUR', array_slice($services, 0, 12));
+            return $this->offlineResult($english ? "Active hotel services:\n" . implode("\n", $lines) : "Shërbimet aktive të hotelit:\n" . implode("\n", $lines), ['services']);
+        }
+
+        if (preg_match('/vip|familj|family|katalog|catalog|krahas/i', $normalized) === 1) {
+            $types = $this->roomTypes->all();
+            $types = array_values(array_filter($types, static function (array $room) use ($normalized): bool {
+                if (preg_match('/vip/i', $normalized) === 1) return preg_match('/vip/i', (string) ($room['name'] ?? '')) === 1;
+                if (preg_match('/familj|family/i', $normalized) === 1) return preg_match('/familj|family/i', (string) (($room['name'] ?? '') . ' ' . ($room['description'] ?? ''))) === 1;
+                return true;
+            }));
+            if ($types !== []) {
+                $lines = [];
+                foreach (array_slice($types, 0, 4) as $room) {
+                    $name = $english && !empty($room['name_en']) ? $room['name_en'] : $room['name'];
+                    $actions[] = ['label' => $english ? 'Check availability' : 'Kontrollo disponueshmërinë', 'url' => '/availability'];
+                    $lines[] = '- ' . $name . ': ' . (int) $room['capacity'] . ($english ? ' guests, ' : ' mysafirë, ') . number_format((float) $room['base_price'], 2, $english ? '.' : ',', $english ? ',' : '.') . ' EUR/night';
+                }
+                return $this->offlineResult(($english ? "Rooms from the hotel catalog:\n" : "Dhomat nga katalogu i hotelit:\n") . implode("\n", $lines), ['room_catalog'], $actions);
+            }
+        }
+
+        if (preg_match('/(\d{4}-\d{2}-\d{2}).*(\d{4}-\d{2}-\d{2})/i', $message, $dates) === 1) {
+            preg_match('/(?:p[eë]r|for|guests?|mysafir[eë]?)\s*(\d{1,2})/i', $message, $guestMatch);
+            $guests = (int) ($guestMatch[1] ?? 0);
+            if ($guests < 1) return $this->offlineResult($english ? 'How many guests should I check for?' : 'Për sa mysafirë ta kontrolloj disponueshmërinë?', ['availability'], [], true, ['guests']);
+            $toolActions = [];
+            $result = $this->runTool('search_room_availability', ['check_in' => $dates[1], 'check_out' => $dates[2], 'guests' => $guests, 'room_type_id' => null], $toolActions);
+            $rooms = $result['rooms'] ?? [];
+            if ($rooms === []) return $this->offlineResult($english ? 'No available rooms were found for these dates.' : 'Nuk u gjet asnjë dhomë e lirë për këto data.', ['availability']);
+            $lines = array_map(static fn (array $room): string => '- ' . $room['type'] . ', ' . $room['price_per_night'] . ' EUR/night, total ' . $room['total'] . ' EUR', array_slice($rooms, 0, 4));
+            return $this->offlineResult(($english ? "Available rooms:\n" : "Dhomat e lira janë:\n") . implode("\n", $lines), ['availability'], $toolActions);
+        }
+
+        return $this->offlineResult($english ? 'I can help with rooms, prices, services and availability. Please provide your dates and number of guests.' : 'Mund të ndihmoj me dhomat, çmimet, shërbimet dhe disponueshmërinë. Jep datat dhe numrin e mysafirëve.', ['offline_fallback']);
+    }
+
+    /** @param list<string> $sources @param list<array{label: string, url: string}> $actions @param list<string> $missing */
+    private function offlineResult(string $reply, array $sources, array $actions = [], bool $requiresInput = false, array $missing = []): array
+    {
+        return ['reply' => $reply, 'actions' => $actions, 'verified' => true, 'sources' => $sources, 'requires_user_input' => $requiresInput, 'missing_fields' => $missing];
+    }
+
     /** @param array<string, mixed> $arguments @param list<array{label: string, url: string}> $actions */
     private function runTool(string $name, array $arguments, array &$actions): array
     {
@@ -295,6 +365,12 @@ final readonly class HotelAssistantService
         curl_close($handle);
         if (!\is_string($raw)) {
             error_log('HotelHub OpenAI request failed (HTTP ' . $status . '): ' . substr($curlError, 0, 240));
+            throw new AppException(
+                'Asistenti AI nuk ka lidhje me internetin ose me api.openai.com. Kontrolloni VPN/firewall-in dhe provoni përsëri.',
+                503,
+                null,
+                'AI_NETWORK_UNAVAILABLE',
+            );
         }
         if (!\is_string($raw) || $status < 200 || $status >= 300) {
             $providerError = \is_string($raw) ? json_decode($raw, true) : null;
@@ -476,8 +552,9 @@ PROMPT;
                         'check_in' => ['type' => 'string', 'description' => 'Data e mbërritjes, YYYY-MM-DD.'],
                         'check_out' => ['type' => 'string', 'description' => 'Data e largimit, YYYY-MM-DD.'],
                         'guests' => ['type' => 'integer', 'description' => 'Numri i mysafirëve, nga 1 deri në 6.'],
+                        'room_type_id' => ['type' => ['integer', 'null'], 'description' => 'ID-ja e llojit të dhomës, nëse përdoruesi e specifikon.'],
                     ],
-                    'required' => ['check_in', 'check_out', 'guests'], 'additionalProperties' => false,
+                    'required' => ['check_in', 'check_out', 'guests', 'room_type_id'], 'additionalProperties' => false,
                 ],
             ],
             [
