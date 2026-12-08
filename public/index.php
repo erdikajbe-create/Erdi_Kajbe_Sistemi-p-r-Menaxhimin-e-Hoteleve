@@ -22,6 +22,11 @@ header('Referrer-Policy: same-origin');
 
 ini_set('session.use_strict_mode', '1');
 ini_set('session.use_only_cookies', '1');
+$sessionPath = dirname(__DIR__) . '/storage/sessions';
+if (!is_dir($sessionPath)) {
+    mkdir($sessionPath, 0700, true);
+}
+session_save_path($sessionPath);
 session_set_cookie_params([
     'httponly' => true,
     'secure' => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',

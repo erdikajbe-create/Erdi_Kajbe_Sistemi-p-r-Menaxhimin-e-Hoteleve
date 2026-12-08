@@ -23,14 +23,17 @@ final readonly class HotelAssistantService
     /** @param list<array{role: string, content: string}> $history @return array{reply: string, actions: list<array{label: string, url: string}>} */
     public function reply(string $message, array $history, string $locale = 'sq', string $userState = 'mysafir anonim'): array
     {
-        $localReply = $this->localHotelAnswer($message, $locale);
-        if ($localReply !== null) {
-            return $localReply + [
-                'verified' => true,
-                'sources' => ['hotel_policy'],
-                'requires_user_input' => false,
-                'missing_fields' => [],
-            ];
+        $llmOnly = filter_var($_ENV['AI_LLM_ONLY'] ?? '0', FILTER_VALIDATE_BOOLEAN);
+        if (!$llmOnly) {
+            $localReply = $this->localHotelAnswer($message, $locale);
+            if ($localReply !== null) {
+                return $localReply + [
+                    'verified' => true,
+                    'sources' => ['hotel_policy'],
+                    'requires_user_input' => false,
+                    'missing_fields' => [],
+                ];
+            }
         }
 
         if ($this->apiKey === '') {
@@ -48,7 +51,7 @@ final readonly class HotelAssistantService
 
         for ($round = 0; $round < 4; $round++) {
             try {
-                $response = $this->requestResponse($input, $locale, $userState);
+                $response = $this->requestResponse($input, $locale, $userState, $llmOnly);
             } catch (AppException $exception) {
                 if (!\in_array($exception->getErrorCode(), ['AI_RATE_LIMITED', 'AI_QUOTA_EXCEEDED', 'AI_NETWORK_UNAVAILABLE', 'AI_UNAVAILABLE', 'AI_AUTH_FAILED', 'AI_CURL_UNAVAILABLE', 'AI_INVALID_RESPONSE', 'AI_EMPTY_RESPONSE'], true)) {
                     throw $exception;
@@ -473,7 +476,7 @@ final readonly class HotelAssistantService
     }
 
     /** @param list<array<string, mixed>> $input @return array<string, mixed> */
-    private function requestResponse(array $input, string $locale, string $userState): array
+    private function requestResponse(array $input, string $locale, string $userState, bool $llmOnly = false): array
     {
         $body = json_encode([
             'model' => $this->model,
@@ -482,7 +485,7 @@ final readonly class HotelAssistantService
                 $userState,
             ),
             'input' => $input,
-            'tools' => $this->tools(),
+            'tools' => $llmOnly ? [] : $this->tools(),
             'max_output_tokens' => 900,
             'store' => false,
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);

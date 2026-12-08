@@ -65,7 +65,7 @@ final class ErrorHandler
             if ($exception instanceof AppException) {
                 $status = $exception->getStatusCode();
                 Response::html(
-                    View::render('errors/error', [
+                    self::renderErrorView([
                         'title' => $status === 403 ? 'Qasje e ndaluar' : $exception->getMessage(),
                         'message' => $exception->getMessage(),
                         'errors' => $exception instanceof ValidationException ? $exception->errors() : [],
@@ -79,7 +79,7 @@ final class ErrorHandler
                 : '';
 
             Response::html(
-                View::render('errors/error', [
+                self::renderErrorView([
                     'title' => 'Gabim i brendshëm',
                     'message' => 'Ndodhi një gabim i brendshëm.',
                     'details' => $details,
@@ -87,6 +87,18 @@ final class ErrorHandler
                 500,
             );
         });
+    }
+
+    /**
+     * The normal layout calls Auth::user(), which requires an active session.
+     * During a session_start() failure, render the error view without layout
+     * so the original exception is not masked by a secondary fatal error.
+     *
+     * @param array<string, mixed> $data
+     */
+    private static function renderErrorView(array $data): string
+    {
+        return View::render('errors/error', $data, session_status() === PHP_SESSION_ACTIVE);
     }
 
     /**
