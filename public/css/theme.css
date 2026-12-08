@@ -403,6 +403,44 @@ body.page--staff-app :where(.status-badge--confirmed, .status-badge--available, 
 body.page--staff-app :where(.status-badge--pending, .status-badge--waiting, .status-badge--warning, .status-badge--urgent, .status-badge--overdue) { color: #f2ca76 !important; }
 body.page--staff-app :where(.status-badge--cancelled, .status-badge--no_show, .status-badge--maintenance) { color: #f29b8f !important; }
 
+/* One consistent Hotel Erdi AI assistant style on public and staff pages. */
+.hotel-assistant__panel {
+    width: min(30rem, calc(100vw - 2rem)) !important;
+    height: min(46rem, calc(100vh - 7rem)) !important;
+    overflow: hidden !important;
+    border: 1px solid rgb(233 216 171 / 24%) !important;
+    border-radius: 1.1rem !important;
+    color: #fffaf0 !important;
+    background: #0f2822 !important;
+    box-shadow: 0 24px 70px rgb(0 0 0 / 38%) !important;
+}
+.hotel-assistant__header {
+    min-height: 4.4rem !important;
+    padding: .8rem 1rem !important;
+    color: #fffaf0 !important;
+    background: linear-gradient(110deg, #173c31, #102a24) !important;
+}
+.hotel-assistant__header strong { color: #fffaf0 !important; }
+.hotel-assistant__header small { color: #9fe1c3 !important; }
+.hotel-assistant__messages,
+.hotel-assistant__suggestions,
+.hotel-assistant__form { color: #fffaf0 !important; background: #0f2822 !important; }
+.hotel-assistant__bubble { border-radius: .85rem !important; }
+.hotel-assistant__bubble--assistant { border-color: rgb(233 216 171 / 16%) !important; color: #fffaf0 !important; background: #17382f !important; }
+.hotel-assistant__bubble--user { color: #10211c !important; background: linear-gradient(135deg, #e9d8ab, #34b48f) !important; }
+.hotel-assistant__suggestions { gap: .45rem !important; padding: .75rem !important; }
+.hotel-assistant__suggestions button {
+    border: 1px solid rgb(233 216 171 / 28%) !important;
+    color: #f3d99d !important;
+    background: #17382f !important;
+}
+.hotel-assistant__suggestions button:hover { color: #10211c !important; background: #e9d8ab !important; }
+.hotel-assistant__form { border-top-color: rgb(233 216 171 / 18%) !important; }
+.hotel-assistant__form textarea { border-color: #2d8d70 !important; color: #fffaf0 !important; background: #091a16 !important; }
+.hotel-assistant__form > button,
+.hotel-assistant__launcher { color: #10211c !important; background: linear-gradient(135deg, #e9d8ab, #34b48f) !important; }
+.hotel-assistant__launcher { border-color: rgb(233 216 171 / 55%) !important; }
+
 /* Reservation details: clear two-column hierarchy and readable invoice. */
 body.page--staff-app .detail-layout { align-items: start; gap: 1.5rem; }
 body.page--staff-app .detail-layout > .panel { padding: clamp(1.25rem, 2vw, 2rem); }
