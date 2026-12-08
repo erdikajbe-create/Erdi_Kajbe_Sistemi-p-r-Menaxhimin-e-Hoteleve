@@ -18,7 +18,10 @@ $isEnglish = \HotelHub\Core\Locale::current() === 'en';
         <input id="email" name="email" type="email" maxlength="150" required autocomplete="email"
             value="<?= e($old['email'] ?? '') ?>">
         <label for="password"><?= $isEnglish ? 'Password' : 'Fjalëkalimi' ?></label>
-        <input id="password" name="password" type="password" required autocomplete="current-password">
+        <div class="password-field">
+            <input id="password" name="password" type="password" required autocomplete="current-password">
+            <button class="password-toggle" type="button" data-password-toggle="password" aria-label="Shfaq fjalëkalimin" title="Shfaq fjalëkalimin">◉</button>
+        </div>
         <button class="button" type="submit"><?= $isEnglish ? 'Sign in' : 'Hyr' ?></button>
     </form>
     <p><?= $isEnglish ? 'Staff accounts are created by an administrator. A guest account can be created here:' : 'Llogaritë e stafit i krijon administratori. Mysafiri mund të regjistrohet këtu:' ?> <a href="/register"><?= $isEnglish ? 'Register as a guest' : 'Regjistrohu si mysafir' ?></a>.</p>

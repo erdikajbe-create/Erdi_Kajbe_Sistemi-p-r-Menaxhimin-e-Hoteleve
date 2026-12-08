@@ -294,6 +294,15 @@ body:not(.page--staff-app) .form-card form > button {
     margin-top: .65rem;
 }
 
+body:not(.page--staff-app) .password-field { position: relative; }
+body:not(.page--staff-app) .password-field input { padding-right: 3.2rem; width: 100%; }
+body:not(.page--staff-app) .password-toggle {
+    position: absolute; right: .65rem; top: 50%; transform: translateY(-50%);
+    width: 2.2rem; height: 2.2rem; padding: 0; border: 0;
+    color: var(--color-ink); background: transparent; cursor: pointer;
+}
+body:not(.page--staff-app) .password-toggle:hover { color: var(--color-accent); }
+
 body:not(.page--staff-app) .table-wrap {
     overflow: auto;
     border: 1px solid var(--color-border);
