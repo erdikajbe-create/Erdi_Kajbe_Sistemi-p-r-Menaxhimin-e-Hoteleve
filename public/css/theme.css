@@ -439,6 +439,7 @@ body.page--staff-app :where(.status-badge--cancelled, .status-badge--no_show, .s
     line-height: 1.35 !important;
 }
 .hotel-assistant__suggestions button:hover { color: #10211c !important; background: #e9d8ab !important; }
+.hotel-assistant__suggestions[hidden] { display: none !important; }
 .hotel-assistant__form { border-top-color: rgb(233 216 171 / 18%) !important; }
 .hotel-assistant__form textarea { border-color: #2d8d70 !important; color: #fffaf0 !important; background: #091a16 !important; }
 .hotel-assistant__form > button,
