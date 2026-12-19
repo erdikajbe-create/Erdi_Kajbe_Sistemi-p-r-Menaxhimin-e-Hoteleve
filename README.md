@@ -48,7 +48,7 @@ Asistenti nuk dërgon çelësin te shfletuesi dhe kontrollon disponueshmërinë 
 
 ```dotenv
 OPENAI_API_KEY=vendose_celesin_tend_ketu
-OPENAI_MODEL=gpt-6.2-astra
+OPENAI_MODEL=gpt-4o-mini
 ```
 
 ### Përditësime të sigurta të databazës

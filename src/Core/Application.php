@@ -24,6 +24,8 @@ use HotelHub\Controllers\AccountController;
 use HotelHub\Controllers\AuditLogController;
 use HotelHub\Controllers\LocaleController;
 use HotelHub\Controllers\ReportController;
+use HotelHub\Controllers\EventFinancialReportController;
+use HotelHub\Repositories\EventFinancialRepository;
 use HotelHub\Controllers\ReviewController;
 use HotelHub\Controllers\StripePaymentController;
 use HotelHub\Controllers\PromotionController;
@@ -109,8 +111,8 @@ use HotelHub\Services\StaffShiftRules;
 use PDO;
 
 /**
- * Lidh rrugÃ«t me controller-Ã«t dhe ndÃ«rton objektet (njÃ« container i vogÃ«l manual).
- * Objektet krijohen vetÃ«m kur nevojiten, qÃ« faqet pa databazÃ« tÃ« mos hapin lidhje.
+ * Lidh rrugët me controller-ët dhe ndërton objektet (një container i vogël manual).
+ * Objektet krijohen vetëm kur nevojiten, që faqet pa databazë të mos hapin lidhje.
  */
 final class Application
 {
@@ -382,6 +384,7 @@ final class Application
             ['GET', '/reservations/{id}/edit', 'edit'],
             ['POST', '/reservations/{id}/edit', 'update'],
             ['POST', '/reservations/{id}/confirm', 'confirm'],
+            ['POST', '/reservations/{id}/reject', 'reject'],
             ['POST', '/reservations/{id}/cancel', 'cancel'],
             ['POST', '/reservations/{id}/no-show', 'markNoShow'],
             ['POST', '/reservations/{id}/check-in', 'checkIn'],
@@ -414,6 +417,11 @@ final class Application
             ['GET', '/dashboard', 'index'],
         ]);
         $this->routes($router, AccountController::class, [['GET', '/account', 'index'], ['POST', '/account/preferences', 'updatePreferences'], ['POST','/account/stay-preferences','updateStayPreferences']]);
+        $this->routes($router, EventFinancialReportController::class, [
+            ['GET', '/admin/reports/events', 'index'],
+            ['GET', '/admin/reports/events.csv', 'exportCsv'],
+            ['GET', '/admin/reports/events/print', 'printable'],
+        ]);
         $this->routes($router, ReportController::class, [
             ['GET', '/admin/reports', 'index'], ['GET', '/admin/reports.csv', 'exportCsv'], ['GET', '/admin/reports.pdf', 'exportPdf'],
         ]);
@@ -530,7 +538,7 @@ final class Application
             PublicRoomTypeController::class => new PublicRoomTypeController($this->get(RoomTypeRepository::class)),
             AvailabilityController::class => new AvailabilityController($this->availabilityService(), $this->get(RoomTypeRepository::class)),
             BookingController::class => new BookingController(
-                new EventManagementService(new EventManagementRepository($this->pdo(), $this->get(AuditLogRepository::class)), new EventSpaceImageStorage(), (string)($this->appConfig['timezone'] ?? 'Europe/Belgrade')),
+                new EventManagementService(new EventManagementRepository($this->pdo(), $this->get(AuditLogRepository::class)), new EventSpaceImageStorage(), (string)($this->appConfig['timezone'] ?? 'Europe/Belgrade'), null, new SmtpMailer($this->smtpConfig + ['host'=>'','port'=>587,'username'=>'','password'=>'','encryption'=>'tls','from'=>'','from_name'=>'Hotel Erdi'])),
                 new EventManagementRepository($this->pdo(), $this->get(AuditLogRepository::class)),
             ),
             WaitlistController::class => new WaitlistController(
@@ -578,7 +586,7 @@ final class Application
             GiftVoucherController::class => new GiftVoucherController($this->get(GiftVoucherRepository::class)),
             SurveyController::class => new SurveyController($this->pdo(), $this->get(SurveyRepository::class), $this->get(ReviewRepository::class)),
             EventManagementController::class => new EventManagementController(
-                new EventManagementService(new EventManagementRepository($this->pdo(), $this->get(AuditLogRepository::class)), new EventSpaceImageStorage(), (string)($this->appConfig['timezone'] ?? 'Europe/Belgrade'), new EventSpaceOperationsService($this->pdo(), $this->get(EventSpaceOperationsRepository::class), $this->get(AuditLogRepository::class))),
+                new EventManagementService(new EventManagementRepository($this->pdo(), $this->get(AuditLogRepository::class)), new EventSpaceImageStorage(), (string)($this->appConfig['timezone'] ?? 'Europe/Belgrade'), new EventSpaceOperationsService($this->pdo(), $this->get(EventSpaceOperationsRepository::class), $this->get(AuditLogRepository::class)), new SmtpMailer($this->smtpConfig + ['host'=>'','port'=>587,'username'=>'','password'=>'','encryption'=>'tls','from'=>'','from_name'=>'Hotel Erdi'])),
                 new EventManagementRepository($this->pdo(), $this->get(AuditLogRepository::class)),
                 $this->get(UserRepository::class),
                 new EventOfferService(new EventOfferRepository($this->pdo(), $this->get(AuditLogRepository::class)), new EventManagementRepository($this->pdo(), $this->get(AuditLogRepository::class)), new PrivateEventDocumentStorage(), new SmtpMailer($this->smtpConfig + ['host'=>'','port'=>0,'username'=>'','password'=>'','encryption'=>'tls','from'=>'','from_name'=>'HotelHub']), (string)($this->appConfig['url'] ?? ''), (string)($this->appConfig['hotel_name'] ?? 'Hotel Erdi'), (string)($this->appConfig['hotel']['address'] ?? 'Hotel Erdi')),
@@ -613,6 +621,10 @@ final class Application
             ReservationApiController::class => new ReservationApiController($this->reservationService(), $this->invoiceService()),
             DashboardApiController::class => new DashboardApiController($this->get(DashboardRepository::class)),
             AccountController::class => new AccountController($this->reservationService(), $this->invoiceService(), $this->get(GuestPreferenceRepository::class)),
+            EventFinancialReportController::class => new EventFinancialReportController(
+                new EventFinancialRepository($this->pdo()),
+                new EventManagementRepository($this->pdo(), $this->get(AuditLogRepository::class)),
+            ),
             ReportController::class => new ReportController($this->get(ReportRepository::class)),
             AuditLogController::class => new AuditLogController($this->get(AuditLogRepository::class)),
             ReviewController::class => new ReviewController($this->get(ReviewRepository::class), $this->reservationService()),

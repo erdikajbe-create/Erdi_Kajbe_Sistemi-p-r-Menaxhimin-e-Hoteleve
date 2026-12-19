@@ -14,10 +14,10 @@ enum PaymentMethod: string
     public function label(): string
     {
         return match ($this) {
-            self::Cash => 'Para n? dor?',
-            self::Card => 'Kart? (terminal fizik)',
+            self::Cash => 'Para në dorë',
+            self::Card => 'Kartë (terminal fizik)',
             self::BankTransfer => 'Transfer bankar',
-            self::GiftVoucher => 'Kupon dhurat?',
+            self::GiftVoucher => 'Kupon dhuratë',
         };
     }
 }

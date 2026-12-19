@@ -34,7 +34,7 @@ final readonly class AccountController
         foreach ($rows as $row) {
             $invoice = $this->invoices->forReservation($row);
             $paid = Money::add($paid, $invoice['paid_total']);
-            if (Money::compare($invoice['balance'], '0') > 0) {
+            if ($row['status'] !== ReservationStatus::Cancelled->value && Money::compare($invoice['balance'], '0') > 0) {
                 $balance = Money::add($balance, $invoice['balance']);
             }
             $reservations[] = $row + ['invoice' => $invoice];

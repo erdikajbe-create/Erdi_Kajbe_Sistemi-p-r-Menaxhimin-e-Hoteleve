@@ -126,6 +126,7 @@ final readonly class ReservationApiController
             'id' => (int) $row['id'],
             'code' => $row['code'],
             'status' => $row['status'],
+            'rejected' => ($row['rejection_reason'] ?? null) !== null,
             'check_in' => $row['check_in'],
             'check_out' => $row['check_out'],
             'adults' => (int) $row['adults'],
@@ -144,6 +145,7 @@ final readonly class ReservationApiController
         ];
         if ($includePrivate) {
             $data['notes'] = $row['notes'];
+            $data['rejection_reason'] = $row['rejection_reason'] ?? null;
             $data['guest'] = [
                 'id' => (int) $row['guest_id'],
                 'name' => trim($row['first_name'] . ' ' . $row['last_name']),

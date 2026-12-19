@@ -19,22 +19,22 @@ final readonly class WaitlistNotificationService
         $advanced = 0;
         foreach ($this->waitlist->expireDue() as $entry) {
             $roomTypeId = (int) ($entry['offered_room_type_id'] ?? 0);
-            if ($roomTypeId < 1 || $this->availability === null) continue;
-            $rooms = $this->availability->search((string) $entry['check_in'], (string) $entry['check_out'], (int) $entry['adults']);
-            $hasRoom = array_filter($rooms, static fn (array $room): bool => (int) ($room['room_type_id'] ?? 0) === $roomTypeId) !== [];
-            if ($hasRoom) {
-                $this->roomBecameAvailable((string) $entry['check_in'], (string) $entry['check_out'], $roomTypeId);
+            if ($roomTypeId > 0 && $this->roomBecameAvailable($entry['check_in'], $entry['check_out'], $roomTypeId)) {
                 $advanced++;
             }
         }
         return $advanced;
     }
 
-    public function roomBecameAvailable(string $checkIn, string $checkOut, int $roomTypeId): void
+    public function roomBecameAvailable(string $checkIn, string $checkOut, int $roomTypeId): bool
     {
         try {
+            if ($this->availability === null || $checkIn < date('Y-m-d')) return false;
+            // Eligibility for each party is checked when selecting the next entry.
+            $rooms = $this->availability->search($checkIn, $checkOut, 1, $roomTypeId);
+            if (($rooms[0]['is_available'] ?? false) !== true) return false;
             $entry = $this->waitlist->offerFirstFor($checkIn, $checkOut, $roomTypeId);
-            if ($entry === null || filter_var($entry['email'], FILTER_VALIDATE_EMAIL) === false) return;
+            if ($entry === null) return false;
             $this->mailer->send(
                 (string) $entry['email'],
                 'U lirua një dhomë për datat tuaja',
@@ -44,8 +44,17 @@ final readonly class WaitlistNotificationService
                     rawurlencode($checkIn), rawurlencode($checkOut),
                 ),
             );
+            return true;
         } catch (Throwable $exception) {
+            if (isset($entry['id'])) {
+                try {
+                    $this->waitlist->restoreUndeliveredOffer((int) $entry['id'], $roomTypeId);
+                } catch (Throwable $restoreError) {
+                    error_log('HotelHub waitlist restoration failed: ' . $restoreError->getMessage());
+                }
+            }
             error_log('HotelHub waitlist notification failed: ' . $exception->getMessage());
+            return false;
         }
     }
 
@@ -54,10 +63,7 @@ final readonly class WaitlistNotificationService
     {
         if ($this->availability === null) return;
         foreach ($this->waitlist->waitingPeriodsForType($roomTypeId) as $period) {
-            $rooms = $this->availability->search($period['check_in'], $period['check_out'], (int) $period['adults'], $roomTypeId);
-            if (($rooms[0]['is_available'] ?? false) === true) {
-                $this->roomBecameAvailable($period['check_in'], $period['check_out'], $roomTypeId);
-            }
+            $this->roomBecameAvailable($period['check_in'], $period['check_out'], $roomTypeId);
         }
     }
 }

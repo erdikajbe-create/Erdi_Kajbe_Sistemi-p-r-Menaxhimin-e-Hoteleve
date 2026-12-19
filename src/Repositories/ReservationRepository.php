@@ -8,7 +8,8 @@ use PDO;
 
 final readonly class ReservationRepository
 {
-    private const SELECT_DETAILS = 'SELECT res.id, res.code, res.guest_id, res.room_id, res.created_by, '
+    private const SELECT_DETAILS = 'SELECT res.id, res.code, res.guest_id, res.room_id, res.created_by, res.rejection_reason, '
+        . "COALESCE(res.booking_language, gp.email_language, 'sq') AS booking_language, "
         . 'res.check_in, res.check_out, res.adults, res.children, res.status, res.total_amount, '
         . 'res.subtotal_amount, res.discount_percent, res.discount_amount, res.promotion_id, res.promotion_name, res.notes, '
         . 'res.created_at,res.is_vip,res.vip_reason,g.vip_status,g.first_name,g.last_name,g.email AS guest_email,g.phone AS guest_phone, '
@@ -17,6 +18,7 @@ final readonly class ReservationRepository
         . 'rt.name AS room_type_name, rt.base_price, u.name AS created_by_name '
         . 'FROM reservations res '
         . 'JOIN guests g ON g.id = res.guest_id '
+        . 'LEFT JOIN guest_preferences gp ON gp.user_id = g.user_id '
         . 'JOIN rooms r ON r.id = res.room_id '
         . 'LEFT JOIN room_housekeeping h ON h.room_id = r.id '
         . 'JOIN room_types rt ON rt.id = r.room_type_id '
@@ -52,9 +54,9 @@ final readonly class ReservationRepository
     {
         $statement = $this->pdo->prepare(
             'INSERT INTO reservations (code, guest_id, room_id, created_by, check_in, check_out, adults, '
-            . 'children, status, subtotal_amount, discount_percent, discount_amount, promotion_id, promotion_name, total_amount, notes) '
+            . 'children, status, subtotal_amount, discount_percent, discount_amount, promotion_id, promotion_name, total_amount, notes, booking_language) '
             . 'VALUES (:code, :guest_id, :room_id, :created_by, :check_in, :check_out, :adults, :children, '
-            . ':status, :subtotal_amount, :discount_percent, :discount_amount, :promotion_id, :promotion_name, :total_amount, :notes)',
+            . ':status, :subtotal_amount, :discount_percent, :discount_amount, :promotion_id, :promotion_name, :total_amount, :notes, :booking_language)',
         );
         $statement->execute($data + [
             'subtotal_amount' => $data['total_amount'],
@@ -62,6 +64,7 @@ final readonly class ReservationRepository
             'discount_amount' => '0.00',
             'promotion_id' => null,
             'promotion_name' => null,
+            'booking_language' => null,
         ]);
 
         return (int) $this->pdo->lastInsertId();
@@ -97,7 +100,7 @@ final readonly class ReservationRepository
     public function lock(int $id): ?array
     {
         $statement = $this->pdo->prepare(
-            'SELECT res.id, res.room_id, r.room_type_id, res.status, res.check_in, res.check_out, res.total_amount, '
+            'SELECT res.id, res.room_id, r.room_type_id, res.status, res.adults, res.children, res.check_in, res.check_out, res.total_amount, '
             . 'res.subtotal_amount, res.discount_percent, res.discount_amount, res.promotion_id, res.promotion_name, '
             . 'g.user_id AS guest_user_id FROM reservations res JOIN guests g ON g.id = res.guest_id '
             . 'JOIN rooms r ON r.id = res.room_id '
@@ -109,10 +112,10 @@ final readonly class ReservationRepository
         return $reservation === false ? null : $reservation;
     }
 
-    public function updateStatus(int $id, string $status, ?string $cancellationReason = null): void
+    public function updateStatus(int $id, string $status, ?string $cancellationReason = null, ?string $rejectionReason = null): void
     {
-        $statement = $this->pdo->prepare('UPDATE reservations SET status = :status, cancellation_reason = :reason WHERE id = :id');
-        $statement->execute(['status' => $status, 'reason' => $cancellationReason, 'id' => $id]);
+        $statement = $this->pdo->prepare('UPDATE reservations SET status = :status, cancellation_reason = :reason, rejection_reason = :rejection WHERE id = :id');
+        $statement->execute(['status' => $status, 'reason' => $cancellationReason, 'rejection' => $rejectionReason, 'id' => $id]);
     }
 
     public function update(int $id, int $roomId, string $checkIn, string $checkOut, int $adults, int $children, string $subtotalAmount, string $discountPercent, string $discountAmount, string $totalAmount, ?string $notes, ?int $promotionId = null, ?string $promotionName = null): void
@@ -172,7 +175,11 @@ final readonly class ReservationRepository
             $params['q_id'] = ctype_digit($term) ? (int) $term : -1;
             $params['q_room'] = '%' . $escaped . '%';
         }
-        if (($filters['vip'] ?? '') === '1') $where[]='(res.is_vip=1 OR g.vip_status=1)';
+        if (($filters['vip'] ?? '') === '1') {
+            $where[] = '(res.is_vip = 1 OR g.vip_status = 1)';
+        } elseif (($filters['vip'] ?? '') === '0') {
+            $where[] = '(COALESCE(res.is_vip, 0) = 0 AND COALESCE(g.vip_status, 0) = 0)';
+        }
 
         $sql = self::SELECT_DETAILS
             . ($where === [] ? '' : 'WHERE ' . implode(' AND ', $where) . ' ')

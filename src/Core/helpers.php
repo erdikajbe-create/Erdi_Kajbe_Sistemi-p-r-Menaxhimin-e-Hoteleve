@@ -51,7 +51,7 @@ if (!function_exists('reservation_badge')) {
     function reservation_badge(string $status): string
     {
         $reservationStatus = ReservationStatus::tryFrom($status);
-        $label = $reservationStatus?->label() ?? $status;
+        $label = $status === 'rejected' ? tr('Refuzuar') : ($reservationStatus?->label() ?? $status);
 
         return '<span class="status-badge status-badge--' . e($status) . '">' . e($label) . '</span>';
     }

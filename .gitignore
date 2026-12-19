@@ -5,3 +5,8 @@
 .phpunit.cache/
 .phpunit.result.cache
 database/hotelhub_current_backup.sql
+
+/storage/sessions/
+/debug.log
+/HotelHub-Dorezim.zip
+~$*.docx

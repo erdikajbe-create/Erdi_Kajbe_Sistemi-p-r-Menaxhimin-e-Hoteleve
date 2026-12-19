@@ -22,11 +22,10 @@ final readonly class EventFinancialRepository
     {
         [$where, $params] = $this->where($filters);
         $toExclusive = (new DateTimeImmutable($filters['to']))->modify('+1 day')->format('Y-m-d 00:00:00');
-        $params += ['from_ts' => $filters['from'] . ' 00:00:00', 'to_ts' => $toExclusive];
 
         $bookings = $this->pdo->prepare(
             "SELECT COUNT(*) AS event_count, "
-            . "SUM(b.status='cancelled') AS cancellations, "
+            . "SUM(b.status='cancelled') AS cancelled, "
             . "SUM(b.status='inquiry') AS inquiries, SUM(b.status='offered') AS offered, "
             . "SUM(b.status='pending') AS pending, SUM(b.status='confirmed') AS confirmed, "
             . "SUM(b.status='in_progress') AS in_progress, SUM(b.status='completed') AS completed, "
@@ -53,14 +52,11 @@ final readonly class EventFinancialRepository
 
         $overdue = $this->pdo->prepare(
             "SELECT COUNT(*) AS count, COALESCE(SUM(i.amount),0) AS amount FROM event_payment_installments i "
-            . 'JOIN event_bookings b ON b.id=i.booking_id ' . $where . " AND i.status='due' AND i.due_date<CURRENT_DATE",
+            . 'JOIN event_bookings b ON b.id=i.booking_id ' . $where . " AND b.status <> 'cancelled' AND i.status='due' AND i.due_date<CURRENT_DATE",
         );
         $overdue->execute($params);
         $overdueSummary = $overdue->fetch() ?: ['count' => 0, 'amount' => '0.00'];
 
-        $balanceParams = $params;
-        $balanceParams['paid_from_ts'] = $filters['from'] . ' 00:00:00';
-        $balanceParams['paid_to_ts'] = $toExclusive;
         $spacePaidJoin = "LEFT JOIN (SELECT booking_id,SUM(amount) paid_amount FROM event_booking_payments GROUP BY booking_id) p ON p.booking_id=b.id ";
         $balanceSql = "SELECT COALESCE(SUM(GREATEST(b.total_amount-COALESCE(p.paid_amount,0),0)),0) FROM event_bookings b "
             . $spacePaidJoin . $where . " AND b.status IN ('confirmed','in_progress','completed')";
@@ -128,7 +124,7 @@ final readonly class EventFinancialRepository
                 'overdue_installment_amount' => (string) ($overdueSummary['amount'] ?? '0.00'),
                 'cost_total' => $costTotal,
                 'net_profit' => number_format((float) ($statusSummary['revenue'] ?? 0) - (float) $costTotal, 2, '.', ''),
-                'cancellations' => (int) ($statusSummary['cancellations'] ?? 0),
+                'cancellations' => (int) ($statusSummary['cancelled'] ?? 0),
                 'occupancy_percent' => $periodHours > 0 ? round(min(100, $usedHours / $periodHours * 100), 1) : 0.0,
                 'used_hours' => round($usedHours, 1),
                 'available_hours' => $periodHours,

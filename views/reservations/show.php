@@ -3,7 +3,6 @@
 use HotelHub\Enums\PaymentMethod;
 use HotelHub\Enums\ReservationStatus;
 
-$scripts = ['/js/forms.js'];
 $id = (int) $reservation['id'];
 $balance = $invoice['balance'];
 $balanceIsZero = \HotelHub\Core\Money::compare($balance, '0') === 0;
@@ -18,12 +17,17 @@ $canGuestReview = $isGuest && $status === ReservationStatus::CheckedOut && !$rev
 <section class="page-heading page-heading--split">
     <div>
         <p class="eyebrow">Rezervimi</p>
-        <h1 class="reservation-code"><?= e($reservation['code']) ?> <?= reservation_badge($reservation['status']) ?></h1>
+        <h1 class="reservation-code"><?= e($reservation['code']) ?> <?= reservation_badge($reservation['rejection_reason'] !== null ? 'rejected' : $reservation['status']) ?></h1>
         <p class="muted">Krijuar më <?= e(date_al($reservation['created_at'], true)) ?><?= $isStaff && $reservation['created_by_name'] ? ' nga ' . e($reservation['created_by_name']) : '' ?></p>
     </div>
     <a class="link-button" href="/reservations">← Të gjitha rezervimet</a>
 </section>
 
+<?php if ($isStaff && $status === ReservationStatus::Pending): ?><?php require __DIR__ . '/../booking/rejection-dialog.php'; ?><?php endif; ?>
+<?php if (isset($errors['reason'])): ?><p class="flash flash--error" role="alert"><?= e($errors['reason']) ?></p><?php endif; ?>
+<?php if (!empty($reservation['rejection_reason']) && ($isStaff || $isGuest)): ?>
+    <section class="panel"><strong><?= e(tr('Arsyeja e refuzimit')) ?></strong><p><?= nl2br(e($reservation['rejection_reason'])) ?></p></section>
+<?php endif; ?>
 <?php if (isset($errors['_action'])): ?>
     <div class="flash flash--error" role="alert"><?= e($errors['_action']) ?></div>
 <?php endif; ?>
@@ -69,10 +73,7 @@ $canGuestReview = $isGuest && $status === ReservationStatus::CheckedOut && !$rev
             <?php endif; ?>
             <button class="button button--light no-print" type="button" onclick="window.print()">Printo faturën</button>
             <?php if ($isStaff && $status === ReservationStatus::Pending): ?>
-                <form method="post" action="/reservations/<?= e($id) ?>/confirm" class="inline-form">
-                    <?= csrf_field() ?>
-                    <button class="button" type="submit">Konfirmo</button>
-                </form>
+                <?= \HotelHub\Core\View::render('booking/decision-actions', ['booking' => $reservation], false) ?>
             <?php endif; ?>
             <?php if ($isStaff && $status === ReservationStatus::Confirmed): ?>
                 <form method="post" action="/reservations/<?= e($id) ?>/check-in" class="form-grid stay-event-form">
@@ -99,7 +100,7 @@ $canGuestReview = $isGuest && $status === ReservationStatus::CheckedOut && !$rev
                     <span class="muted">Check-out lejohet kur bilanci është 0.</span>
                 <?php endif; ?>
             <?php endif; ?>
-            <?php if ($canCancel): ?>
+            <?php if ($canCancel && !($isStaff && $status === ReservationStatus::Pending)): ?>
                 <form method="post" action="/reservations/<?= e($id) ?>/cancel" class="inline-form"
                     data-confirm="Ta anulojmë rezervimin <?= e($reservation['code']) ?>? Ky veprim nuk kthehet.">
                     <?= csrf_field() ?>
@@ -141,7 +142,7 @@ $canGuestReview = $isGuest && $status === ReservationStatus::CheckedOut && !$rev
         </div>
         <table>
             <thead>
-                <tr><th>Përshkrimi</th><th class="num">Shuma</th></tr>
+                <tr><th scope="col">Përshkrimi</th><th scope="col" class="num">Shuma</th></tr>
             </thead>
             <tbody>
                 <tr>
@@ -161,10 +162,10 @@ $canGuestReview = $isGuest && $status === ReservationStatus::CheckedOut && !$rev
                 <?php endif; ?>
             </tbody>
             <tfoot>
-                <tr><th>Totali</th><td class="num"><strong><?= e(money($invoice['grand_total'])) ?></strong></td></tr>
-                <tr><th>Paguar</th><td class="num"><?= e(money($invoice['paid_total'])) ?></td></tr>
+                <tr><th scope="row">Totali</th><td class="num"><strong><?= e(money($invoice['grand_total'])) ?></strong></td></tr>
+                <tr><th scope="row">Paguar</th><td class="num"><?= e(money($invoice['paid_total'])) ?></td></tr>
                 <tr class="invoice__balance <?= $balanceIsZero ? 'is-settled' : '' ?>">
-                    <th>Mbetur</th><td class="num"><strong><?= e(money($balance)) ?></strong></td>
+                    <th scope="row">Mbetur</th><td class="num"><strong><?= $reservation['status'] === 'cancelled' ? '—' : e(money($balance)) ?></strong></td>
                 </tr>
             </tfoot>
         </table>
@@ -174,7 +175,7 @@ $canGuestReview = $isGuest && $status === ReservationStatus::CheckedOut && !$rev
             <ul class="payment-list">
                 <?php foreach ($invoice['payments'] as $payment): ?>
                     <li>
-                        <span><?= e(date_al($payment['paid_at'], true)) ?> · <?= e($payment['method_label']) ?><?= $payment['reference'] ? ' · ' . e($payment['reference']) : '' ?></span>
+                        <span><?= e(date_al($payment['paid_at'], true)) ?> · <?= e(tr($payment['method_label'])) ?><?= $payment['reference'] ? ' · ' . e($payment['reference']) : '' ?></span>
                         <strong><?= e(money($payment['amount'])) ?></strong>
                     </li>
                 <?php endforeach; ?>

@@ -7,6 +7,7 @@ namespace HotelHub\Services;
 use Closure;
 use DateTimeImmutable;
 use HotelHub\Core\Input;
+use HotelHub\Core\Locale;
 use HotelHub\Core\Money;
 use HotelHub\Core\StayRules;
 use HotelHub\Enums\PaymentMethod;
@@ -187,6 +188,7 @@ final readonly class ReservationService
                 'guest_id' => $guestId,
                 'room_id' => $roomId,
                 'created_by' => (int) $user['id'],
+                'booking_language' => $isStaff ? null : Locale::current(),
                 'check_in' => $data['check_in'],
                 'check_out' => $data['check_out'],
                 'adults' => $data['adults'],
@@ -218,7 +220,7 @@ final readonly class ReservationService
 
             return $reservationId;
         });
-        $this->notifications?->reservationChanged($id, 'requested');
+        $this->notifications?->reservationChanged($id, $isStaff ? 'confirmed' : 'requested');
         return $id;
     }
 
@@ -294,6 +296,9 @@ final readonly class ReservationService
                 $totalAmount = (string) $reservation['total_amount'];
                 $promotionId = $reservation['promotion_id'] ?? null;
                 $promotionName = $reservation['promotion_name'] ?? null;
+            }
+            if ($pricingChanged && Money::compare($this->balance(['id' => $id, 'total_amount' => $totalAmount]), '0') < 0) {
+                throw new ValidationException(['room_id' => 'Totali i ri është më i ulët se shuma e paguar. Kontrolloni dhomën dhe datat.']);
             }
             $this->reservations->update(
                 $id,
@@ -411,6 +416,11 @@ final readonly class ReservationService
             'q' => mb_substr(trim(Input::string($filters, 'q')), 0, 60),
         ];
 
+        $vip = Input::string($filters, 'vip');
+        if (RolePermissions::allows($user['role'], 'guest_experience.manage') && in_array($vip, ['0', '1'], true)) {
+            $clean['vip'] = $vip;
+        }
+
         return $this->reservations->search($clean, self::canViewAllReservations($user) ? null : (int) $user['id']);
     }
 
@@ -421,15 +431,14 @@ final readonly class ReservationService
      *
      * @param User $user
      */
-    public function confirm(int $id, array $user): void
+    public function confirm(int $id, array $user): bool
     {
         $this->requireStaff($user);
         $this->transaction(function () use ($id, $user): void {
             $reservation = $this->lockReservation($id);
-            $this->assertNoPendingOnlinePayment($id);
             $this->transition($reservation, ReservationStatus::Confirmed, (int) $user['id']);
         });
-        $this->notifications?->reservationChanged($id, 'confirmed');
+        return $this->notifications?->reservationChanged($id, 'confirmed') ?? false;
     }
 
     /**
@@ -439,13 +448,30 @@ final readonly class ReservationService
      */
     public function cancel(int $id, array $user, string $reason = ''): void
     {
+        $this->release($id, $user, $reason, false);
+    }
+
+    public function reject(int $id, array $user, string $reason): bool
+    {
+        $this->requireStaff($user);
+        return $this->release($id, $user, $reason, true);
+    }
+
+    private function release(int $id, array $user, string $reason, bool $rejected): bool
+    {
         $reason = trim($reason);
+        if ($rejected && !preg_match('/\S/u', $reason)) {
+            throw new ValidationException(['reason' => 'Shkruani arsyen e refuzimit.']);
+        }
         if (mb_strlen($reason) > 500) {
             throw new ValidationException(['reason' => 'Arsyeja nuk mund të kalojë 500 karaktere.']);
         }
         $vacancy = null;
-        $this->transaction(function () use ($id, $user, $reason, &$vacancy): void {
+        $this->transaction(function () use ($id, $user, $reason, $rejected, &$vacancy): void {
             $reservation = $this->lockReservation($id);
+            if ($rejected && $reservation['status'] !== ReservationStatus::Pending->value) {
+                throw new AppException('Vetëm kërkesat në pritje mund të refuzohen.', 409);
+            }
             $this->assertNoPendingOnlinePayment($id);
 
             if (!self::isStaff($user)) {
@@ -463,16 +489,17 @@ final readonly class ReservationService
             }
 
             $this->transition($reservation, ReservationStatus::Cancelled, (int) $user['id'], [
-                'cancellation_reason' => $reason === '' ? null : $reason,
+                ($rejected ? 'rejection_reason' : 'cancellation_reason') => $reason === '' ? null : $reason,
             ]);
             $vacancy = $reservation;
         });
-        $this->notifications?->reservationChanged($id, 'cancelled');
+        $sent = $this->notifications?->reservationChanged($id, $rejected ? 'rejected' : 'cancelled');
         if (is_array($vacancy)) {
             $this->waitlistNotifications?->roomBecameAvailable(
                 (string) $vacancy['check_in'], (string) $vacancy['check_out'], (int) $vacancy['room_type_id'],
             );
         }
+        return $sent ?? false;
     }
 
     /** Mark a confirmed reservation as a no-show after its full stay window has passed. */
@@ -1037,6 +1064,7 @@ final readonly class ReservationService
             (int) $reservation['id'],
             $target->value,
             $target === ReservationStatus::Cancelled ? ($metadata['cancellation_reason'] ?? null) : null,
+            $metadata['rejection_reason'] ?? null,
         );
         $this->auditLogs?->record($actorId, 'reservation.status_changed', 'reservation', (int) $reservation['id'], [
             'status' => $current->value,

@@ -19,6 +19,7 @@ final class RolePermissions
             'operations.view',
             'operations.tasks.manage',
             'guest_requests.manage',
+            'incidents.view',
             'incidents.manage',
             'lost_found.manage',
             'facilities.manage',

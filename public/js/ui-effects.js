@@ -1,5 +1,14 @@
 /* Small presentation-only interactions. Existing application controls stay untouched. */
 (() => {
+    // Reuse translated column headings when a narrow screen turns rows into cards.
+    document.querySelectorAll('table.responsive-table').forEach(table => {
+        if (table.tHead?.rows.length !== 1) return;
+        const labels = Array.from(table.tHead.rows[0].cells, cell => cell.textContent.trim());
+        table.querySelectorAll('tbody td:not([data-label])').forEach(cell => {
+            if (cell.colSpan === 1 && labels[cell.cellIndex]) cell.dataset.label = labels[cell.cellIndex];
+        });
+    });
+
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!reduceMotion && 'IntersectionObserver' in window) {
         const revealTargets = document.querySelectorAll('.page-heading, .panel, .stat, .dashboard-shortcuts > *, .detail-layout > *, .bluejay-section, .bluejay-experience, .bluejay-cta, .bluejay-room-card, .bluejay-service-card');

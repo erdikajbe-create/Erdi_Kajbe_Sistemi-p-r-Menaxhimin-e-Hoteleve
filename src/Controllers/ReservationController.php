@@ -67,7 +67,7 @@ final readonly class ReservationController
             'isFinance' => $user['role'] === 'finance',
             'canViewAll' => $canViewAll,
             'statuses' => ReservationStatus::cases(),
-            'scripts' => $isStaff ? ['/js/reservations-search.js'] : [],
+            'scripts' => $isStaff ? ['/js/reservations-search.js?v=2'] : [],
         ]));
     }
 
@@ -88,7 +88,7 @@ final readonly class ReservationController
             $values = [
                 $row['code'], $row['first_name'] . ' ' . $row['last_name'], $row['guest_phone'] ?? '',
                 $row['guest_email'] ?? '', $row['room_number'], $row['check_in'], $row['check_out'],
-                (int) $row['adults'] + (int) $row['children'], $row['status'], $row['total_amount'],
+                (int) $row['adults'] + (int) $row['children'], $row['rejection_reason'] !== null ? 'rejected' : $row['status'], $row['total_amount'],
             ];
             fputcsv($output, array_map(static function (mixed $value): string {
                 $text = (string) $value;
@@ -173,6 +173,11 @@ final readonly class ReservationController
         $this->action($id, fn (array $user) => $this->reservations->confirm((int) $id, $user), 'Rezervimi u konfirmua.');
     }
 
+    public function reject(string $id): void
+    {
+        $this->action($id, fn (array $user) => $this->reservations->reject((int) $id, $user, Input::string($_POST, 'reason')), 'Kërkesa u refuzua.');
+    }
+
     public function cancel(string $id): void
     {
         $this->action($id, fn (array $user) => $this->reservations->cancel((int) $id, $user, Input::string($_POST, 'reason')), 'Rezervimi u anulua.');
@@ -235,7 +240,9 @@ final readonly class ReservationController
         Csrf::verifyRequest();
 
         try {
-            $operation($user);
+            if ($operation($user) === false) {
+                Flash::add('error', 'Vendimi u ruajt, por emaili nuk u dërgua. Kontrolloni adresën dhe konfigurimin SMTP.');
+            }
         } catch (ValidationException $exception) {
             $this->renderShow((int) $id, $exception->errors(), Input::safeValues($_POST), 422);
         } catch (AppException $exception) {

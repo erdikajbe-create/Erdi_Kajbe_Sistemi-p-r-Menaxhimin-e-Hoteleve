@@ -158,4 +158,3 @@
     </form>
 </section>
 <?php endif; ?>
-<?php $scripts = ['/js/forms.js']; ?>

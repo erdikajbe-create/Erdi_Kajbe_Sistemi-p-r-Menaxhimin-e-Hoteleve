@@ -6,7 +6,7 @@ namespace HotelHub\Services;
 
 use RuntimeException;
 
-final readonly class SmtpMailer implements EmailSender
+final readonly class SmtpMailer implements HtmlEmailSender
 {
     /** @param array{host: string, port: int, username: string, password: string, encryption: string, from: string, from_name: string} $config */
     public function __construct(private array $config)
@@ -21,6 +21,16 @@ final readonly class SmtpMailer implements EmailSender
     }
 
     public function send(string $to, string $subject, string $body): void
+    {
+        $this->deliver($to, $subject, $body, null);
+    }
+
+    public function sendHtml(string $to, string $subject, string $text, string $html): void
+    {
+        $this->deliver($to, $subject, $text, $html);
+    }
+
+    private function deliver(string $to, string $subject, string $body, ?string $html): void
     {
         $to = trim($to);
         if (!$this->isConfigured()) {
@@ -60,12 +70,11 @@ final readonly class SmtpMailer implements EmailSender
             $headers = [
                 'From: =?UTF-8?B?' . base64_encode($safeFromName) . '?= <' . $from . '>',
                 'To: <' . $to . '>',
-                'Subject: =?UTF-8?B?' . base64_encode($subject) . '?=',
-                'MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8',
-                'Content-Transfer-Encoding: base64',
+                'Subject: ' . mb_encode_mimeheader(str_replace(["\r", "\n"], '', $subject), 'UTF-8', 'B', "\r\n", 9),
+                'Date: ' . date(DATE_RFC2822),
+                'MIME-Version: 1.0',
             ];
-            $encodedBody = chunk_split(base64_encode($body), 76, "\r\n");
-            $data = implode("\r\n", $headers) . "\r\n\r\n" . $encodedBody;
+            $data = implode("\r\n", $headers) . "\r\n" . self::mimeBody($body, $html);
             $data = preg_replace('/(?m)^\./', '..', $data) ?? $data;
             fwrite($socket, $data . ".\r\n");
             $this->expect($socket, [250]);
@@ -73,6 +82,20 @@ final readonly class SmtpMailer implements EmailSender
         } finally {
             fclose($socket);
         }
+    }
+
+    private static function mimeBody(string $text, ?string $html): string
+    {
+        $part = static fn (string $type, string $content): string =>
+            "Content-Type: text/{$type}; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n"
+            . chunk_split(base64_encode($content), 76, "\r\n");
+        if ($html === null) return $part('plain', $text);
+
+        $boundary = 'hotelhub_' . bin2hex(random_bytes(16));
+        return "Content-Type: multipart/alternative; boundary=\"{$boundary}\"\r\n\r\n"
+            . "--{$boundary}\r\n" . $part('plain', $text)
+            . "--{$boundary}\r\n" . $part('html', $html)
+            . "--{$boundary}--\r\n";
     }
 
     /** @param list<int> $expected */

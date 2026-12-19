@@ -46,8 +46,8 @@
                         <td data-label="<?= e(tr('Qëndrimi')) ?>"><?= e(date_al($reservation['check_in'])) ?> – <?= e(date_al($reservation['check_out'])) ?></td>
                         <td data-label="<?= e(tr('Gjithsej')) ?>"><?= e(money($reservation['invoice']['grand_total'])) ?></td>
                         <td data-label="<?= e(tr('Paguar')) ?>"><?= e(money($reservation['invoice']['paid_total'])) ?></td>
-                        <td data-label="<?= e(tr('Bilanci')) ?>"><?= e(money($reservation['invoice']['balance'])) ?></td>
-                        <td data-label="<?= e(tr('Statusi')) ?>"><?= reservation_badge($reservation['status']) ?></td>
+                        <td data-label="<?= e(tr('Bilanci')) ?>"><?= $reservation['status'] === 'cancelled' ? '—' : e(money($reservation['invoice']['balance'])) ?></td>
+                        <td data-label="<?= e(tr('Statusi')) ?>"><?= reservation_badge($reservation['rejection_reason'] !== null ? 'rejected' : $reservation['status']) ?></td>
                         <td><a class="button button--light" href="/reservations/<?= e($reservation['id']) ?>#reservation-invoice"><?= e(tr('Hap faturën')) ?></a></td>
                     </tr>
                 <?php endforeach ?>

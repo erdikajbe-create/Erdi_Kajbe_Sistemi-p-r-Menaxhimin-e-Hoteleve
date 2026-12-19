@@ -73,14 +73,16 @@ $staffLinks = match ($currentUser['role'] ?? '') {
     'finance' => [
         ['/reservations', 'Pagesat', '▤'],
         ['/admin/reports', 'Raportet financiare', '▥'],
-        ['/admin/events', 'Raportet e eventeve', '◆'],
+        ['/admin/reports/events', 'Raportet e eventeve', '◆'],
+        ['/admin/events', 'Rezervimet e sallave', '▱'],
         ['/utilities', 'Energjia dhe uji', '♨'],
         ['/stock', 'Furnizimet dhe stoku', '▤'],
     ],
     default => [],
 };
-$isNavActive = static function (string $href) use ($currentPath): bool {
+$isNavActive = static function (string $href) use ($currentPath, $currentUser): bool {
     $path = parse_url($href, PHP_URL_PATH) ?: '/';
+    if ($path === '/admin/reports' && $currentPath === '/admin/reports/events' && ($currentUser['role'] ?? '') === 'finance') return false;
     return $currentPath === $path || ($path !== '/' && str_starts_with($currentPath, $path . '/'));
 };
 ?>
@@ -93,7 +95,7 @@ $isNavActive = static function (string $href) use ($currentPath): bool {
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <title><?= e($title) ?> · Hotel Erdi</title>
+    <title><?= e(tr($title)) ?> · Hotel Erdi</title>
     <link rel="stylesheet" href="/css/style.css?v=<?= (int) filemtime(__DIR__ . '/../public/css/style.css') ?>">
     <?php if (!$isStaffApp): ?><link rel="stylesheet" href="/css/luxe.css?v=<?= (int) filemtime(__DIR__ . '/../public/css/luxe.css') ?>"><?php endif; ?>
     <link rel="stylesheet" href="/css/theme.css?v=<?= (int) filemtime(__DIR__ . '/../public/css/theme.css') ?>">
@@ -172,8 +174,8 @@ $isNavActive = static function (string $href) use ($currentPath): bool {
     <button class="hotel-assistant__launcher" type="button" data-assistant-open aria-expanded="false" aria-controls="hotel-assistant-panel"><span aria-hidden="true">✦</span><span>Asistent AI</span></button>
 </aside>
 <script src="/js/assistant.js" defer></script>
-<script src="/js/ui-effects.js" defer></script>
-<script src="/js/forms.js" defer></script>
+<script src="/js/ui-effects.js?v=<?= (int) filemtime(__DIR__ . '/../public/js/ui-effects.js') ?>" defer></script>
+<script src="/js/forms.js?v=<?= (int) filemtime(__DIR__ . '/../public/js/forms.js') ?>" defer></script>
 </body>
 </html>
 <?php echo \HotelHub\Core\Locale::translateMarkup((string) ob_get_clean()); ?>

@@ -403,7 +403,36 @@ body.page--staff-app :where(.status-badge--confirmed, .status-badge--available, 
 body.page--staff-app :where(.status-badge--pending, .status-badge--waiting, .status-badge--warning, .status-badge--urgent, .status-badge--overdue) { color: #f2ca76 !important; }
 body.page--staff-app :where(.status-badge--cancelled, .status-badge--no_show, .status-badge--maintenance) { color: #f29b8f !important; }
 .page--staff-app .reservation-quick-confirm { display: grid; gap: .65rem; margin-bottom: 1rem; padding: .9rem 1rem; border: 1px solid rgb(233 216 171 / 22%); border-radius: .8rem; color: #fffaf0; background: #17382f; }
-.page--staff-app .reservation-quick-confirm form { display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap; padding-top: .55rem; border-top: 1px solid rgb(233 216 171 / 14%); }
+.decision-row, .booking-decisions, .decision-footer {
+    display:flex; align-items:center; flex-wrap:wrap; gap:.65rem;
+}
+.decision-row { justify-content:space-between; padding-top:.65rem; border-top:1px solid rgb(233 216 171 / 16%); }
+.decision-row > a { color:#fffaf0; overflow-wrap:anywhere; }
+.booking-decisions form { margin:0; padding:0; }
+#bookings .booking-decisions + .button { margin-top: .6rem; }
+.decision-language { color:#eed7a4; font-size:.78rem; letter-spacing:.08em; }
+.page--staff-app .button.decision-decline { color:#ffdcd3; border:1px solid #b66558; background:#532d28; }
+.page--staff-app .button.decision-decline:hover { background:#793a32; }
+.page--staff-app .decision-decline:disabled { opacity:.5; cursor:not-allowed; }
+.status-badge--rejected { color:#ffe0d6; background:#632f27; }
+.rejection-dialog {
+    width:min(32rem, 92vw); padding:clamp(1rem,4vw,1.75rem); box-sizing:border-box;
+    border:1px solid #586354; border-radius:1rem; color:#fffaf0; background:#102b24; margin:auto;
+    box-shadow:0 18px 80px #0006; max-height:90dvh; overflow:auto;
+}
+.rejection-dialog::backdrop { background:rgb(3 13 10 / 76%); }
+.rejection-dialog form { display:grid; gap:1rem; }
+.rejection-dialog form > div { min-width:0; overflow-wrap:anywhere; }
+.rejection-dialog h2, .rejection-dialog p { margin:0; }
+.rejection-dialog .decision-notice { color:#ffe2ae; font-size:.93rem; }
+.rejection-dialog textarea, .rejection-dialog select { width:100%; max-width:100%; box-sizing:border-box; }
+.rejection-dialog small { display:block; text-align:right; color:#b6c9c2; }
+.decision-footer { justify-content:flex-end; }
+@media (max-width:520px) {
+    .decision-footer > button { width:100%; }
+    .decision-row .booking-decisions { width:100%; justify-content:flex-end; }
+    .decision-row .decision-language { margin-right:auto; }
+}
 
 /* Center FAQ plus/minus controls vertically inside each question row. */
 body:not(.page--staff-app) .bluejay-faq__items summary {
@@ -469,22 +498,26 @@ body:not(.page--staff-app) .bluejay-faq__items summary::after {
 /* Reservation details: clear two-column hierarchy and readable invoice. */
 body.page--staff-app .detail-layout { align-items: start; gap: 1.5rem; }
 body.page--staff-app .detail-layout > .panel { padding: clamp(1.25rem, 2vw, 2rem); }
-body.page--staff-app .detail-list { grid-template-columns: minmax(8rem, .65fr) 1.35fr; gap: .9rem 1.25rem; }
+@container detail (width > 24rem) {
+    body.page--staff-app .detail-list { grid-template-columns: minmax(8rem, .65fr) minmax(0, 1.35fr); gap: .9rem 1.25rem; }
+}
 body.page--staff-app .detail-list dt { color: #b7cec3 !important; font-weight: 600; }
 body.page--staff-app .detail-list dd { color: #fffaf0 !important; }
-body.page--staff-app .invoice { overflow: hidden; border-color: rgb(233 216 171 / 24%); background: linear-gradient(145deg, #132a25, #0d1e1b) !important; }
-body.page--staff-app .invoice__title h2,
-body.page--staff-app .invoice__details strong,
-body.page--staff-app .invoice table td,
-body.page--staff-app .invoice table th { color: #fffaf0 !important; }
-body.page--staff-app .invoice__title p,
-body.page--staff-app .invoice__details small,
-body.page--staff-app .invoice__line-meta,
-body.page--staff-app .invoice__label,
-body.page--staff-app .invoice__empty-row td { color: #b7cec3 !important; }
-body.page--staff-app .invoice table thead th { color: #f3d99d !important; background: #17332d !important; }
-body.page--staff-app .invoice__balance th,
-body.page--staff-app .invoice__balance td { color: #f3d99d !important; background: #173b31 !important; }
-body.page--staff-app .invoice__balance.is-settled th,
-body.page--staff-app .invoice__balance.is-settled td { color: #70d7ae !important; }
+body.page--staff-app .invoice { border-color: rgb(233 216 171 / 24%); background: linear-gradient(145deg, #132a25, #0d1e1b) !important; }
+@media screen {
+    body.page--staff-app .invoice__title h2,
+    body.page--staff-app .invoice__details strong,
+    body.page--staff-app .invoice table td,
+    body.page--staff-app .invoice table th { color: #fffaf0 !important; }
+    body.page--staff-app .invoice__title p,
+    body.page--staff-app .invoice__details small,
+    body.page--staff-app .invoice__line-meta,
+    body.page--staff-app .invoice__label,
+    body.page--staff-app .invoice__empty-row td { color: #b7cec3 !important; }
+    body.page--staff-app .invoice table thead th { color: #f3d99d !important; background: #17332d !important; }
+    body.page--staff-app .invoice__balance th,
+    body.page--staff-app .invoice__balance td { color: #f3d99d !important; background: #173b31 !important; }
+    body.page--staff-app .invoice__balance.is-settled th,
+    body.page--staff-app .invoice__balance.is-settled td { color: #70d7ae !important; }
+}
 body.page--staff-app .actions { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; margin-top: 1.5rem; }

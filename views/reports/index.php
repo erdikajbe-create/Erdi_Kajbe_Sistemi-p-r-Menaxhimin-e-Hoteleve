@@ -26,6 +26,9 @@ $serviceChartItems = array_map(static fn (array $row): array => [
         <p class="muted"><?= e(tr('Raportet bazohen në pagesat dhe rezervimet e regjistruara.')) ?></p>
     </div>
     <div class="page-heading__actions report-exports">
+        <?php if (\HotelHub\Core\Auth::can('events.financial')): ?>
+            <a class="button button--light" href="/admin/reports/events?<?= e(http_build_query(['from' => $from, 'to' => $to])) ?>"><?= e(tr('Raporti financiar i eventeve')) ?></a>
+        <?php endif; ?>
         <a class="button button--light" href="/admin/reports.csv?<?= e(http_build_query(['from' => $from, 'to' => $to])) ?>"><?= e(tr('Eksporto Excel (CSV)')) ?></a>
         <a class="button" href="/admin/reports.pdf?<?= e(http_build_query(['from' => $from, 'to' => $to])) ?>"><?= e(tr('Shkarko PDF')) ?></a>
     </div>

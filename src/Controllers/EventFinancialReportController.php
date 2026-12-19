@@ -25,11 +25,22 @@ final readonly class EventFinancialReportController
 
     public function index(): void
     {
+        $this->renderReport(false);
+    }
+
+    public function printable(): void
+    {
+        $this->renderReport(true);
+    }
+
+    private function renderReport(bool $print): void
+    {
         Auth::requirePermission('events.financial');
         $filters = $this->filters($_GET);
         $report = $this->reports->report($filters);
         $maxMonthRevenue = max(array_map(static fn (array $row): float => (float) $row['revenue'], $report['months']) ?: [0]);
         Response::html(View::render('finance/event-report', [
+            'print' => $print,
             'title' => 'Raporti financiar i eventeve',
             'filters' => $filters,
             'report' => $report,
@@ -38,7 +49,7 @@ final readonly class EventFinancialReportController
             'statuses' => self::STATUSES,
             'maxMonthRevenue' => $maxMonthRevenue,
             'generatedAt' => date('Y-m-d H:i:s'),
-        ]));
+        ], !$print));
     }
 
     public function exportCsv(): never
@@ -77,16 +88,6 @@ final readonly class EventFinancialReportController
         foreach ($report['open_balances'] as $row) $this->csvRow($stream, [$row['code'], $row['title'], $row['space_name'], tr((string) $row['status']), $row['total_amount'], $row['collected'], $row['balance'], 'EUR']);
         fclose($stream);
         exit;
-    }
-
-    public function printable(): void
-    {
-        Auth::requirePermission('events.financial');
-        $filters = $this->filters($_GET);
-        Response::html(View::render('finance/event-report-print', [
-            'filters' => $filters,
-            'report' => $this->reports->report($filters),
-        ], false));
     }
 
     private function filters(array $query): array

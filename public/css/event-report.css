@@ -1,0 +1,68 @@
+.event-report-grid,
+.event-report-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
+    gap: 1rem;
+    margin-block: 1rem;
+}
+.event-report-stats {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+.event-report-grid > *,
+.event-report-stats > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.event-report-bars {
+    list-style: none;
+    padding: 0;
+}
+.event-report-bars li > div { display: grid; }
+.event-report-grid progress { width: 100%; accent-color: #279679; }
+.event-report-bars li,
+.event-report-statuses > * {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem;
+    justify-content: space-between;
+    padding-block: .4rem;
+}
+.event-report-bars :is(progress, meter) {
+    flex: 1 1 7rem;
+    max-width: 100%;
+    accent-color: #279679;
+}
+.event-report-table {
+    margin-block: 1rem;
+}
+.event-report-table .table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+}
+.event-print {
+    font: 11pt/1.45 system-ui, sans-serif;
+    color: #112f28;
+    margin: 2rem auto;
+    padding: 0 1rem;
+    max-width: 66rem;
+    overflow-wrap: anywhere;
+}
+.event-print h1 { font-size: 19pt; }
+.event-print h2 { font-size: 13pt; margin: .2rem 0; }
+.event-print .eyebrow { display: none; }
+.event-print .stat, .event-print .panel { border-top: 1px solid #8ba59c; }
+.event-print .stat__value { font-size: 15pt; font-weight: bold; margin: 0; }
+.event-print table { border-collapse: collapse; width: 100%; font-size: 9pt; }
+.event-print :is(th, td) { text-align: left; padding: .4rem; border-bottom: 1px solid #c5d5cf; }
+.event-print button { background: #163d33; color: white; padding: .7rem 1.2rem; border: 0; border-radius: .5rem; cursor: pointer; }
+@media print {
+    .event-print { margin: 0; padding: 0; font-size: 9pt; }
+    .event-print .event-report-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .event-print .event-report-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .event-print :is(button, .button) { display: none; }
+    .event-print .table-wrap { overflow: visible; }
+    .event-print table { table-layout: fixed; font-size: 8pt; }
+    .event-print :is(tr, li, .stat) { break-inside: avoid; }
+    .event-print .section-heading { break-after: avoid; }
+}
