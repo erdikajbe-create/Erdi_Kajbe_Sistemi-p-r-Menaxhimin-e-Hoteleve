@@ -11,10 +11,11 @@ use HotelHub\Core\Response;
 use HotelHub\Exceptions\AppException;
 use HotelHub\Exceptions\ValidationException;
 use HotelHub\Services\HotelAssistantService;
+use HotelHub\Services\AssistantUsage;
 
 final readonly class AssistantApiController
 {
-    public function __construct(private HotelAssistantService $assistant)
+    public function __construct(private HotelAssistantService $assistant, private AssistantUsage $usage)
     {
     }
 
@@ -54,6 +55,7 @@ final readonly class AssistantApiController
         }
 
         $user = $_SESSION['user'] ?? null;
+        $this->usage->message(Request::ip(), isset($user['id']) ? (int) $user['id'] : null);
         $userState = \is_array($user) && ($user['role'] ?? null) === 'guest'
             ? 'i kyçur si mysafir'
             : 'mysafir anonim';

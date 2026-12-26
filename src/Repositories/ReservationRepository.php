@@ -8,7 +8,7 @@ use PDO;
 
 final readonly class ReservationRepository
 {
-    private const SELECT_DETAILS = 'SELECT res.id, res.code, res.guest_id, res.room_id, res.created_by, res.rejection_reason, '
+    private const SELECT_DETAILS = 'SELECT res.id, res.confirm_by, res.code, res.guest_id, res.room_id, res.created_by, res.rejection_reason, '
         . "COALESCE(res.booking_language, gp.email_language, 'sq') AS booking_language, "
         . 'res.check_in, res.check_out, res.adults, res.children, res.status, res.total_amount, '
         . 'res.subtotal_amount, res.discount_percent, res.discount_amount, res.promotion_id, res.promotion_name, res.notes, '
@@ -100,7 +100,7 @@ final readonly class ReservationRepository
     public function lock(int $id): ?array
     {
         $statement = $this->pdo->prepare(
-            'SELECT res.id, res.room_id, r.room_type_id, res.status, res.adults, res.children, res.check_in, res.check_out, res.total_amount, '
+            'SELECT res.id, res.confirm_by, res.room_id, r.room_type_id, res.status, res.adults, res.children, res.check_in, res.check_out, res.total_amount, '
             . 'res.subtotal_amount, res.discount_percent, res.discount_amount, res.promotion_id, res.promotion_name, '
             . 'g.user_id AS guest_user_id FROM reservations res JOIN guests g ON g.id = res.guest_id '
             . 'JOIN rooms r ON r.id = res.room_id '
@@ -147,7 +147,7 @@ final readonly class ReservationRepository
      * @param array{status?: string, date?: string, q?: string, vip?: string} $filters
      * @return list<array<string, mixed>>
      */
-    public function search(array $filters, ?int $guestUserId = null, int $limit = 200): array
+    public function search(array $filters, ?int $guestUserId = null, ?int $limit = null, int $offset = 0): array
     {
         $where = [];
         $params = [];
@@ -183,11 +183,27 @@ final readonly class ReservationRepository
 
         $sql = self::SELECT_DETAILS
             . ($where === [] ? '' : 'WHERE ' . implode(' AND ', $where) . ' ')
-            . 'ORDER BY res.check_in DESC, res.id DESC LIMIT ' . max(1, min($limit, 500));
+            . 'ORDER BY res.check_in DESC, res.id DESC';
+        if ($limit !== null) $sql .= ' LIMIT ' . max(1, $limit) . ' OFFSET ' . max(0, $offset);
         $statement = $this->pdo->prepare($sql);
         $statement->execute($params);
 
         return $statement->fetchAll();
+    }
+
+    public function accountStats(int $userId): array
+    {
+        $statement = $this->pdo->prepare("SELECT COUNT(*) AS total,
+            COALESCE(SUM(status='pending'),0) AS pending,
+            COALESCE(SUM(check_in>=CURDATE() AND status NOT IN ('cancelled','no_show')),0) AS upcoming,
+            COALESCE(SUM(paid),0) AS paid,
+            COALESCE(SUM(IF(status='cancelled',0,GREATEST(total_amount+extras-paid,0))),0) AS balance
+            FROM (SELECT r.status, r.check_in, r.total_amount,
+                COALESCE((SELECT SUM(amount) FROM net_payments WHERE reservation_id=r.id),0) AS paid,
+                COALESCE((SELECT SUM(quantity*unit_price) FROM reservation_service WHERE reservation_id=r.id),0) AS extras
+                FROM reservations r JOIN guests g ON g.id=r.guest_id WHERE g.user_id=?) summary");
+        $statement->execute([$userId]);
+        return $statement->fetch();
     }
 
     // ---- shërbimet (rreshtat e faturës) ----
@@ -256,8 +272,8 @@ final readonly class ReservationRepository
     public function payments(int $reservationId): array
     {
         $statement = $this->pdo->prepare(
-            'SELECT p.id, p.amount, p.method, p.reference, p.paid_at, u.name AS received_by_name '
-            . 'FROM payments p LEFT JOIN users u ON u.id = p.received_by '
+            'SELECT p.id, p.amount, p.method, p.reference, p.paid_at, u.name AS received_by_name, f.status AS refund_status '
+            . 'FROM payments p LEFT JOIN payment_refunds f ON f.payment_id=p.id LEFT JOIN users u ON u.id = p.received_by '
             . 'WHERE p.reservation_id = :id ORDER BY p.paid_at, p.id',
         );
         $statement->execute(['id' => $reservationId]);
@@ -276,7 +292,7 @@ final readonly class ReservationRepository
             'SELECT '
             . '(SELECT COALESCE(SUM(quantity * unit_price), 0) FROM reservation_service WHERE reservation_id = :id_s) '
             . 'AS services_total, '
-            . '(SELECT COALESCE(SUM(amount), 0) FROM payments WHERE reservation_id = :id_p) AS paid_total',
+            . '(SELECT COALESCE(SUM(amount), 0) FROM net_payments WHERE reservation_id = :id_p) AS paid_total',
         );
         $statement->execute(['id_s' => $reservationId, 'id_p' => $reservationId]);
         $row = $statement->fetch();

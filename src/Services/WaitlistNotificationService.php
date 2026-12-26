@@ -10,7 +10,7 @@ use Throwable;
 
 final readonly class WaitlistNotificationService
 {
-    public function __construct(private WaitlistRepository $waitlist, private SmtpMailer $mailer, private ?AvailabilityRepository $availability = null)
+    public function __construct(private WaitlistRepository $waitlist, private EmailSender $mailer, private ?AvailabilityRepository $availability = null)
     {
     }
 

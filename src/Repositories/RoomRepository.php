@@ -69,8 +69,8 @@ final readonly class RoomRepository
             . "COALESCE((SELECT h.status FROM room_housekeeping h WHERE h.room_id = r.id), 'ready') AS housekeeping_status, "
             . 'rt.name AS room_type_name, rt.capacity, rt.base_price '
             . 'FROM rooms r JOIN room_types rt ON rt.id = r.room_type_id '
-            . 'WHERE r.room_type_id = :room_type_id AND r.status = \'available\' AND rt.capacity >= :guests '
-            . "AND COALESCE((SELECT h.status FROM room_housekeeping h WHERE h.room_id = r.id), 'ready') = 'ready' "
+            . 'WHERE r.room_type_id = :room_type_id AND r.status <> \'maintenance\' AND rt.capacity >= :guests '
+            . "AND (:arrival > CURDATE() OR (r.status='available' AND COALESCE((SELECT h.status FROM room_housekeeping h WHERE h.room_id=r.id),'ready')='ready')) "
             . 'AND NOT EXISTS (SELECT 1 FROM reservations res WHERE res.room_id = r.id '
             . 'AND res.status NOT IN (\'cancelled\', \'no_show\') '
             . 'AND res.check_in < :check_out AND res.check_out > :check_in) '
@@ -80,7 +80,7 @@ final readonly class RoomRepository
             'room_type_id' => $typeId,
             'guests' => $guests,
             'check_out' => $checkOut,
-            'check_in' => $checkIn,
+            'arrival' => $checkIn, 'check_in' => $checkIn,
         ]);
         $room = $statement->fetch();
 
@@ -95,15 +95,15 @@ final readonly class RoomRepository
             . "COALESCE((SELECT h.status FROM room_housekeeping h WHERE h.room_id = r.id), 'ready') AS housekeeping_status, "
             . 'rt.name AS room_type_name, rt.capacity, rt.base_price '
             . 'FROM rooms r JOIN room_types rt ON rt.id = r.room_type_id '
-            . "WHERE r.id = :room_id AND r.room_type_id = :room_type_id AND r.status = 'available' AND rt.capacity >= :guests "
-            . "AND COALESCE((SELECT h.status FROM room_housekeeping h WHERE h.room_id = r.id), 'ready') = 'ready' "
+            . "WHERE r.id = :room_id AND r.room_type_id = :room_type_id AND r.status <> 'maintenance' AND rt.capacity >= :guests "
+            . "AND (:arrival > CURDATE() OR (r.status='available' AND COALESCE((SELECT h.status FROM room_housekeeping h WHERE h.room_id=r.id),'ready')='ready')) "
             . 'AND NOT EXISTS (SELECT 1 FROM reservations res WHERE res.room_id = r.id '
             . "AND res.status NOT IN ('cancelled','no_show') AND res.check_in < :check_out AND res.check_out > :check_in) "
             . 'LIMIT 1 FOR UPDATE',
         );
         $statement->execute([
             'room_id' => $roomId, 'room_type_id' => $typeId, 'guests' => $guests,
-            'check_out' => $checkOut, 'check_in' => $checkIn,
+            'check_out' => $checkOut, 'arrival' => $checkIn, 'check_in' => $checkIn,
         ]);
         $room = $statement->fetch();
         return $room === false ? null : $room;
@@ -219,12 +219,13 @@ final readonly class RoomRepository
             . "(SELECT GROUP_CONCAT(a.name ORDER BY a.name SEPARATOR ', ') FROM amenity_room_type art "
             . " JOIN amenities a ON a.id = art.amenity_id WHERE art.room_type_id = rt.id) AS amenities "
             . "FROM rooms r JOIN room_types rt ON rt.id = r.room_type_id "
-            . "WHERE r.status NOT IN ('maintenance','cleaning') AND rt.capacity >= :guests "
+            . "WHERE r.status <> 'maintenance' AND rt.capacity >= :guests "
+            . "AND (:arrival > CURDATE() OR (r.status='available' AND COALESCE((SELECT h.status FROM room_housekeeping h WHERE h.room_id=r.id),'ready')='ready')) "
             . "AND NOT EXISTS (SELECT 1 FROM reservations x WHERE x.room_id = r.id "
             . "  AND x.status NOT IN ('cancelled','no_show') AND x.check_in < :check_out AND x.check_out > :check_in) "
             . "ORDER BY rt.base_price, r.number",
         );
-        $statement->execute(['guests' => $guests, 'check_in' => $checkIn, 'check_out' => $checkOut]);
+        $statement->execute(['guests' => $guests, 'arrival' => $checkIn, 'check_in' => $checkIn, 'check_out' => $checkOut]);
 
         return $statement->fetchAll();
     }

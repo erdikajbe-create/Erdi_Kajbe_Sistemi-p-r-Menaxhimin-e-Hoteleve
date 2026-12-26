@@ -16,9 +16,9 @@ final readonly class GiftVoucherRepository
     {
         $statement = $this->pdo->prepare(
             'INSERT INTO gift_vouchers (code, initial_amount, balance, expires_on, created_by) '
-            . 'VALUES (:code, :amount, :amount, :expires_on, :actor)',
+            . 'VALUES (:code, :amount, :balance, :expires_on, :actor)',
         );
-        $statement->execute(['code' => $code, 'amount' => $amount, 'expires_on' => $expiresOn, 'actor' => $actorId]);
+        $statement->execute(['code' => $code, 'amount' => $amount, 'balance' => $amount, 'expires_on' => $expiresOn, 'actor' => $actorId]);
         return $code;
     }
 

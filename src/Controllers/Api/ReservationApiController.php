@@ -25,9 +25,10 @@ final readonly class ReservationApiController
     public function index(): void
     {
         $user = Auth::requireLogin();
-        $rows = $this->reservations->listFor(Request::query(), $user);
+        $page = $this->reservations->pageFor(Request::query(), $user);
+        $rows = $page['reservations'];
         $includePrivate = $user['role'] !== 'finance';
-        Response::json(['success' => true, 'data' => array_map(
+        Response::json(['success' => true, 'page' => $page['page'], 'has_next' => $page['hasNext'], 'data' => array_map(
             static function (array $row) use ($includePrivate): array {
                 $data = self::present($row, $includePrivate);
                 if ($includePrivate) {
@@ -127,6 +128,7 @@ final readonly class ReservationApiController
             'code' => $row['code'],
             'status' => $row['status'],
             'rejected' => ($row['rejection_reason'] ?? null) !== null,
+            'confirm_by' => $row['status'] === 'pending' ? $row['confirm_by'] : null,
             'check_in' => $row['check_in'],
             'check_out' => $row['check_out'],
             'adults' => (int) $row['adults'],

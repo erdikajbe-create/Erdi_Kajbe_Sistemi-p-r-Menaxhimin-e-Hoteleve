@@ -26,7 +26,9 @@ final class RoomOperationsServiceTest extends DatabaseTestCase
         $checkIn = self::day(300);
         $checkOut = self::day(301);
         $availableRooms = (new RoomRepository(self::$pdo))->available($checkIn, $checkOut, 1);
-        self::assertNotContains(1, array_map('intval', array_column($availableRooms, 'id')));
+        self::assertContains(1, array_map('intval', array_column($availableRooms, 'id')));
+        $today = (new RoomRepository(self::$pdo))->available(self::day(0), self::day(1), 1);
+        self::assertNotContains(1, array_map('intval', array_column($today, 'id')));
 
         $service->changeHousekeepingStatus(1, 'ready', (int) self::STAFF['id']);
         self::assertSame('available', self::value('SELECT status FROM rooms WHERE id = 1'));

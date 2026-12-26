@@ -51,7 +51,7 @@ abstract class DatabaseTestCase extends TestCase
         $pdo->exec(sprintf('DROP DATABASE IF EXISTS `%s`', $database));
         $pdo->exec(sprintf('CREATE DATABASE `%s` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci', $database));
         $pdo->exec(sprintf('USE `%s`', $database));
-        foreach (SqlScript::files(dirname(__DIR__, 2) . '/database') as $file) {
+        foreach (SqlScript::files(dirname(__DIR__, 2) . '/database', true) as $file) {
             SqlScript::runFile($pdo, $file);
         }
 

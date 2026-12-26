@@ -32,7 +32,7 @@ final readonly class DashboardRepository
             . "(SELECT COUNT(*) FROM reservations WHERE check_out < :today_o AND status = 'checked_in') "
             . 'AS overdue_departures, '
             . "(SELECT COUNT(*) FROM reservations WHERE status = 'pending') AS pending_reservations, "
-            . '(SELECT COALESCE(SUM(amount), 0) FROM payments WHERE paid_at >= :month_start AND paid_at < :next_month) '
+            . '(SELECT COALESCE(SUM(amount), 0) FROM net_payments WHERE paid_at >= :month_start AND paid_at < :next_month) '
             . 'AS month_revenue',
         );
         $statement->execute([
@@ -83,7 +83,7 @@ final readonly class DashboardRepository
     public function revenueByMonth(string $fromMonthStart): array
     {
         $statement = $this->pdo->prepare(
-            "SELECT DATE_FORMAT(paid_at, '%Y-%m') AS month, SUM(amount) AS revenue FROM payments "
+            "SELECT DATE_FORMAT(paid_at, '%Y-%m') AS month, SUM(amount) AS revenue FROM net_payments "
             . 'WHERE paid_at >= :from GROUP BY month ORDER BY month',
         );
         $statement->execute(['from' => $fromMonthStart . ' 00:00:00']);

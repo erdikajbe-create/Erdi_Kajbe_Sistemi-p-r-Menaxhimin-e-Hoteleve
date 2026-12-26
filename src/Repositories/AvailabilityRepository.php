@@ -24,14 +24,14 @@ final readonly class AvailabilityRepository
             'SELECT rt.id AS room_type_id, rt.name AS room_type_name, rt.name_en AS room_type_name_en, rt.capacity, rt.base_price, rt.image_path, '
             . 'DATEDIFF(:nights_out, :nights_in) AS nights, '
             . 'CAST(rt.base_price * DATEDIFF(:total_out, :total_in) AS DECIMAL(10,2)) AS total_amount, '
-            . 'SUM(CASE WHEN r.status = \'available\' AND COALESCE(h.status, \'ready\') = \'ready\' '
+            . 'SUM(CASE WHEN (:arrival > CURDATE() OR (r.status = \'available\' AND COALESCE(h.status, \'ready\') = \'ready\')) '
             . 'AND NOT EXISTS (SELECT 1 FROM reservations res WHERE res.room_id = r.id '
             . 'AND res.status NOT IN (\'cancelled\', \'no_show\') '
             . 'AND res.check_in < :overlap_out AND res.check_out > :overlap_in) THEN 1 ELSE 0 END) AS available_count '
             . 'FROM rooms r JOIN room_types rt ON rt.id = r.room_type_id '
             . 'LEFT JOIN room_housekeeping h ON h.room_id = r.id '
             . "WHERE r.status <> 'maintenance' AND rt.capacity >= :guests" . $typeFilter . ' '
-            . 'GROUP BY rt.id, rt.name, rt.name_en, rt.capacity, rt.base_price ORDER BY rt.base_price, rt.name',
+            . 'GROUP BY rt.id, rt.name, rt.name_en, rt.capacity, rt.base_price, rt.image_path ORDER BY rt.base_price, rt.name',
         );
         $parameters = [
             'nights_out' => $checkOut,
@@ -39,7 +39,7 @@ final readonly class AvailabilityRepository
             'total_out' => $checkOut,
             'total_in' => $checkIn,
             'overlap_out' => $checkOut,
-            'overlap_in' => $checkIn,
+            'arrival' => $checkIn, 'overlap_in' => $checkIn,
             'guests' => $guests,
         ];
         if ($roomTypeId !== null) {
@@ -71,12 +71,12 @@ final readonly class AvailabilityRepository
             . 'rt.name_en AS room_type_name_en, rt.capacity, rt.base_price, rt.image_path '
             . 'FROM rooms r JOIN room_types rt ON rt.id = r.room_type_id '
             . 'LEFT JOIN room_housekeeping h ON h.room_id = r.id '
-            . "WHERE r.status = 'available' AND COALESCE(h.status, 'ready') = 'ready' AND rt.capacity >= :guests "
+            . "WHERE r.status <> 'maintenance' AND (:arrival > CURDATE() OR (r.status = 'available' AND COALESCE(h.status, 'ready') = 'ready')) AND rt.capacity >= :guests "
             . 'AND NOT EXISTS (SELECT 1 FROM reservations res WHERE res.room_id = r.id '
             . "AND res.status NOT IN ('cancelled','no_show') AND res.check_in < :overlap_out AND res.check_out > :overlap_in) "
             . $typeFilter . ' ORDER BY rt.base_price, rt.name, r.number',
         );
-        $parameters = ['guests' => $guests, 'overlap_out' => $checkOut, 'overlap_in' => $checkIn];
+        $parameters = ['guests' => $guests, 'overlap_out' => $checkOut, 'arrival' => $checkIn, 'overlap_in' => $checkIn];
         if ($roomTypeId !== null) $parameters['room_type_id'] = $roomTypeId;
         $statement->execute($parameters);
         return array_map(static fn (array $row): array => [

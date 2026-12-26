@@ -203,6 +203,11 @@ final readonly class ReservationService
                 'total_amount' => $totalAmount,     // RB05
                 'notes' => $data['notes'],
             ]);
+            if (!$isStaff) {
+                $minutes = max(1, (int) ($_ENV['PENDING_CONFIRM_MINUTES'] ?? 1440));
+                $deadline = ($this->clock)()->modify("+$minutes minutes")->format('Y-m-d H:i:s');
+                $this->pdo->prepare('UPDATE reservations SET confirm_by=? WHERE id=?')->execute([$deadline, $reservationId]);
+            }
             $this->pricing?->saveReservationRates($reservationId, $quote['nightly_rates']);
             $this->auditLogs?->record((int) $user['id'], 'reservation.created', 'reservation', $reservationId, null, [
                 'guest_id' => $guestId,
@@ -244,6 +249,7 @@ final readonly class ReservationService
             if ($status === null || !in_array($status, [ReservationStatus::Pending, ReservationStatus::Confirmed], true)) {
                 throw new AppException('Rezervimi mund të ndryshohet vetëm para check-in.', 422, null, 'RESERVATION_LOCKED');
             }
+            $this->assertWithinDeadline($reservation);
             $this->assertNoPendingOnlinePayment($id);
 
             $data = $this->validateUpdate($input);
@@ -407,7 +413,7 @@ final readonly class ReservationService
      * @param User $user
      * @return list<array<string, mixed>>
      */
-    public function listFor(array $filters, array $user): array
+    public function listFor(array $filters, array $user, ?int $limit = null, int $offset = 0): array
     {
         $status = ReservationStatus::tryFrom(Input::string($filters, 'status'));
         $clean = [
@@ -421,7 +427,29 @@ final readonly class ReservationService
             $clean['vip'] = $vip;
         }
 
-        return $this->reservations->search($clean, self::canViewAllReservations($user) ? null : (int) $user['id']);
+        return $this->reservations->search($clean, self::canViewAllReservations($user) ? null : (int) $user['id'], $limit, $offset);
+    }
+
+    public function pageFor(array $filters, array $user): array
+    {
+        $page = max(1, min(10000000, (int) Input::string($filters, 'page')));
+        $size = 25;
+        $rows = $this->listFor($filters, $user, $size + 1, ($page - 1) * $size);
+        return ['page' => $page, 'hasNext' => count($rows) > $size, 'reservations' => array_slice($rows, 0, $size)];
+    }
+
+    public function exportFor(array $filters, array $user): \Generator
+    {
+        for ($offset = 0; ; $offset += 500) {
+            $batch = $this->listFor($filters, $user, 500, $offset);
+            yield from $batch;
+            if (count($batch) < 500) break;
+        }
+    }
+
+    public function accountStats(int $userId): array
+    {
+        return $this->reservations->accountStats($userId);
     }
 
     // ------------------------------------------------------------------ statuset
@@ -436,6 +464,7 @@ final readonly class ReservationService
         $this->requireStaff($user);
         $this->transaction(function () use ($id, $user): void {
             $reservation = $this->lockReservation($id);
+            $this->assertWithinDeadline($reservation);
             $this->transition($reservation, ReservationStatus::Confirmed, (int) $user['id']);
         });
         return $this->notifications?->reservationChanged($id, 'confirmed') ?? false;
@@ -466,13 +495,11 @@ final readonly class ReservationService
         if (mb_strlen($reason) > 500) {
             throw new ValidationException(['reason' => 'Arsyeja nuk mund të kalojë 500 karaktere.']);
         }
-        $vacancy = null;
-        $this->transaction(function () use ($id, $user, $reason, $rejected, &$vacancy): void {
+        $vacancy = $this->transaction(function () use ($id, $user, $reason, $rejected): array {
             $reservation = $this->lockReservation($id);
             if ($rejected && $reservation['status'] !== ReservationStatus::Pending->value) {
                 throw new AppException('Vetëm kërkesat në pritje mund të refuzohen.', 409);
             }
-            $this->assertNoPendingOnlinePayment($id);
 
             if (!self::isStaff($user)) {
                 if ((int) $reservation['guest_user_id'] !== (int) $user['id']) {
@@ -491,29 +518,71 @@ final readonly class ReservationService
             $this->transition($reservation, ReservationStatus::Cancelled, (int) $user['id'], [
                 ($rejected ? 'rejection_reason' : 'cancellation_reason') => $reason === '' ? null : $reason,
             ]);
-            $vacancy = $reservation;
+            (new RefundService($this->pdo))->enqueue($id);
+            return $reservation;
         });
         $sent = $this->notifications?->reservationChanged($id, $rejected ? 'rejected' : 'cancelled');
-        if (is_array($vacancy)) {
-            $this->waitlistNotifications?->roomBecameAvailable(
-                (string) $vacancy['check_in'], (string) $vacancy['check_out'], (int) $vacancy['room_type_id'],
-            );
-        }
+        $this->waitlistNotifications?->roomBecameAvailable(
+            (string) $vacancy['check_in'], (string) $vacancy['check_out'], (int) $vacancy['room_type_id'],
+        );
         return $sent ?? false;
     }
 
-    /** Mark a confirmed reservation as a no-show after its full stay window has passed. */
+    private function assertWithinDeadline(array $reservation): void
+    {
+        if ($reservation['status'] === 'pending' && $reservation['confirm_by'] && $reservation['confirm_by'] <= ($this->clock)()->format('Y-m-d H:i:s')) {
+            throw new AppException('Afati i konfirmimit ka skaduar.', 409, null, 'CONFIRMATION_EXPIRED');
+        }
+    }
+
+    public function expirePending(): int
+    {
+        $now = ($this->clock)()->format('Y-m-d H:i:s');
+        $due = $this->pdo->prepare("SELECT id FROM reservations WHERE status='pending' AND confirm_by<=? ORDER BY confirm_by LIMIT 500");
+        $due->execute([$now]);
+        $count = 0;
+        foreach ($due->fetchAll(PDO::FETCH_COLUMN) as $id) {
+            $vacancy = $this->transaction(function () use ($id, $now): ?array {
+                $r = $this->lockReservation((int) $id);
+                if ($r['status'] !== 'pending' || !$r['confirm_by'] || $r['confirm_by'] > $now) return null;
+                $this->transition($r, ReservationStatus::Cancelled, null, ['cancellation_reason' => 'Afati i konfirmimit ka skaduar.']);
+                (new RefundService($this->pdo))->enqueue((int) $id);
+                return $r;
+            });
+            if ($vacancy) {
+                $this->waitlistNotifications?->roomBecameAvailable($vacancy['check_in'], $vacancy['check_out'], (int) $vacancy['room_type_id']);
+                $count++;
+            }
+        }
+        return $count;
+    }
+
+    public function confirmRefund(int $id, int $payment, array $user): void
+    {
+        $this->requirePaymentPermission($user);
+        (new RefundService($this->pdo))->confirmManual($id, $payment, (int) $user['id']);
+    }
+
+    public function noShowDeadline(string $checkIn): DateTimeImmutable
+    {
+        $cutoff = $_ENV['NO_SHOW_TIME'] ?? '22:00';
+        if (!preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $cutoff)) $cutoff = '22:00';
+        return new DateTimeImmutable($checkIn . ' ' . $cutoff);
+    }
+
     public function markNoShow(int $id, array $user): void
     {
         $this->requireStaff($user);
-        $this->transaction(function () use ($id, $user): void {
+        $vacancy = $this->transaction(function () use ($id, $user): array {
             $reservation = $this->lockReservation($id);
-            if ($reservation['status'] !== ReservationStatus::Confirmed->value
-                || $reservation['check_out'] >= $this->today()) {
-                throw new AppException('Mosparaqitja regjistrohet pasi të ketë kaluar data e largimit.', 422, null, 'NO_SHOW_NOT_ALLOWED');
+            $deadline = $this->noShowDeadline($reservation['check_in']);
+            if ($reservation['status'] !== ReservationStatus::Confirmed->value || ($this->clock)() < $deadline) {
+                throw new AppException('Mosparaqitja lejohet pas ' . $deadline->format('d.m.Y H:i'), 422, null, 'NO_SHOW_NOT_ALLOWED');
             }
             $this->transition($reservation, ReservationStatus::NoShow, (int) $user['id']);
+            return $reservation;
         });
+        $this->waitlistNotifications?->roomBecameAvailable($vacancy['check_in'], $vacancy['check_out'], (int) $vacancy['room_type_id']);
         $this->notifications?->reservationChanged($id, 'no_show');
     }
 
@@ -644,6 +713,7 @@ final readonly class ReservationService
 
         $this->transaction(function () use ($id, $serviceId, $quantity, $user): void {
             $reservation = $this->lockReservation($id);
+            $this->assertWithinDeadline($reservation);
             $this->assertNoPendingOnlinePayment($id);
             $status = ReservationStatus::from($reservation['status']);
             if (!in_array($status, [ReservationStatus::Confirmed, ReservationStatus::CheckedIn], true)) {
@@ -724,6 +794,7 @@ final readonly class ReservationService
                 if ($samePayment) return (int) $existing['id'];
                 throw new AppException('This payment form was already used. Refresh the page.', 409, null, 'PAYMENT_REQUEST_REPLAYED');
             }
+            $this->assertWithinDeadline($reservation);
             $this->assertNoPendingOnlinePayment($id);
             if (!ReservationStatus::from($reservation['status'])->isOpen()) {
                 throw new AppException(
@@ -735,7 +806,7 @@ final readonly class ReservationService
             }
 
             // Pa këtë kontroll, një pagesë më e madhe se bilanci e bën check-out-in të pamundur
-            // (RB08 kërkon bilanc saktësisht 0 dhe rimbursimet janë jashtë scope-it).
+            // RB08 kërkon bilanc saktësisht 0.
             $balance = $this->balance($reservation);
             if (Money::compare(Money::normalize($amount), $balance) > 0) {
                 throw new ValidationException([
@@ -776,6 +847,7 @@ final readonly class ReservationService
             $reservation = $this->lockReservation($id);
             if ((int) $reservation['guest_user_id'] !== (int) $user['id']) throw new AppException('Nuk keni qasje në këtë rezervim.', 403);
             if (!ReservationStatus::from($reservation['status'])->isOpen()) throw new AppException('Kuponi mund të përdoret vetëm për rezervim aktiv.', 422);
+            $this->assertWithinDeadline($reservation);
             $this->assertNoPendingOnlinePayment($id);
             $balance = $this->balance($reservation);
             if (Money::compare($balance, '0') <= 0) throw new AppException('Rezervimi nuk ka bilanc të mbetur.', 422);
@@ -1053,7 +1125,7 @@ final readonly class ReservationService
         ]);
     }
 
-    private function transition(array $reservation, ReservationStatus $target, int $actorId, array $metadata = []): void
+    private function transition(array $reservation, ReservationStatus $target, ?int $actorId, array $metadata = []): void
     {
         $current = ReservationStatus::from($reservation['status']);
         if (!$current->canTransitionTo($target)) {
@@ -1073,7 +1145,7 @@ final readonly class ReservationService
 
     private function assertNoPendingOnlinePayment(int $reservationId): void
     {
-        if ($this->stripePayments?->hasPending($reservationId)) {
+        if (($this->stripePayments ?? new StripePaymentRepository($this->pdo))->hasPending($reservationId)) {
             throw new AppException('Ka një pagesë online në proces. Prisni përfundimin ose skadimin e Checkout para ndryshimit.', 409, null, 'ONLINE_PAYMENT_PENDING');
         }
     }

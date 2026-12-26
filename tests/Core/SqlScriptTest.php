@@ -28,7 +28,7 @@ final class SqlScriptTest extends TestCase
 
     public function testAllMigrationsCanBeParsed(): void
     {
-        foreach (SqlScript::files(dirname(__DIR__, 2) . '/database') as $file) {
+        foreach (SqlScript::files(dirname(__DIR__, 2) . '/database', true) as $file) {
             self::assertNotEmpty(SqlScript::split((string) file_get_contents($file)), basename($file));
         }
     }

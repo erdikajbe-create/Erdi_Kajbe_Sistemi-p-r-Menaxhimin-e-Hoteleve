@@ -1,0 +1,33 @@
+/* Narrow layouts share the same actions and data as the desktop views. */
+.staff-editor { padding: 1rem 0; border-top: 1px solid rgb(150 160 155 / 35%); }
+.staff-editor summary { cursor: pointer; padding-block: .55rem; }
+.staff-editor .form-grid { margin-top: 1rem; align-items: end; }
+.staff-editor label { display: grid; gap: .45rem; }
+nav.page-heading__actions { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; margin-top: 1rem; }
+@media screen and (max-width: 600px) {
+    body:not(.page--staff-app) .site-header.ui-header-ready:not(.site-header--home) {
+        flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: nowrap;
+    }
+    .staff-shell, .staff-workspace, .staff-main, .detail-layout, .panel, .form-grid > *,
+    .reservation-filters > *, .page-heading > *, .event-queue-heading > * { min-width: 0; max-width: 100%; }
+    .staff-main, .detail-layout, .panel { overflow-wrap: anywhere; }
+    .staff-main .form-grid, .reservation-filters, .detail-layout, .invoice__details,
+    .event-manage-form, .panel .form-grid { grid-template-columns: minmax(0, 1fr); }
+    .form-grid > .form-grid__wide { grid-column: 1 / -1; }
+    .page-heading__actions, .section-heading, .event-queue-heading, .decision-row, .payment-list li,
+    .booking-decisions, .inline-form, .filter-form__actions { flex-wrap: wrap; gap: .65rem; }
+    .page-heading__actions .button, .stripe-checkout-form .button, .form-grid .button { width: 100%; }
+    .panel .button, .page-heading .button { white-space: normal; min-height: 44px; line-height: 1.35; text-align: center; }
+    .panel :is(input:not([type=checkbox],[type=radio]), select, textarea) {
+        box-sizing: border-box; min-width: 0; max-width: 100%; min-height: 44px; font-size: 16px;
+    }
+    .panel .table-wrap { max-width: 100%; overflow-x: auto; }
+    .panel .responsive-table, .panel .responsive-table td { min-width: 0; white-space: normal; }
+    .panel .responsive-table td::before { overflow-wrap: normal; }
+    .panel .responsive-table td:has(form) { display: block; }
+    .invoice table { min-width: 0; width: 100%; }
+    .invoice :is(td,th) { padding-inline: .45rem; white-space: normal; }
+    .invoice .num { white-space: nowrap; }
+    .payment-list li > span, .booking-decisions form, .event-queue-count { min-width: 0; max-width: 100%; }
+    .staff-main pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+}

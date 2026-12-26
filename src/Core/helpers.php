@@ -36,6 +36,9 @@ if (!function_exists('date_al')) {
             return $value;
         }
 
+        if (\HotelHub\Core\Locale::current() === 'en') {
+            return $date->format($withTime ? 'j F Y, H:i' : 'j F Y');
+        }
         $months = [
             1 => 'janar', 2 => 'shkurt', 3 => 'mars', 4 => 'prill',
             5 => 'maj', 6 => 'qershor', 7 => 'korrik', 8 => 'gusht',
@@ -53,7 +56,7 @@ if (!function_exists('reservation_badge')) {
         $reservationStatus = ReservationStatus::tryFrom($status);
         $label = $status === 'rejected' ? tr('Refuzuar') : ($reservationStatus?->label() ?? $status);
 
-        return '<span class="status-badge status-badge--' . e($status) . '">' . e($label) . '</span>';
+        return '<span class="status-badge status-badge--' . e($status) . '">' . e(tr($label)) . '</span>';
     }
 }
 

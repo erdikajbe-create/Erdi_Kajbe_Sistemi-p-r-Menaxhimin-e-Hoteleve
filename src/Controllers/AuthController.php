@@ -51,8 +51,30 @@ final readonly class AuthController
             ]), $exception->getStatusCode());
         }
 
-        Flash::add('success', 'Llogaria u krijua me sukses. Tani mund të hyni.');
+        Flash::add('success', 'Kontrolloni emailin për të verifikuar llogarinë brenda 60 minutave.');
         Response::redirect('/login');
+    }
+
+    public function verifyEmail(): void
+    {
+        $verified = $this->auth->verifyEmail(Input::string($_GET, 'token'));
+        Flash::add($verified ? 'success' : 'error', $verified
+            ? 'Emaili u verifikua. Tani mund të hyni.'
+            : 'Lidhja ka skaduar ose është përdorur. Provoni të hyni për ta ridërguar.');
+        Response::redirect('/login');
+    }
+
+    public function updateStaff(string $id): void
+    {
+        $actor = Auth::requireRole('admin');
+        Csrf::verifyRequest();
+        try {
+            $this->auth->updateStaff((int) $id, $_POST, (int) $actor['id']);
+            Flash::add('success', 'Llogaria u përditësua dhe sesionet aktive u mbyllën.');
+        } catch (AppException $error) {
+            Flash::add('error', $error->getMessage());
+        }
+        Response::redirect('/admin/staff');
     }
 
     public function loginForm(): void

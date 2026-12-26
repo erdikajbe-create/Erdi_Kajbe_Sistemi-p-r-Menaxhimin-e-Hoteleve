@@ -24,6 +24,8 @@ final readonly class StripeWebhookController
         $session = $event['data']['object'];
         if ($type === 'checkout.session.expired') {
             $this->payments->expireSession((string) ($session['id'] ?? ''));
+        } elseif ($type === 'checkout.session.completed' && ($session['payment_status'] ?? '') === 'unpaid') {
+            $this->payments->markProcessing((string) ($session['id'] ?? ''));
         } elseif ($type === 'checkout.session.async_payment_failed') {
             $this->payments->failSession((string) ($session['id'] ?? ''));
         } elseif (in_array($type, ['checkout.session.completed', 'checkout.session.async_payment_succeeded'], true)

@@ -14,9 +14,9 @@ use RuntimeException;
 final class SqlScript
 {
     /**
-     * @return list<string> skedarët sipas rendit: migrimet e numëruara, pastaj seed.sql
+     * @return list<string> skedarët sipas rendit: migrimet e numëruara, pastaj skedarët demo vetëm kur kërkohen
      */
-    public static function files(string $databaseDir, bool $withSeed = true): array
+    public static function files(string $databaseDir, bool $withSeed = false): array
     {
         $files = glob($databaseDir . '/migrations/*.sql');
         if ($files === false) {

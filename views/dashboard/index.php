@@ -4,7 +4,7 @@ $maxRevenue = max(array_map(static fn (array $row): float => (float) $row['reven
 $unoccupiedRooms = max(0, $stats['total_rooms'] - $stats['occupied_rooms']);
 ?>
 <section class="page-heading page-heading--split">
-    <div><p class="eyebrow"><?= e(tr('Pasqyra e ditës')) ?></p><h1>Dashboard</h1><p class="muted"><?= e(date_al($today)) ?></p></div>
+    <div><p class="eyebrow"><?= e(tr('Pasqyra e ditës')) ?></p><h1><?= e(tr('Dashboard')) ?></h1><p class="muted"><?= e(date_al($today)) ?></p></div>
     <a class="button" href="/reservations/create">+ <?= e(tr('Rezervim i ri')) ?></a>
 </section>
 

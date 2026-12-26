@@ -58,7 +58,7 @@ final readonly class ReservationController
 
         Response::html(View::render('reservations/index', [
             'title' => $isStaff ? 'Rezervimet' : ($canViewAll ? 'Rezervime për financa' : 'Rezervimet e mia'),
-            'reservations' => $this->reservations->listFor($filters, $user),
+            ...$this->reservations->pageFor($filters, $user),
             'filters' => $filters,
             'isStaff' => $isStaff,
             'user' => $user,
@@ -67,14 +67,14 @@ final readonly class ReservationController
             'isFinance' => $user['role'] === 'finance',
             'canViewAll' => $canViewAll,
             'statuses' => ReservationStatus::cases(),
-            'scripts' => $isStaff ? ['/js/reservations-search.js?v=2'] : [],
+            'scripts' => $isStaff ? ['/js/reservations-search.js?v=3'] : [],
         ]));
     }
 
     public function exportCsv(): never
     {
         $user = Auth::requireRole('admin', 'receptionist');
-        $rows = $this->reservations->listFor(Input::safeValues($_GET), $user);
+        $rows = $this->reservations->exportFor(Input::safeValues($_GET), $user);
         header('Content-Type: text/csv; charset=UTF-8');
         header('Content-Disposition: attachment; filename="hotel-erdi-rezervimet-' . date('Y-m-d') . '.csv"');
         header('Cache-Control: no-store');
@@ -181,6 +181,11 @@ final readonly class ReservationController
     public function cancel(string $id): void
     {
         $this->action($id, fn (array $user) => $this->reservations->cancel((int) $id, $user, Input::string($_POST, 'reason')), 'Rezervimi u anulua.');
+    }
+
+    public function confirmRefund(string $id, string $payment): void
+    {
+        $this->action($id, fn (array $user) => $this->reservations->confirmRefund((int) $id, (int) $payment, $user), 'Rimbursimi u konfirmua.');
     }
 
     public function markNoShow(string $id): void
@@ -300,6 +305,7 @@ final readonly class ReservationController
             'isGuest' => $user['role'] === 'guest',
             'canPay' => Auth::can('payments.record'),
             'paymentIdempotencyKey' => $old['idempotency_key'] ?? bin2hex(random_bytes(32)),
+            'noShowDeadline' => $this->reservations->noShowDeadline($reservation['check_in']),
             'canCheckInToday' => StayRules::canCheckInOn($reservation['check_in'], $reservation['check_out'], date('Y-m-d'))
                 && $reservation['room_status'] === 'available'
                 && ($reservation['housekeeping_status'] ?? 'ready') === 'ready',

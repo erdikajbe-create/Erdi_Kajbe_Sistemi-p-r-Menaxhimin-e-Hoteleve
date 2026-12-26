@@ -30,7 +30,7 @@ final readonly class AuthApiController
     {
         Csrf::verifyRequest();
         $this->auth->registerGuest(Request::input());
-        Response::json(['success' => true, 'message' => 'Llogaria u krijua.'], 201);
+        Response::json(['success' => true, 'message' => 'Kontrolloni emailin për të verifikuar llogarinë brenda 60 minutave.'], 201);
     }
 
     public function login(): void

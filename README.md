@@ -33,6 +33,11 @@ Ndërtohet me PHP 8.3, PDO, MySQL 8 dhe pamje PHP/CSS pa build tools.
    Setup-i përdor një databazë të re ose bosh dhe **nuk i fshin databazat/tabelat**.
    Nëse databaza e konfiguruar ka tabela, skripti ndalet; zgjidh një databazë të re.
 
+   Në një instalim pa demo vendos një fjalëkalim unik prej 12–72 bajtësh në
+   variablën e përkohshme të procesit `HOTELHUB_ADMIN_PASSWORD`. Ekzekuto
+   `php bin/create_admin.php admin@hoteli.example` me emailin tënd dhe hiqe
+   variablën. Skripti ndalet nëse ekziston një administrator.
+
 3. Nise aplikacionin nga rrënja:
 
    ```powershell
@@ -95,7 +100,7 @@ zhvillimit kundrejt serverit real të email-it.
 
 Për Stripe vendos `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` dhe valutën. Në Stripe Dashboard
 regjistro endpoint-in `https://domeni-yt/webhooks/stripe` për `checkout.session.completed`,
-`checkout.session.async_payment_succeeded` dhe `checkout.session.expired`. Vetëm webhook-u i
+`checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed` dhe `checkout.session.expired`. Vetëm webhook-u i
 verifikuar regjistron pagesën; çelësat dhe të dhënat e kartës nuk ruhen në aplikacion.
 Rezervimet e vjetra dhe pagesa në recepsion vazhdojnë të punojnë.
 
@@ -128,9 +133,28 @@ përmban `DROP DATABASE IF EXISTS hotelhub`; ky veprim fshin databazën ekzistue
 Për instalim të sigurt lokal rekomandohet `database/setup.php`, i cili ndalon kur
 databaza ka tabela.
 
+## Migrimet 053 dhe 054
+
+Për një instalim ekzistues krijo kopje rezervë dhe ekzekuto
+`php database/apply_updates.php` me shërbimin MariaDB/MySQL aktiv.
+Në Windows përdor `C:\xampp11\php\php.exe` nëse PHP mungon në PATH.
+Importet e vjetra SQL duhen përditësuar para përdorimit të këtij versioni.
+
+Për Windows Task Scheduler përdor të njëjtën dosje pune dhe program PHP si
+te kujtesat e mbërritjes. Krijo dy detyra që ekzekutohen çdo minutë.
+
+- `bin/process_waitlist.php` anulon rezervimet me afat të skaduar dhe njofton radhën.
+- `bin/process_refunds.php` kërkon rimbursimet e plota në Stripe dhe kontrollon rezultatet në pritje. Kjo komandë mund të kthejë para reale kur përdor çelës prodhimi.
+
+Për verifikim emaili cakto `APP_URL` dhe parametrat `SMTP_*`.
+[Udhëzuesi i ndryshimeve](docs/PROJECT_UPDATES.md) shpjegon konfigurimin, kufijtë e asistentit,
+rikuperimin e migrimeve dhe mënyrën e testimit.
+
 ## Llogaritë demo
 
-Pas setup-it mund të hysh me llogaritë demo:
+Instalimi normal krijon skemën pa llogari demo. Për demonstrim në një databazë
+të re, cakto `APP_ENV=local` dhe ekzekuto `php database/setup.php --demo`.
+Vetëm ky variant ngarkon të dhënat e mëposhtme.
 
 | Roli | Email | Fjalëkalimi |
 |---|---|---|
@@ -138,7 +162,7 @@ Pas setup-it mund të hysh me llogaritë demo:
 | Recepsionist | `recepsion.123@hotelhub.test` | `HotelHub2026` |
 | Mysafir | `besa@example.test` | `password` |
 
-Ndrysho kredencialet demo para përdorimit jashtë ambientit lokal.
+Mbaji këto llogari vetëm në databazën lokale të demonstrimit. Përditësimet nuk çaktivizojnë automatikisht llogari ekzistuese.
 
 Instalimi i ri regjistron 30 dhoma fillestare në katër lloje. Administratori
 mund të shtojë dhoma të tjera te **Dhomat** (`/rooms`); numrat 109+, 209+,
@@ -194,7 +218,7 @@ mund të shtojë dhoma të tjera te **Dhomat** (`/rooms`); numrat 109+, 209+,
   `php bin/send_arrival_reminders.php`. Caktoje të ekzekutohet çdo ditë dhe vendos
   `HOTEL_ADDRESS` në `.env`.
 - Ofertat e skaduara të listës së pritjes kalojnë te mysafiri pasues kur dhoma
-  është ende e lirë. Cakto `php bin/process_waitlist.php` të ekzekutohet çdo orë.
+  është ende e lirë. Cakto `php bin/process_waitlist.php` të ekzekutohet çdo minutë.
 - Konfirmim, anulim, check-in dhe check-out me kalime të vlefshme statusi.
 - Katalog shërbimesh, çmime të ruajtura në momentin e shtimit, pagesa të
   pjesshme/të plota dhe faturë me total e bilanc.

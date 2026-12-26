@@ -1,6 +1,7 @@
 document.addEventListener('DOMContentLoaded', () => {
     const form = document.querySelector('#reservation-search');
     if (!form) return;
+    const english = document.documentElement.lang === 'en';
     const input = form.querySelector('[name="q"]');
     const clear = form.querySelector('.clear-search');
     const status = form.querySelector('.search-status');
@@ -10,7 +11,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const search = async () => {
         if (request) request.abort();
         request = new AbortController();
-        status.textContent = 'Duke kërkuar…';
+        status.textContent = english ? 'Searching…' : 'Duke kërkuar…';
         results.setAttribute('aria-busy', 'true');
         const query = new URLSearchParams(new FormData(form));
         history.replaceState(null, '', `/reservations?${query.toString()}`);
@@ -21,10 +22,12 @@ document.addEventListener('DOMContentLoaded', () => {
             const page = new DOMParser().parseFromString(await response.text(), 'text/html');
             const updated = page.querySelector('#reservation-results');
             if (!updated) throw new Error('Kërkimi dështoi.');
+            const exportLink = document.getElementById('reservation-export');
+            if (exportLink) exportLink.href = '/reservations/export.csv?' + query;
             results.replaceChildren(...updated.childNodes);
-            status.textContent = results.querySelectorAll('tbody tr').length + ' rezervime u gjetën.';
+            status.textContent = results.querySelectorAll('tbody tr').length + (english ? ' bookings on this page.' : ' rezervime në këtë faqe.');
         } catch (error) {
-            if (error.name !== 'AbortError') status.textContent = 'Kërkimi dështoi. Shtypni Enter për ta provuar sërish.';
+            if (error.name !== 'AbortError') status.textContent = english ? 'Search failed. Press Enter to retry.' : 'Kërkimi dështoi. Shtypni Enter për ta provuar sërish.';
         } finally {
             results.removeAttribute('aria-busy');
         }

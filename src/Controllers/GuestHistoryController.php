@@ -33,7 +33,7 @@ final readonly class GuestHistoryController
         $user = $this->users->findById((int) $id);
         if ($user === null || $user['role'] !== 'guest') throw new NotFoundException('Profili i mysafirit nuk u gjet.');
         $this->experience->logProfileView((int)$user['id'],(int)Auth::user()['id']);
-        $rows = $this->reservations->search([], (int) $user['id'], 500);
+        $rows = $this->reservations->search([], (int) $user['id']);
         foreach ($rows as &$row) $row['invoice'] = $this->invoices->forReservation($row);
         unset($row);
         $reviews = $this->reviews->forReservations(array_map(static fn (array $row): int => (int) $row['id'], $rows));

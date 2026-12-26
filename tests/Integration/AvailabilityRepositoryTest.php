@@ -14,7 +14,7 @@ use HotelHub\Repositories\PromotionRepository;
 
 final class AvailabilityRepositoryTest extends DatabaseTestCase
 {
-    public function testAvailabilityCountsOnlyReadyUnreservedRoomsAndHonorsTypeFilter(): void
+    public function testAvailabilityCountsFutureUnreservedRoomsAndHonorsTypeFilter(): void
     {
         $roomType = (int) self::value('SELECT id FROM room_types WHERE capacity >= 2 ORDER BY id LIMIT 1');
         $guestId = (int) self::value('SELECT id FROM guests ORDER BY id LIMIT 1');
@@ -30,7 +30,7 @@ final class AvailabilityRepositoryTest extends DatabaseTestCase
         $insert->execute(['AV' . strtoupper(bin2hex(random_bytes(3))), $guestId, $reservedRoom, $from, $to]);
 
         $row = $this->availabilityRow($repository->search($from, $to, 2, $roomType), $roomType);
-        self::assertSame($baseline + 1, (int) $row['available_count'], 'Vetëm dhoma e pastër dhe e lirë duhet të shtojë kapacitet.');
+        self::assertSame($baseline + 2, (int) $row['available_count']);
         self::assertTrue((bool) $row['is_available']);
         self::assertSame(0, (int) self::value('SELECT COUNT(*) FROM reservations WHERE room_id = ? AND check_in < ? AND check_out > ?', [$availableRoom, $to, $from]));
         self::assertSame(1, (int) self::value('SELECT COUNT(*) FROM reservations WHERE room_id = ? AND check_in < ? AND check_out > ?', [$reservedRoom, $to, $from]));
@@ -51,7 +51,7 @@ final class AvailabilityRepositoryTest extends DatabaseTestCase
         $guestId = (int) self::value('SELECT id FROM guests ORDER BY id LIMIT 1');
         $free = $this->addRoom($typeId, 'F' . random_int(100000, 999999), 'available', 'ready');
         $this->addRoom($typeId, 'M' . random_int(100000, 999999), 'maintenance', 'ready');
-        $this->addRoom($typeId, 'C' . random_int(100000, 999999), 'cleaning', 'ready');
+        $cleaning = $this->addRoom($typeId, 'C' . random_int(100000, 999999), 'cleaning', 'ready');
         $notReady = $this->addRoom($typeId, 'H' . random_int(100000, 999999), 'available', 'in_cleaning');
         $reserved = $this->addRoom($typeId, 'R' . random_int(100000, 999999), 'available', 'ready');
         $tooSmall = $this->addRoom($smallTypeId, 'S' . random_int(100000, 999999), 'available', 'ready');
@@ -60,8 +60,11 @@ final class AvailabilityRepositoryTest extends DatabaseTestCase
 
         $repo = new AvailabilityRepository(self::$pdo);
         $rows = $repo->freeRooms($from, $to, 2, $typeId);
-        self::assertSame([$free], array_column($rows, 'room_id'));
-        self::assertNotContains($notReady, array_column($rows, 'room_id'));
+        $today = array_column($repo->freeRooms(self::day(0), self::day(1), 2, $typeId), 'room_id');
+        self::assertContains($free, $today);
+        self::assertNotContains($cleaning, $today);
+        self::assertEqualsCanonicalizing([$free,$cleaning,$notReady], array_column($rows, 'room_id'));
+        self::assertNotContains($notReady, $today);
         self::assertNotContains($reserved, array_column($rows, 'room_id'));
         self::assertNotContains($tooSmall, array_column($repo->freeRooms($from, $to, 2), 'room_id'));
         self::assertSame([
@@ -72,7 +75,7 @@ final class AvailabilityRepositoryTest extends DatabaseTestCase
         $groups = $service->freeRooms(['check_in' => $from, 'check_out' => $to, 'guests' => '2', 'room_type_id' => (string) $typeId]);
         $group = array_values(array_filter($groups, static fn (array $item): bool => (int) $item['room_type_id'] === $typeId))[0];
         self::assertSame(count($group['rooms']), (int) $group['available_count']);
-        self::assertSame([$free], array_column($group['rooms'], 'room_id'));
+        self::assertEqualsCanonicalizing([$free,$cleaning,$notReady], array_column($group['rooms'], 'room_id'));
         self::assertSame(['room_id', 'number', 'floor'], array_keys($group['rooms'][0]));
         self::assertArrayNotHasKey('status', $group['rooms'][0]);
         self::assertArrayNotHasKey('housekeeping_status', $group['rooms'][0]);

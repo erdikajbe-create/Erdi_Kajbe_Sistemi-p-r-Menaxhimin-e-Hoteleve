@@ -26,6 +26,10 @@ if (!preg_match('/^[a-zA-Z0-9_]+$/', $database)) {
 }
 
 try {
+    $demo = in_array('--demo', $argv, true);
+    if ($demo && !in_array($_ENV['APP_ENV'] ?? 'production', ['local', 'development', 'test', 'testing'], true)) {
+        throw new RuntimeException('Llogaritë demo lejohen vetëm në mjedis lokal ose testues.');
+    }
     $pdo = new \PDO(
         sprintf('mysql:host=%s;port=%s;charset=utf8mb4', $host, $port),
         $username,
@@ -79,7 +83,7 @@ try {
         . ') ENGINE=InnoDB',
     );
 
-    foreach (\HotelHub\Core\SqlScript::files(__DIR__) as $file) {
+    foreach (\HotelHub\Core\SqlScript::files(__DIR__, $demo) as $file) {
         \HotelHub\Core\SqlScript::runFile($pdo, $file);
         if (preg_match('/^(\d{3})_.*\.sql$/', basename($file), $matches) === 1) {
             $statement = $pdo->prepare('INSERT INTO hotelhub_schema_migrations (version) VALUES (:version)');

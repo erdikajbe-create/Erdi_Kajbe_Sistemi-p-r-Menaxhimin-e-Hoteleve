@@ -15,10 +15,17 @@ if (PHP_SAPI !== 'cli') {
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 $config = require dirname(__DIR__) . '/config/config.php';
+date_default_timezone_set($config['app']['timezone']);
 $pdo = Database::connect($config['database']);
 $service = new WaitlistNotificationService(
     new WaitlistRepository($pdo),
     new SmtpMailer($config['smtp']),
     new AvailabilityRepository($pdo),
 );
+$reservations = new \HotelHub\Services\ReservationService(
+    $pdo, new \HotelHub\Repositories\ReservationRepository($pdo), new \HotelHub\Repositories\RoomRepository($pdo),
+    new \HotelHub\Repositories\GuestRepository($pdo), new \HotelHub\Repositories\ServiceRepository($pdo),
+    auditLogs: new \HotelHub\Repositories\AuditLogRepository($pdo), waitlistNotifications: $service,
+);
+fwrite(STDOUT, 'Rezervime të skaduara: ' . $reservations->expirePending() . "\n");
 fwrite(STDOUT, 'U avancuan ofertat e listës së pritjes: ' . $service->advanceExpiredOffers() . "\n");

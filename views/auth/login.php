@@ -10,7 +10,7 @@ $isEnglish = \HotelHub\Core\Locale::current() === 'en';
     <h1><?= $isEnglish ? 'Sign in to Hotel Erdi' : 'Hyr në Hotel Erdi' ?></h1>
     <p class="muted"><?= $isEnglish ? 'Enter your email and password. HotelHub identifies your role from your account and opens your work area.' : 'Shkruaj emailin dhe fjalëkalimin. HotelHub e njeh rolin nga llogaria dhe hap faqen e punës përkatëse.' ?></p>
     <?php if ($error !== null): ?>
-        <p class="form-error" role="alert"><?= e($error) ?></p>
+        <p class="form-error" role="alert"><?= e(tr($error)) ?></p>
     <?php endif; ?>
     <form method="post" action="/login">
         <input type="hidden" name="_csrf" value="<?= e(\HotelHub\Core\Csrf::token()) ?>">

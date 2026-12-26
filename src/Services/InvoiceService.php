@@ -42,6 +42,7 @@ final readonly class InvoiceService
             'id' => (int) $payment['id'],
             'amount' => Money::normalize((string) $payment['amount']),
             'method' => $payment['method'],
+            'refund_status' => $payment['refund_status'],
             'method_label' => PaymentMethod::tryFrom($payment['method'])?->label() ?? $payment['method'],
             'reference' => $payment['reference'],
             'paid_at' => $payment['paid_at'],
@@ -49,7 +50,7 @@ final readonly class InvoiceService
         ], $this->reservations->payments($id));
 
         $servicesTotal = Money::add(...array_column($services, 'line_total'));
-        $paidTotal = Money::add(...array_column($payments, 'amount'));
+        $paidTotal = Money::add(...array_column(array_filter($payments, static fn ($p) => $p['refund_status'] !== 'succeeded'), 'amount'));
         $grandTotal = Money::add($nightsTotal, $servicesTotal);
         $nightlyRates = array_map(static fn (array $line): array => [
             'date' => $line['stay_date'],
@@ -74,7 +75,7 @@ final readonly class InvoiceService
             'payments' => $payments,
             'grand_total' => $grandTotal,
             'paid_total' => $paidTotal,
-            'balance' => Money::sub($grandTotal, $paidTotal),
+            'balance' => $reservation['status'] === 'cancelled' ? '0.00' : Money::sub($grandTotal, $paidTotal),
         ];
     }
 }

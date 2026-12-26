@@ -17,6 +17,7 @@ final readonly class HotelAssistantService
         private AvailabilityService $availability,
         private ServiceRepository $services,
         private RoomTypeRepository $roomTypes,
+        private AssistantUsage $usage,
     ) {
     }
 
@@ -489,6 +490,7 @@ final readonly class HotelAssistantService
             'max_output_tokens' => 900,
             'store' => false,
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        $reservation = $this->usage->reserve(strlen($body), 900);
         $handle = curl_init('https://api.openai.com/v1/responses');
         if ($handle === false) {
             throw new AppException('Shërbimi AI nuk është i disponueshëm në këtë server.', 503, null, 'AI_CURL_UNAVAILABLE');
@@ -511,7 +513,6 @@ final readonly class HotelAssistantService
         $raw = curl_exec($handle);
         $status = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
         $curlError = curl_error($handle);
-        curl_close($handle);
         if (!\is_string($raw)) {
             error_log('HotelHub OpenAI request failed (HTTP ' . $status . '): ' . substr($curlError, 0, 240));
             throw new AppException(
@@ -551,6 +552,9 @@ final readonly class HotelAssistantService
         $decoded = json_decode($raw, true);
         if (!\is_array($decoded)) {
             throw new AppException('Përgjigjja e asistentit nuk u lexua. Provoni përsëri.', 502, null, 'AI_INVALID_RESPONSE');
+        }
+        if (is_int($decoded['usage']['total_tokens'] ?? null)) {
+            $this->usage->settle($reservation, $decoded['usage']['total_tokens']);
         }
         return $decoded;
     }

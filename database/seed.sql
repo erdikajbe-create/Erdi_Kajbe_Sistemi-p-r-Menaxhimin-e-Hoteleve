@@ -9,6 +9,8 @@ INSERT INTO users (name, email, password_hash, role, phone) VALUES
 ('HotelHub Finance', 'financa@hotelhub.test', '$2y$12$2ggtDcjtnlWSy26pg78itOZ5jnKWRQXFU1XwyFHqCbL3drrqwdCJq', 'finance', '+38344000006'),
 ('Besa Mysafire',   'besa@example.test',      '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'guest',        '+38344000003');
 
+UPDATE users SET email_verified_at = CURRENT_TIMESTAMP WHERE id BETWEEN 1 AND 6;
+
 INSERT INTO room_types (name, description, base_price, capacity) VALUES
 ('Single',    'Dhomë me një shtrat për një person',          40.00, 1),
 ('Double',    'Dhomë me shtrat dyshe ose dy shtretër',       65.00, 2),
@@ -70,3 +72,5 @@ INSERT INTO payments (reservation_id, amount, method, received_by, paid_at) VALU
 -- 5) e anuluar (nuk bllokon datat e rezervimit 1)
 INSERT INTO reservations (code, guest_id, room_id, created_by, check_in, check_out, adults, children, status, subtotal_amount, total_amount)
 VALUES ('T1U2V3W4', 1, 3, 6, CURDATE() + INTERVAL 10 DAY, CURDATE() + INTERVAL 12 DAY, 2, 0, 'cancelled', 130.00, 130.00);
+
+UPDATE reservations SET confirm_by = NOW() + INTERVAL 24 HOUR WHERE code = 'A1B2C3D4' AND status = 'pending';

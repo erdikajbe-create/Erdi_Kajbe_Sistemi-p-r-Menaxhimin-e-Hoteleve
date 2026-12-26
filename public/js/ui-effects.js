@@ -28,6 +28,9 @@
             revealObserver.observe(element);
         });
     }
+    const english = document.documentElement.lang === 'en';
+    const openMenu = english ? 'Open menu' : 'Hap menynë';
+    const closeMenu = english ? 'Close menu' : 'Mbyll menynë';
     const publicHeader = document.querySelector('.site-header');
     const staffSidebar = document.querySelector('.staff-sidebar');
 
@@ -38,7 +41,7 @@
             const toggle = document.createElement('button');
             toggle.type = 'button';
             toggle.className = 'ui-menu-toggle';
-            toggle.setAttribute('aria-label', 'Hap menynë');
+            toggle.setAttribute('aria-label', openMenu);
             toggle.setAttribute('aria-expanded', 'false');
             toggle.setAttribute('aria-controls', 'ui-public-menu');
             toggle.innerHTML = '<span></span><span></span><span></span>';
@@ -47,7 +50,7 @@
             toggle.addEventListener('click', () => {
                 const open = publicHeader.classList.toggle('ui-menu-open');
                 toggle.setAttribute('aria-expanded', String(open));
-                toggle.setAttribute('aria-label', open ? 'Mbyll menynë' : 'Hap menynë');
+                toggle.setAttribute('aria-label', open ? closeMenu : openMenu);
             });
             menu.addEventListener('click', (event) => {
                 if (event.target.closest('a')) {
@@ -65,14 +68,14 @@
             const toggle = document.createElement('button');
             toggle.type = 'button';
             toggle.className = 'ui-staff-toggle';
-            toggle.setAttribute('aria-label', 'Hap menynë e stafit');
+            toggle.setAttribute('aria-label', english ? 'Open staff menu' : 'Hap menynë e stafit');
             toggle.setAttribute('aria-expanded', 'false');
             toggle.innerHTML = '<span></span><span></span><span></span>';
             topbar.prepend(toggle);
             const overlay = document.createElement('button');
             overlay.type = 'button';
             overlay.className = 'ui-drawer-overlay';
-            overlay.setAttribute('aria-label', 'Mbyll menynë');
+            overlay.setAttribute('aria-label', closeMenu);
             document.body.append(overlay);
             const close = () => {
                 document.body.classList.remove('ui-staff-menu-open');

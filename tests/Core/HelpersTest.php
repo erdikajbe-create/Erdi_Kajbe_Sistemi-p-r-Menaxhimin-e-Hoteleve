@@ -17,6 +17,17 @@ final class HelpersTest extends TestCase
         self::assertSame('1.250,50 €', money('1250.50'));
     }
 
+    public function testEnglishBookingLabelsAndDates(): void
+    {
+        $_SESSION['_locale'] = 'en';
+        try {
+            self::assertSame('12 December 2026', date_al('2026-12-12'));
+            self::assertStringContainsString('Cancelled', reservation_badge('cancelled'));
+        } finally {
+            unset($_SESSION['_locale']);
+        }
+    }
+
     public function testReservationBadgeEscapesUnknownStatus(): void
     {
         self::assertSame(

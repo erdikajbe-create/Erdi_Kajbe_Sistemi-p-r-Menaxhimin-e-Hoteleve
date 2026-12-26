@@ -102,6 +102,7 @@ $isNavActive = static function (string $href) use ($currentPath, $currentUser): 
     <?php if (!$isStaffApp): ?><link rel="stylesheet" href="/css/scroll-fx.css?v=<?= (int) filemtime(__DIR__ . '/../public/css/scroll-fx.css') ?>"><?php endif; ?>
     <?php if (in_array($currentPath, ['/', '/map'], true)): ?><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous"><link rel="stylesheet" href="/css/hotel-location.css?v=<?= (int) filemtime(__DIR__ . '/../public/css/hotel-location.css') ?>"><?php endif; ?>
     <?php if (!$isStaffApp && $currentPath === '/'): ?><link rel="stylesheet" href="/css/room-picker.css?v=<?= (int) filemtime(__DIR__ . '/../public/css/room-picker.css') ?>"><?php endif; ?>
+    <link rel="stylesheet" href="/css/mobile.css?v=<?= (int) filemtime(__DIR__ . '/../public/css/mobile.css') ?>">
 </head>
 <body class="page-<?= e(preg_replace('/[^a-z0-9-]/i', '-', $pageKey)) ?><?= $isStaffApp ? ' page--staff-app' : '' ?>">
 <?php if ($isStaffApp): ?>

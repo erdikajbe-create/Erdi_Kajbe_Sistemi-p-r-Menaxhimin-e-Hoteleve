@@ -7,13 +7,16 @@ namespace HotelHub\Services;
 use HotelHub\Core\Money;
 use HotelHub\Exceptions\AppException;
 use HotelHub\Repositories\StripePaymentRepository;
-use RuntimeException;
 
 final readonly class StripeCheckoutService
 {
     /** @param array{secret_key?: string, currency?: string} $config */
-    public function __construct(private array $config, private string $appUrl, private StripePaymentRepository $payments)
-    {
+    public function __construct(
+        private array $config,
+        private string $appUrl,
+        private StripePaymentRepository $payments,
+        private ?StripeClient $client = null,
+    ) {
     }
 
     /** @param array<string, mixed> $reservation @param array<string, mixed> $invoice */
@@ -22,12 +25,6 @@ final readonly class StripeCheckoutService
         $secret = trim((string) ($this->config['secret_key'] ?? ''));
         if ($secret === '') {
             throw new AppException('Pagesa online nuk është konfiguruar ende.', 503, null, 'STRIPE_NOT_CONFIGURED');
-        }
-        if ($this->payments->hasPending((int) $reservation['id'])) {
-            $existing = $this->payments->openForReservation((int) $reservation['id']);
-            if ($existing !== null) {
-                return $existing['checkout_url'];
-            }
         }
         $balance = Money::normalize((string) $invoice['balance']);
         if (Money::compare($balance, '0') <= 0) {
@@ -38,7 +35,7 @@ final readonly class StripeCheckoutService
             throw new AppException('Valuta e Stripe nuk është e vlefshme.', 503, null, 'STRIPE_CURRENCY_INVALID');
         }
         $cents = (string) ((int) bcmul($balance, '100', 0));
-        $expires = time() + 86400;
+        $expires = time() + 3600;
         $reservationId = (int) $reservation['id'];
         $base = rtrim($this->appUrl, '/');
         if (!preg_match('#^https?://#i', $base)) {
@@ -60,40 +57,27 @@ final readonly class StripeCheckoutService
         if (filter_var($reservation['guest_email'] ?? null, FILTER_VALIDATE_EMAIL) !== false) {
             $fields['customer_email'] = $reservation['guest_email'];
         }
-        $response = $this->stripeRequest($secret, $fields, hash('sha256', 'hotelhub:' . $reservationId . ':' . $balance . ':' . gmdate('YmdHis')));
-        $url = $response['url'] ?? '';
-        $sessionId = $response['id'] ?? '';
-        if (!is_string($url) || !str_starts_with($url, 'https://checkout.stripe.com/') || !is_string($sessionId) || $sessionId === '') {
-            throw new AppException('Stripe nuk ktheu një adresë të vlefshme pagese.', 502, null, 'STRIPE_INVALID_RESPONSE');
-        }
-        $this->payments->saveSession($reservationId, $sessionId, $url, $balance, $currency, date('Y-m-d H:i:s', $expires));
-        return $url;
-    }
+        $attempt = $this->payments->claim($reservationId, $balance, $currency, $fields);
+        if ($attempt['checkout_url'] !== '') return $attempt['checkout_url'];
 
-    /** @param array<string, string> $fields @return array<string, mixed> */
-    private function stripeRequest(string $secret, array $fields, string $idempotencyKey): array
-    {
-        $handle = curl_init('https://api.stripe.com/v1/checkout/sessions');
-        if ($handle === false) {
-            throw new AppException('Stripe nuk është i disponueshëm në këtë server.', 503, null, 'STRIPE_CURL_UNAVAILABLE');
+        $key = $attempt['attempt_key'];
+        $client = $this->client ?? new StripeClient($secret);
+        try {
+            $response = $client->request('checkout/sessions', json_decode($attempt['request_body'], true, 32, JSON_THROW_ON_ERROR), $key);
+            $url = $response['url'] ?? '';
+            $sessionId = $response['id'] ?? '';
+            if (!is_string($url) || !str_starts_with($url, 'https://checkout.stripe.com/') || !is_string($sessionId) || $sessionId === '') {
+                throw new AppException('Stripe nuk ktheu një adresë të vlefshme pagese.', 502, null, 'STRIPE_INVALID_RESPONSE');
+            }
+            $this->payments->completeClaim($key, $sessionId, $url);
+            return $url;
+        } catch (\Throwable $error) {
+            if ($error instanceof AppException && $error->getErrorCode() === 'STRIPE_INVALID_REQUEST') {
+                $this->payments->failSession('creating_' . $key);
+            } else {
+                $this->payments->releaseClaim($key);
+            }
+            throw $error;
         }
-        curl_setopt_array($handle, [
-            CURLOPT_POST => true, CURLOPT_POSTFIELDS => http_build_query($fields), CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_USERPWD => $secret . ':', CURLOPT_HTTPAUTH => CURLAUTH_BASIC, CURLOPT_CONNECTTIMEOUT => 8,
-            CURLOPT_TIMEOUT => 25, CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
-            CURLOPT_HTTPHEADER => ['Idempotency-Key: ' . $idempotencyKey],
-        ]);
-        $raw = curl_exec($handle);
-        $status = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
-        curl_close($handle);
-        if (!is_string($raw) || $status < 200 || $status >= 300) {
-            error_log('HotelHub Stripe Checkout request failed (HTTP ' . $status . ').');
-            throw new AppException('Pagesa nuk mund të niset tani. Provojeni përsëri më vonë.', 502, null, 'STRIPE_CHECKOUT_FAILED');
-        }
-        $payload = json_decode($raw, true);
-        if (!is_array($payload)) {
-            throw new AppException('Përgjigjja e Stripe nuk u lexua.', 502, null, 'STRIPE_INVALID_RESPONSE');
-        }
-        return $payload;
     }
 }
